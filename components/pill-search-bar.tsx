@@ -13,6 +13,16 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  BULK_EMPTY_MIN_HEIGHT_PX,
+  SINGLE_LINE_HEIGHT_PX,
+  computeAvailableSingleRowWidth,
+  computeCaretScrollTop,
+  computeExpandedTextareaHeight,
+  computeTextareaMaxHeight,
+  effectiveSingleRowActionsWidth,
+  resolveSearchBarExpanded,
+} from "@/lib/search-bar-layout";
 import type { InputAnalysis } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
 
@@ -54,8 +64,19 @@ export function PillSearchBar({
   isOnline,
 }: PillSearchBarProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  const leftSlotRef = React.useRef<HTMLDivElement>(null);
+  const actionsRef = React.useRef<HTMLDivElement>(null);
+  const singleLineMirrorRef = React.useRef<HTMLSpanElement>(null);
+  const caretMirrorRef = React.useRef<HTMLDivElement>(null);
   const mountedRef = React.useRef(false);
+  const isComposingRef = React.useRef(false);
+  const peakExpandedActionsWidthRef = React.useRef(0);
+
   const [engaged, setEngaged] = React.useState(false);
+  const [expanded, setExpanded] = React.useState(false);
+  const expandedRef = React.useRef(expanded);
+  expandedRef.current = expanded;
 
   React.useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -64,14 +85,24 @@ export function PillSearchBar({
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const isMultiline =
+  const forceMultiline =
     bulkModeHint || analysis.mode === "bulk-url" || value.includes("\n");
 
+  const isExpanded = forceMultiline || (value.length > 0 && expanded);
   const isContracted =
     engaged ||
     value.length > 0 ||
     scope === "top-rated" ||
     bulkModeHint;
+
+  const hasSingleUrlAction =
+    analysis.mode === "single-url" && Boolean(analysis.singleUrl);
+  const showShortcutHint = !isContracted && !value && !isExpanded;
+  const hasRightActions =
+    pasteImporting ||
+    Boolean(value) ||
+    hasSingleUrlAction ||
+    showShortcutHint;
 
   // The reveal stagger exists only while the rail is entering. Once settled, delays drop to 0
   // so press release, hover and re-hide never lag behind the pointer.
@@ -102,18 +133,204 @@ export function PillSearchBar({
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [value, scope, bulkModeHint]);
 
-  // Auto-size textarea smoothly between 1-line pill and multi-line paste
-  React.useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    if (!isMultiline) {
-      el.style.height = "26px";
+  const syncTextareaHeightAndCaret = React.useCallback(
+    (targetExpanded: boolean, currentValue: string) => {
+      const el = inputRef.current;
+      if (!el) return;
+
+      const prevScrollTop = el.scrollTop;
+      const maxHeight = computeTextareaMaxHeight(
+        window.innerWidth,
+        window.innerHeight
+      );
+      const minHeight =
+        bulkModeHint && currentValue.length === 0
+          ? BULK_EMPTY_MIN_HEIGHT_PX
+          : SINGLE_LINE_HEIGHT_PX;
+
+      if (!targetExpanded) {
+        el.style.height = `${SINGLE_LINE_HEIGHT_PX}px`;
+        el.style.overflowY = "hidden";
+        el.scrollTop = 0;
+        return;
+      }
+
+      // Measure natural wrapped height while saving previous scrollTop so edits inside
+      // capped long text never jump back to the top.
+      el.style.height = "0px";
+      const naturalScrollHeight = el.scrollHeight;
+      const { height, scrollable } = computeExpandedTextareaHeight({
+        expanded: true,
+        scrollHeight: naturalScrollHeight,
+        minHeight,
+        maxHeight,
+      });
+
+      el.style.height = `${height}px`;
+      el.style.overflowY = scrollable ? "auto" : "hidden";
+
+      if (!scrollable) {
+        el.scrollTop = 0;
+        return;
+      }
+
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (document.activeElement !== el) {
+        el.scrollTop = Math.min(prevScrollTop, maxScroll);
+        return;
+      }
+
+      const selStart = el.selectionStart ?? currentValue.length;
+      const selEnd = el.selectionEnd ?? currentValue.length;
+      const atEnd =
+        selStart === currentValue.length && selEnd === currentValue.length;
+
+      let caretTop = 0;
+      let caretBottom = el.scrollHeight;
+
+      if (!atEnd && caretMirrorRef.current && el.clientWidth > 0) {
+        const caretMirror = caretMirrorRef.current;
+        caretMirror.style.width = `${el.clientWidth}px`;
+        caretMirror.textContent = `${currentValue.slice(0, selEnd)}\u200b`;
+        caretBottom = caretMirror.scrollHeight;
+        caretTop = Math.max(0, caretBottom - SINGLE_LINE_HEIGHT_PX);
+      }
+
+      el.scrollTop = computeCaretScrollTop({
+        currentScrollTop: prevScrollTop,
+        clientHeight: el.clientHeight,
+        scrollHeight: el.scrollHeight,
+        caretTop,
+        caretBottom,
+        atEnd,
+      });
+    },
+    [bulkModeHint, inputRef]
+  );
+
+  const measureAndSyncLayout = React.useCallback(() => {
+    const gridEl = gridRef.current;
+    const textareaEl = inputRef.current;
+    const mirrorEl = singleLineMirrorRef.current;
+    if (!gridEl || !textareaEl || !mirrorEl) return;
+
+    mirrorEl.textContent = value;
+    const measuredTextWidth = mirrorEl.getBoundingClientRect().width;
+
+    const gridStyle = window.getComputedStyle(gridEl);
+    const padLeft = Number.parseFloat(gridStyle.paddingLeft) || 0;
+    const padRight = Number.parseFloat(gridStyle.paddingRight) || 0;
+    const columnGap = Number.parseFloat(gridStyle.columnGap) || 12;
+    const contentWidth = Math.max(0, gridEl.clientWidth - padLeft - padRight);
+    const leftSlotWidth = leftSlotRef.current?.getBoundingClientRect().width ?? 0;
+    const liveActionsWidth = hasRightActions
+      ? actionsRef.current?.getBoundingClientRect().width ?? 0
+      : 0;
+
+    if (isExpanded) {
+      peakExpandedActionsWidthRef.current = Math.max(
+        peakExpandedActionsWidthRef.current,
+        liveActionsWidth
+      );
     } else {
-      const next = Math.min(Math.max(el.scrollHeight, 68), 172);
-      el.style.height = `${next}px`;
+      peakExpandedActionsWidthRef.current = 0;
     }
-  }, [value, isMultiline, inputRef]);
+
+    const actionsWidth = effectiveSingleRowActionsWidth({
+      expanded: isExpanded,
+      liveActionsWidth,
+      peakExpandedActionsWidth: peakExpandedActionsWidthRef.current,
+      value,
+      hasSingleUrlAction,
+    });
+
+    let availableSingleRowWidth = computeAvailableSingleRowWidth({
+      contentWidth,
+      leftSlotWidth,
+      actionsWidth,
+      columnGap,
+    });
+
+    // Ensure single-row height is applied before reading native scrollHeight so a direct
+    // jump from multi-line expanded height (e.g. 52px) -> collapsed never reads stale height.
+    if (!isExpanded) {
+      textareaEl.style.height = `${SINGLE_LINE_HEIGHT_PX}px`;
+      textareaEl.style.overflowY = "hidden";
+    }
+
+    // While in single-row mode, never overestimate above the textarea's actual rendered width.
+    if (!isExpanded && textareaEl.clientWidth > 0) {
+      availableSingleRowWidth = Math.min(
+        availableSingleRowWidth,
+        textareaEl.clientWidth
+      );
+    }
+
+    const nativeWrapped =
+      !isExpanded &&
+      value.length > 0 &&
+      textareaEl.scrollHeight > SINGLE_LINE_HEIGHT_PX + 4;
+
+    const nextExpanded = resolveSearchBarExpanded({
+      currentlyExpanded: isExpanded,
+      value,
+      forceMultiline,
+      measuredTextWidth,
+      availableSingleRowWidth,
+      nativeWrapped,
+      isComposing: isComposingRef.current,
+    });
+
+    if (!nextExpanded) {
+      peakExpandedActionsWidthRef.current = 0;
+    }
+
+    if (nextExpanded !== expandedRef.current) {
+      expandedRef.current = nextExpanded;
+      setExpanded(nextExpanded);
+    }
+
+    const nextIsExpanded = forceMultiline || (value.length > 0 && nextExpanded);
+    if (nextIsExpanded === isExpanded) {
+      syncTextareaHeightAndCaret(nextIsExpanded, value);
+    }
+  }, [value, forceMultiline, isExpanded, hasRightActions, hasSingleUrlAction, inputRef, syncTextareaHeightAndCaret]);
+
+  // Measure synchronously before paint so expansion/collapse and auto-height never flash a frame
+  React.useLayoutEffect(() => {
+    measureAndSyncLayout();
+  }, [measureAndSyncLayout, isExpanded, isContracted, singleSubmitting]);
+
+  // Re-evaluate whenever the pill width (e.g. desktop morph, viewport resize) or right actions resize
+  React.useEffect(() => {
+    const gridEl = gridRef.current;
+    const actionsEl = actionsRef.current;
+    if (!gridEl || typeof ResizeObserver === "undefined") return;
+
+    let rafId = 0;
+    const scheduleMeasure = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        measureAndSyncLayout();
+      });
+    };
+
+    const observer = new ResizeObserver(scheduleMeasure);
+    observer.observe(gridEl);
+    if (actionsEl) observer.observe(actionsEl);
+    window.addEventListener("resize", scheduleMeasure);
+
+    // Re-measure once web fonts finish loading so glyph width metrics stay exact
+    const fontSet = document.fonts;
+    fontSet?.ready.then(scheduleMeasure).catch(() => {});
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleMeasure);
+    };
+  }, [measureAndSyncLayout]);
 
   const placeholderText = bulkModeHint
     ? "粘贴多个网址，换行或逗号分隔…"
@@ -136,38 +353,82 @@ export function PillSearchBar({
       }}
       className="mx-auto w-full max-w-[740px]"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-center sm:gap-0">
-        {/* Main Elastic Tactile Pill — Wide at rest, elastically contracts to reveal 4 circular orbs */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-center sm:gap-0">
+        {/* Main Elastic Tactile Pill — Single-row pill for short input; expands naturally when width exceeded */}
         <div
-          onPointerDown={() => setEngaged(true)}
+          data-expanded={isExpanded ? "true" : "false"}
+          onPointerDown={(event) => {
+            setEngaged(true);
+            const target = event.target as HTMLElement | null;
+            if (target && !target.closest("button, textarea")) {
+              requestAnimationFrame(() => inputRef.current?.focus());
+            }
+          }}
           className={cn(
-            "pill-morph search-pill-surface relative flex w-full items-center",
-            isMultiline ? "rounded-[24px] items-start py-3" : "min-h-[52px] rounded-full py-2.5",
+            "pill-morph search-pill-surface relative w-full",
+            isExpanded ? "rounded-[22px]" : "min-h-[52px] rounded-[26px]",
             isContracted ? "sm:max-w-[476px]" : "sm:max-w-[740px]"
           )}
         >
+          {/* Off-flow typography mirrors for exact single-row width & caret scroll calculations */}
           <div
+            aria-hidden="true"
+            className="pointer-events-none invisible absolute inset-x-0 top-0 -z-10 h-0 overflow-hidden"
+          >
+            <span
+              ref={singleLineMirrorRef}
+              className="inline-block whitespace-pre font-sans font-normal tracking-normal text-[16px] sm:text-[15px] leading-[26px]"
+            />
+            <div
+              ref={caretMirrorRef}
+              className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] font-sans font-normal tracking-normal text-[16px] sm:text-[15px] leading-[26px]"
+            />
+          </div>
+
+          {/* Single CSS Grid keeps the exact same <textarea> node mounted across single-row <-> expanded */}
+          <div
+            ref={gridRef}
             className={cn(
-              "flex w-full items-center gap-3 pl-4.5 pr-3",
-              isMultiline && "items-start"
+              "grid w-full pl-4 pr-2.5 sm:pl-4.5 sm:pr-3 gap-x-2.5 sm:gap-x-3",
+              isExpanded
+                ? "grid-cols-[auto_minmax(0,1fr)] gap-y-2 pt-3 pb-2.5"
+                : hasRightActions
+                  ? "min-h-[52px] grid-cols-[auto_minmax(0,1fr)_auto] items-center py-2.5"
+                  : "min-h-[52px] grid-cols-[auto_minmax(0,1fr)] items-center py-2.5"
             )}
           >
-            <Search
-              aria-hidden="true"
+            {/* Child 1: Search Icon — left in single-row, moves to bottom-left action row when expanded */}
+            <div
+              ref={leftSlotRef}
               className={cn(
-                "h-[18px] w-[18px] shrink-0 text-foreground stroke-[2]",
-                isMultiline && "mt-1"
+                "flex shrink-0 items-center justify-center",
+                isExpanded
+                  ? "col-start-1 row-start-2 h-8 text-muted-foreground"
+                  : "col-start-1 row-start-1 text-foreground"
               )}
-            />
+            >
+              <Search
+                aria-hidden="true"
+                className="h-[18px] w-[18px] shrink-0 stroke-[2]"
+              />
+            </div>
 
+            {/* Child 2: Permanent <textarea> — single-row center, full-width top row when expanded */}
             <textarea
               ref={inputRef}
-              wrap={isMultiline ? "soft" : "off"}
-              rows={isMultiline ? 3 : 1}
+              wrap="soft"
+              rows={1}
               value={value}
               onChange={(e) => {
                 setEngaged(true);
                 onChange(e.target.value);
+              }}
+              onCompositionStart={() => {
+                isComposingRef.current = true;
+              }}
+              onCompositionEnd={() => {
+                isComposingRef.current = false;
+                requestAnimationFrame(() => measureAndSyncLayout());
               }}
               onPaste={onPaste}
               onClick={() => setEngaged(true)}
@@ -183,14 +444,23 @@ export function PillSearchBar({
               }}
               placeholder={placeholderText}
               aria-label="搜索工具或粘贴网址"
-              className="w-full resize-none bg-transparent text-[15px] leading-[26px] text-foreground placeholder:text-[#5b6a80] focus:outline-none"
+              className={cn(
+                "w-full min-w-0 resize-none bg-transparent p-0 font-sans font-normal tracking-normal text-[16px] sm:text-[15px] leading-[26px] text-foreground placeholder:text-[#5b6a80] focus:outline-none break-words [overflow-wrap:anywhere] overscroll-contain",
+                isExpanded
+                  ? "col-span-2 row-start-1 pr-1.5"
+                  : "col-start-2 row-start-1 overflow-hidden"
+              )}
             />
 
-            {/* Right controls inside the pill */}
+            {/* Child 3: Actions — right in single-row, moves to bottom-right action row when expanded */}
             <div
+              ref={actionsRef}
               className={cn(
-                "flex shrink-0 items-center gap-1.5",
-                isMultiline && "mt-0.5"
+                "shrink-0 items-center gap-1.5",
+                hasRightActions ? "flex" : "hidden",
+                isExpanded
+                  ? "col-start-2 row-start-2 justify-self-end self-center min-h-8"
+                  : "col-start-3 row-start-1 justify-self-end self-center"
               )}
             >
               {pasteImporting && (
@@ -217,14 +487,14 @@ export function PillSearchBar({
                 </button>
               )}
 
-              {analysis.mode === "single-url" && analysis.singleUrl && (
+              {hasSingleUrlAction && analysis.singleUrl && (
                 analysis.singleUrl.existingToolId ? (
                   <Button
                     type="button"
                     variant="default"
                     size="sm"
                     onClick={onSingleUrlAction}
-                    className="h-8 rounded-full px-3.5 text-[12.5px]"
+                    className="h-8 rounded-full px-3 sm:px-3.5 text-[12.5px] whitespace-nowrap"
                   >
                     <span>查看已收藏工具</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -236,7 +506,7 @@ export function PillSearchBar({
                     size="sm"
                     onClick={onSingleUrlAction}
                     disabled={singleSubmitting}
-                    className="h-8 rounded-full px-3.5 text-[12.5px]"
+                    className="h-8 rounded-full px-3 sm:px-3.5 text-[12.5px] whitespace-nowrap"
                   >
                     {singleSubmitting ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -248,7 +518,7 @@ export function PillSearchBar({
                 )
               )}
 
-              {!isContracted && !value && (
+              {showShortcutHint && (
                 <kbd
                   aria-hidden="true"
                   className="hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-[var(--border-strong)]/80 bg-card/85 px-1.5 font-mono text-[11px] text-muted-foreground"
