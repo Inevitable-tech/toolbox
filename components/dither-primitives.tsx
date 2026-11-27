@@ -295,7 +295,7 @@ export function FieldSectionHeader({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 border-b border-border/80 pb-2.5",
+        "flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1",
         className
       )}
     >
@@ -345,7 +345,7 @@ export function DitherSentimentBar({
   const negWidth = (negativeCount / total) * 100;
 
   return (
-    <div className="relative flex h-2.5 w-full overflow-hidden rounded-[3px] border border-[#0f1726]/14 bg-[#dfe6f0]">
+    <div className="relative flex h-2 w-full overflow-hidden rounded-[2px] bg-[#dfe6f0] ring-1 ring-inset ring-[#0f1726]/10">
       {posWidth > 0 && (
         <div
           style={{ width: `${posWidth}%` }}
