@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { useToolbox } from "@/components/providers/toolbox-provider";
@@ -77,11 +78,13 @@ export function ProductEventRow({
   showToolName = false,
   highlighted = false,
   headingLevel = 3,
+  variant = "default",
 }: {
   event: ProductEvent;
   showToolName?: boolean;
   highlighted?: boolean;
   headingLevel?: 2 | 3;
+  variant?: "default" | "detail";
 }) {
   const { user } = useToolbox();
   const sources = (event.sources || []).filter((src) => safeUrl(src?.url));
@@ -113,11 +116,14 @@ export function ProductEventRow({
     }
   }
 
+  const isDetail = variant === "detail";
+
   return (
     <article
       id={`event-${event.id}`}
       className={cn(
-        "min-w-0 space-y-2.5 rounded-[8px] px-3 py-4 transition-colors",
+        "min-w-0 space-y-2 rounded-[8px] transition-colors",
+        isDetail ? "px-2 py-3.5 first:pt-1 last:pb-1" : "px-3 py-4 space-y-2.5",
         highlighted && "event-highlight"
       )}
     >
@@ -174,46 +180,80 @@ export function ProductEventRow({
         )
       )}
 
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11.5px] text-muted-foreground">
-        <Badge
-          variant={event.type === "feature" ? "brand" : "secondary"}
-          className="text-[10.5px] px-1.5 py-0"
-        >
-          {event.type === "feature" ? "新功能" : "更新"}
-        </Badge>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
+        {isDetail ? (
+          <>
+            <span
+              className={cn(
+                "font-medium",
+                event.type === "feature" ? "text-[var(--brand-ink)]" : "text-foreground/75"
+              )}
+            >
+              {event.type === "feature" ? "新功能" : "更新"}
+            </span>
+            {event.version && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono text-foreground/80">{event.version}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">{formatEventTimeLabel(event)}</span>
+            {event.isBackfill && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>历史补录</span>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <Badge
+              variant={event.type === "feature" ? "brand" : "secondary"}
+              className="text-[10.5px] px-1.5 py-0"
+            >
+              {event.type === "feature" ? "新功能" : "更新"}
+            </Badge>
 
-        {event.version && (
-          <Badge variant="outline" className="font-mono text-[10.5px] px-1.5 py-0">
-            {event.version}
-          </Badge>
-        )}
+            {event.version && (
+              <Badge variant="outline" className="font-mono text-[10.5px] px-1.5 py-0">
+                {event.version}
+              </Badge>
+            )}
 
-        <span className="font-mono tabular-nums">{formatEventTimeLabel(event)}</span>
+            <span className="font-mono tabular-nums">{formatEventTimeLabel(event)}</span>
 
-        {event.isBackfill && (
-          <Badge variant="muted" className="text-[10.5px] px-1.5 py-0">
-            历史补录
-          </Badge>
+            {event.isBackfill && (
+              <Badge variant="muted" className="text-[10.5px] px-1.5 py-0">
+                历史补录
+              </Badge>
+            )}
+          </>
         )}
 
         {event.readers != null && (
-          <span className="font-mono tabular-nums">{event.readers} 人打开原文</span>
+          <>
+            {isDetail && <span aria-hidden="true">·</span>}
+            <span className="font-mono tabular-nums">{event.readers} 人打开原文</span>
+          </>
         )}
 
         {sources.map((src) => {
           const host = new URL(src.url).hostname.replace(/^www\./, "");
           return (
-            <a
-              key={src.url}
-              href={src.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={recordOpen}
-              className="touch-hit inline-flex items-center gap-1 font-medium text-foreground/80 underline decoration-border underline-offset-2 transition-colors hover:text-[var(--brand-ink)] hover:decoration-[var(--brand)]"
-            >
-              <span>公告原文 · {host}</span>
-              <ExternalLink aria-hidden="true" className="h-2.5 w-2.5 opacity-65" />
-            </a>
+            <React.Fragment key={src.url}>
+              {isDetail && <span aria-hidden="true">·</span>}
+              <a
+                href={src.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={recordOpen}
+                className="touch-hit inline-flex items-center gap-1 font-medium text-foreground/80 underline decoration-border underline-offset-2 transition-colors hover:text-[var(--brand-ink)] hover:decoration-[var(--brand)]"
+              >
+                <span>公告原文 · {host}</span>
+                <ExternalLink aria-hidden="true" className="h-2.5 w-2.5 opacity-65" />
+              </a>
+            </React.Fragment>
           );
         })}
       </div>

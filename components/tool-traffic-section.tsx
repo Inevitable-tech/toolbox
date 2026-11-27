@@ -133,21 +133,19 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
     }
   };
 
+  const showSnapshotMonth = Boolean(
+    traffic?.snapshotMonth && traffic.snapshotMonth !== activeSlot?.month
+  );
+
   return (
     <section
       aria-labelledby="section-traffic"
-      className="field-plate rounded-[11px] p-5 sm:p-6 space-y-4"
+      className="field-plate rounded-[11px] p-4 sm:p-6 space-y-4"
     >
       <FieldSectionHeader
         id="section-traffic"
         title="网站访问量"
-        badge={
-          <>
-            {model.isStale && <Badge variant="warning">数据滞后</Badge>}
-            {model.status === "single" && <Badge variant="outline">单月快照</Badge>}
-            {model.missingCount > 0 && <Badge variant="outline">含缺失月份</Badge>}
-          </>
-        }
+        badge={model.isStale ? <Badge variant="warning">数据滞后</Badge> : undefined}
         meta={
           traffic ? (
             <>
@@ -160,92 +158,64 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
       />
 
       {model.status === "empty" ? (
-        <div className="rounded-[9px] border border-border bg-[var(--surface-tint)] px-4 py-3.5 space-y-1.5">
-          <p className="text-[13px] font-medium text-foreground">暂无完整月份访问量</p>
-          <p className="text-[12px] leading-relaxed text-muted-foreground">
-            {traffic
-              ? `当前仅保留 ${traffic.domain} 的采集记录，尚无早于 ${model.currentUtcMonth}（UTC）的完整月份预估数据。`
-              : "仅对独立主域名的官网按月采集 Similarweb 全站访问预估；当前工具暂无可用月度数据。"}
-          </p>
-        </div>
+        <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+          {traffic
+            ? `尚无早于 ${model.currentUtcMonth}（UTC）的完整月份预估数据。`
+            : "仅对独立主域名的官网按月采集全站访问预估；当前暂无可用月度数据。"}
+        </p>
       ) : (
-        <div className="rounded-[9px] border border-border bg-[var(--surface-tint)] p-3.5 sm:p-4 space-y-3.5">
+        <div className="space-y-3">
           {/* Persistent Active-Month Readout Bar (desktop hover + mobile tap + keyboard focus) */}
           {activeSlot && (
-            <div
-              className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
-              aria-live="polite"
-            >
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-mono text-muted-foreground">
-                  <span className="font-medium text-foreground/85 tabular-nums">
-                    {activeSlot.month ? `${activeSlot.month} (UTC)` : "缺失月份"}
+            <div className="space-y-1" aria-live="polite">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] font-mono text-muted-foreground">
+                <span className="font-medium text-foreground/85 tabular-nums">
+                  {activeSlot.month ? `${activeSlot.month} (UTC)` : "缺失月份"}
+                </span>
+                {activeSlot.isLatest && (
+                  <span className="text-[var(--brand-ink)]">· 最新完整月</span>
+                )}
+                {activeSlot.missing && <span>· 缺失（未插值）</span>}
+                {!activeSlot.missing && activeSlot.value === 0 && <span>· 预估为 0</span>}
+              </div>
+
+              {activeSlot.missing ? (
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="font-editorial text-[24px] sm:text-[26px] font-medium leading-none tracking-[-0.02em] text-muted-foreground">
+                    暂无数据
                   </span>
-                  {activeSlot.isLatest && (
-                    <Badge variant="brand" className="text-[10.5px] px-1.5 py-0">
-                      最新完整月
-                    </Badge>
-                  )}
-                  {activeSlot.missing && (
-                    <Badge variant="muted" className="text-[10.5px] px-1.5 py-0">
-                      缺失 · 未插值
-                    </Badge>
-                  )}
-                  {!activeSlot.missing && activeSlot.value === 0 && (
-                    <Badge variant="outline" className="text-[10.5px] px-1.5 py-0">
-                      预估为 0
-                    </Badge>
+                  <span className="text-[12px] text-muted-foreground">
+                    该月无记录，图表留空不做插值
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="font-editorial text-[26px] sm:text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums text-foreground">
+                    {Math.round(activeSlot.value ?? 0).toLocaleString("zh-CN")}
+                  </span>
+                  <span className="text-[12.5px] font-medium text-muted-foreground">
+                    次访问
+                  </span>
+                  {activeSlot.deltaRatio !== null && activeSlot.previousMonth && (
+                    <span
+                      className={cn(
+                        "font-mono text-[11.5px] font-medium tabular-nums",
+                        activeSlot.deltaRatio > 0
+                          ? "text-[var(--positive)]"
+                          : activeSlot.deltaRatio < 0
+                            ? "text-[var(--negative)]"
+                            : "text-muted-foreground"
+                      )}
+                    >
+                      较 {activeSlot.previousMonth} {formatDeltaPercent(activeSlot.deltaRatio)}
+                    </span>
                   )}
                 </div>
-
-                {activeSlot.missing ? (
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-editorial text-[24px] sm:text-[26px] font-medium leading-none tracking-[-0.02em] text-muted-foreground">
-                      暂无数据
-                    </span>
-                    <span className="text-[12px] text-muted-foreground">
-                      该月无记录，图表留空不做插值
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-editorial text-[26px] sm:text-[30px] font-medium leading-none tracking-[-0.03em] tabular-nums text-foreground">
-                      {Math.round(activeSlot.value ?? 0).toLocaleString("zh-CN")}
-                    </span>
-                    <span className="text-[12.5px] font-medium text-muted-foreground">
-                      次访问
-                    </span>
-                    {activeSlot.deltaRatio !== null && activeSlot.previousMonth && (
-                      <span
-                        className={cn(
-                          "font-mono text-[11.5px] font-medium tabular-nums",
-                          activeSlot.deltaRatio > 0
-                            ? "text-[var(--positive)]"
-                            : activeSlot.deltaRatio < 0
-                              ? "text-[var(--negative)]"
-                              : "text-muted-foreground"
-                        )}
-                      >
-                        较 {activeSlot.previousMonth} {formatDeltaPercent(activeSlot.deltaRatio)}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-muted-foreground tabular-nums">
-                <span>{model.completeCount} 个完整月份</span>
-                {model.missingCount > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{model.missingCount} 个月缺失</span>
-                  </>
-                )}
-              </div>
+              )}
             </div>
           )}
 
-          {/* Responsive Light Cyanotype SVG Time-Series Chart */}
+          {/* Responsive Light Cyanotype SVG Time-Series Chart (single restrained inner frame) */}
           <TrafficSeriesCanvas
             chartId={chartId}
             model={model}
@@ -257,17 +227,19 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
             onKeyDown={handleKeyDown}
           />
 
-          {/* Honest contextual notes for single-point, stale, zero, or gapped series */}
+          {/* Honest contextual notes for single-point, stale, or gapped series */}
           {(model.slots.length > 1 ||
             model.status === "single" ||
             model.missingCount > 0 ||
             model.isStale) && (
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
-              {model.slots.length > 1 && <span>点选月份查看明细</span>}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+              {model.slots.length > 1 && <span>点选或方向键切换月份</span>}
               {model.status === "single" && (
                 <span>仅收录 1 个完整月份，暂无多月趋势线</span>
               )}
-              {model.missingCount > 0 && <span>· 缺失月份留空，不做插值</span>}
+              {model.missingCount > 0 && (
+                <span>· {model.missingCount} 个月缺失，留空不插值</span>
+              )}
               {model.isStale && model.latestSlot?.month && (
                 <span className="text-[var(--warning)]">
                   · 最新完整月份 {model.latestSlot.month}，早于上月 {model.expectedLatestMonth}
@@ -311,16 +283,17 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
         </div>
       )}
 
-      {/* Snapshot Engagement Metrics (grouped under one snapshot label instead of repeating per card) */}
+      {/* Simple Engagement Measures Row; show snapshot month only when it differs from selected trend month */}
       {engagementMetrics.length > 0 && traffic && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
-            <span>互动快照</span>
-            <span className="tabular-nums">{traffic.snapshotMonth ?? "月份未知"} (UTC)</span>
-          </div>
-          <div
+        <div className="space-y-1.5 pt-1">
+          {showSnapshotMonth && (
+            <div className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              互动快照 · {traffic.snapshotMonth} (UTC)
+            </div>
+          )}
+          <dl
             className={cn(
-              "grid gap-2",
+              "grid divide-x divide-border/70",
               engagementMetrics.length === 3
                 ? "grid-cols-3"
                 : engagementMetrics.length === 2
@@ -331,25 +304,25 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
             {engagementMetrics.map((metric) => (
               <div
                 key={metric.label}
-                className="rounded-[8px] border border-border bg-[var(--surface-tint)] px-2.5 py-2 sm:px-3.5 sm:py-2.5 space-y-1 min-w-0"
+                className="min-w-0 space-y-0.5 px-3 first:pl-0 last:pr-0 sm:px-4"
               >
-                <div className="truncate text-[11px] text-muted-foreground">
+                <dt className="truncate text-[11.5px] text-muted-foreground">
                   <span className="sm:hidden">{metric.shortLabel}</span>
                   <span className="hidden sm:inline">{metric.label}</span>
-                </div>
-                <div className="font-mono text-[13.5px] sm:text-[14.5px] font-semibold tracking-[-0.01em] tabular-nums text-foreground">
+                </dt>
+                <dd className="font-mono text-[14px] sm:text-[15px] font-semibold tracking-[-0.01em] tabular-nums text-foreground">
                   {metric.value}
-                </div>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       )}
 
       {/* Source Provenance */}
       {traffic && (
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          来源：Similarweb（AnyAPI / Monid）· {traffic.domain} 全站预估 · 按 UTC 完整月份统计。
+          来源：Similarweb（AnyAPI / Monid）· 按 UTC 完整月份估算。
         </p>
       )}
     </section>
