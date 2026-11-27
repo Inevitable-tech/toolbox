@@ -61,3 +61,9 @@ export async function originalDevPost(page: {url:string; author?:string; text?:s
       [post.user.username,post.organization?.username].some(x=>x?.toLowerCase()===brand)) return null;
   return {...page,author:post.user.username,text:post.body_markdown,publishedDate:post.published_at};
 }
+
+// GitHub's author_association describes repository permissions, not employment.
+// Deepgram identifies Corey Weathers as staff at https://deepgram.com/speak.
+export function affiliatedReporter(domain: string, author: string) {
+  return domain.replace(/^www\./,"") === "deepgram.com" && author.toLowerCase() === "dg-coreylweathers";
+}
