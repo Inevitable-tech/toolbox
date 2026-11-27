@@ -1,5 +1,6 @@
+import { ReceivedLink } from "@/components/received-link";
 import { HomeWorkspace } from "@/components/home-workspace";
 
 export default function HomePage() {
-  return <HomeWorkspace />;
+  return <><ReceivedLink /><HomeWorkspace /></>;
 }

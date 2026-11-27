@@ -6,6 +6,10 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Toolbox",
     description:
       "收藏工具、离线秒搜、查看社区真实评价与每日产品更新动态的个人工作台。",
+    share_target: {
+      action: "/receive", method: "POST", enctype: "application/x-www-form-urlencoded",
+      params: { title: "title", text: "text", url: "url" },
+    },
     start_url: "/",
     display: "standalone",
     background_color: "#f1f4f8",

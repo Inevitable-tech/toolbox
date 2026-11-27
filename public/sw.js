@@ -278,6 +278,19 @@ async function handleThumbnailRequest(request) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  if (request.method === "POST" && request.mode === "navigate" &&
+      new URL(request.url).origin === self.location.origin && new URL(request.url).pathname === "/receive") {
+    event.respondWith((async () => {
+      const form = await request.formData();
+      const fragment = new URLSearchParams();
+      for (const key of ["url", "text", "title"]) {
+        const value = form.get(key);
+        if (typeof value === "string") fragment.set(key, value.slice(0, 8192));
+      }
+      return Response.redirect(self.location.origin + "/#receive=" + fragment.toString(), 303);
+    })());
+    return;
+  }
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
