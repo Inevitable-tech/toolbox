@@ -83,11 +83,13 @@ export function ClipboardOffer({
           if (permission?.state !== "granted" || ticket !== sequence.current) return;
         }
         const text = await navigator.clipboard.readText();
-        if (ticket === sequence.current && !document.hidden) offer(text, manual);
-      } catch {
+        if (ticket === sequence.current && (manual || !document.hidden)) offer(text, manual);
+      } catch (error) {
         if (manual && ticket === sequence.current) {
           setUrl("");
-          setNotice(null);
+          setNotice(error instanceof DOMException && error.name === "NotAllowedError"
+            ? { tone: "warning", text: "浏览器未允许读取剪贴板，可以在下方粘贴网址" }
+            : null);
           setPaste(true);
           setPasteValue("");
         }
@@ -101,7 +103,7 @@ export function ClipboardOffer({
   React.useEffect(() => {
     const resume = () => {
       if (document.hidden) {
-        sequence.current++;
+        if (!manualRead.current) sequence.current++;
         setUrl("");
       } else {
         void read(false);

@@ -247,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
-            <Button type="button" variant="ghost" size="icon" className="hidden min-[390px]:inline-flex h-8 w-8" aria-label="添加网站" title="添加网站" onClick={() => clipboard.current?.readClipboard()}><Plus className="h-4 w-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="touch-hit h-8 w-8 text-[var(--brand-ink)]" aria-label="添加网站" title="添加网站" onClick={() => clipboard.current?.readClipboard()}><Plus className="h-4 w-4" /></Button>
             {isOnline && (
               <Button
                 type="button"
@@ -256,7 +256,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={handleManualRefresh}
                 disabled={refreshing || syncMeta?.status === "syncing"}
                 title={statusDetail ? `同步工具库（${statusDetail}）` : "同步工具库"}
-                className="touch-hit h-8 w-8 text-muted-foreground hover:text-foreground"
+                className="touch-hit hidden h-8 w-8 text-muted-foreground hover:text-foreground min-[390px]:inline-flex"
               >
                 <RefreshCw
                   className={cn(
