@@ -1,5 +1,6 @@
 "use client";
 
+import { trafficLabel } from "@/lib/traffic";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -38,7 +39,6 @@ import {
 import type { ProductEvent, ToolDetail, ToolNote, ToolSummary } from "@/lib/types";
 import {
   cn,
-  formatCompactNumber,
   formatZhDate,
   formatZhDateTime,
 } from "@/lib/utils";
@@ -361,7 +361,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       (detail.roadmap && detail.roadmap.length > 0) ||
       detail.maker ||
       detail.pricing ||
-      detail.popularity?.traffic ||
       detail.popularity?.githubStars
   );
 
@@ -683,42 +682,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
             </div>
           )}
 
-          {(detail.popularity?.traffic || detail.popularity?.githubStars) && (
+          {detail.popularity?.githubStars && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {detail.popularity.traffic && (
-                <div className="rounded-[8px] border border-border bg-[var(--surface-tint)] p-3.5 space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      月访问量
-                    </span>
-                    {detail.popularity.traffic.scope === "sitewide" && (
-                      <Badge variant="outline" className="text-[10.5px]">
-                        全站口径
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="font-editorial text-[22px] font-medium leading-none tabular-nums text-foreground">
-                    {detail.popularity.traffic.formatted ??
-                      formatCompactNumber(detail.popularity.traffic.monthlyVisits)}
-                  </div>
-                  {detail.popularity.traffic.trend &&
-                    detail.popularity.traffic.trend.length > 1 && (
-                      <MiniBarTrend points={detail.popularity.traffic.trend} />
-                    )}
-                  <div className="font-mono text-[11px] text-muted-foreground">
-                    {[
-                      detail.popularity.traffic.region,
-                      detail.popularity.traffic.source,
-                      detail.popularity.traffic.sampledAt
-                        ? formatZhDate(detail.popularity.traffic.sampledAt)
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-              )}
-
               {detail.popularity.githubStars && (
                 <div className="rounded-[8px] border border-border bg-[var(--surface-tint)] p-3.5 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
@@ -739,6 +704,20 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           )}
         </section>
       )}
+
+      <section className="linear-card p-4 space-y-2">
+        <h2 className="font-medium">网站访问量</h2>
+        <p>{trafficLabel(detail.traffic)}</p>
+        {detail.traffic && <>
+          <p className="text-xs text-muted-foreground">Similarweb · AnyAPI / Monid · {detail.traffic.domain} 全站 · 采集于 {detail.traffic.sampledAt.slice(0, 10)}</p>
+          <ul className="text-sm">{detail.traffic.trend.map(point => <li key={point.month}>{point.month} · {point.value.toLocaleString("zh-CN")} 次访问</li>)}</ul>
+          <p className="text-sm">{[
+            detail.traffic.duration != null && `平均访问时长 ${Math.round(detail.traffic.duration)} 秒`,
+            detail.traffic.pages != null && `每次访问 ${detail.traffic.pages.toFixed(2)} 页`,
+            detail.traffic.bounce != null && `跳出率 ${(detail.traffic.bounce * 100).toFixed(1)}%`,
+          ].filter(Boolean).map((metric, i) => <span className="mr-3" key={i}>{metric}（{detail.traffic?.snapshotMonth ?? "月份未知"} 快照）</span>)}</p>
+        </>}
+      </section>
 
       {/* Personal Notes */}
       {user && (hasFullDetail || isOnline) ? (
@@ -794,35 +773,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           <p className="text-[12.5px] text-muted-foreground">暂无更新记录。</p>
         )}
       </section>
-    </div>
-  );
-}
-
-function MiniBarTrend({
-  points,
-}: {
-  points: Array<{ month: string; value: number }>;
-}) {
-  const max = Math.max(...points.map((p) => p.value), 1);
-  return (
-    <div
-      className="flex h-10 items-end gap-1 pt-1"
-      aria-label="近月访问趋势"
-    >
-      {points.map((p, idx) => {
-        const heightPct = Math.max(12, Math.round((p.value / max) * 100));
-        return (
-          <div
-            key={`${p.month}-${idx}`}
-            title={`${p.month}: ${formatCompactNumber(p.value)}`}
-            style={{ height: `${heightPct}%` }}
-            className={cn(
-              "flex-1 rounded-[2px]",
-              idx === points.length - 1 ? "bg-[var(--brand)]" : "bg-foreground/22"
-            )}
-          />
-        );
-      })}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { ToolBanner } from "@/components/tool-banner";
 import { Badge } from "@/components/ui/badge";
 import type { ToolSummary } from "@/lib/types";
-import { cn, formatPercent } from "@/lib/utils";
+import { trafficLabel } from "@/lib/traffic";
 
 interface ToolCardProps {
   tool: ToolSummary;
@@ -42,99 +42,6 @@ export function ToolCard({
     return null;
   };
 
-  const renderCommunitySignal = () => {
-    const {
-      status,
-      positiveRate,
-      sampleCount,
-      mixedCount = 0,
-      negativeCount = 0,
-      neutralCount = 0,
-    } = tool.community;
-
-    if (status === "ready" && sampleCount > 0) {
-      if (positiveRate !== null && positiveRate > 0) {
-        const toneClass =
-          positiveRate >= 65
-            ? "text-[var(--positive)]"
-            : positiveRate >= 45
-              ? "text-foreground"
-              : "text-[var(--warning)]";
-
-        const dotClass =
-          positiveRate >= 65
-            ? "bg-[var(--positive)]"
-            : positiveRate >= 45
-              ? "bg-foreground/70"
-              : "bg-[var(--warning)]";
-
-        return (
-          <span
-            className="inline-flex items-center gap-1.5 text-[12px] min-w-0 truncate"
-            title="仅统计收录样本"
-          >
-            <span
-              aria-hidden="true"
-              className={cn("h-1.5 w-1.5 rounded-[1px] shrink-0", dotClass)}
-            />
-            <span className="font-mono text-[12px] font-medium text-foreground tabular-nums">
-              {sampleCount} 样本
-            </span>
-            <span className="text-muted-foreground">·</span>
-            <span className={cn("font-mono text-[12px] font-semibold tabular-nums", toneClass)}>
-              纯好评 {formatPercent(positiveRate)}
-            </span>
-          </span>
-        );
-      }
-
-      // Avoid misleading red "0% 好评" when mixed/neutral feedback exists
-      const parts: string[] = [];
-      if (mixedCount > 0) parts.push(`并存 ${mixedCount}`);
-      if (neutralCount > 0) parts.push(`中性 ${neutralCount}`);
-      if (negativeCount > 0) parts.push(`负面 ${negativeCount}`);
-      const splitLabel = parts.length > 0 ? parts.join(" · ") : "纯好评 0%";
-
-      return (
-        <span
-          className="inline-flex items-center gap-1.5 text-[11.5px] min-w-0 truncate"
-          title="仅统计收录样本，不代表整体口碑"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "h-1.5 w-1.5 rounded-[1px] shrink-0",
-              mixedCount > 0 || neutralCount > 0
-                ? "bg-[var(--warning)]"
-                : "bg-[var(--negative)]"
-            )}
-          />
-          <span className="font-mono font-medium text-foreground tabular-nums">
-            {sampleCount} 样本
-          </span>
-          <span className="text-muted-foreground">·</span>
-          <span className="font-mono text-muted-foreground tabular-nums truncate">
-            {splitLabel}
-          </span>
-        </span>
-      );
-    }
-
-    if (status === "insufficient" && sampleCount > 0) {
-      return (
-        <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-muted-foreground tabular-nums">
-          <span>{sampleCount} 位样本</span>
-        </span>
-      );
-    }
-
-    if (status === "source_error") {
-      return <span className="text-[11.5px] text-[var(--warning)]">评价源受限</span>;
-    }
-
-    return null;
-  };
-
   const verifiedLinks: Array<{ label: string; href: string }> = [];
   if (tool.links.website) {
     verifiedLinks.push({ label: "官网", href: tool.links.website });
@@ -149,7 +56,6 @@ export function ToolCard({
     verifiedLinks.push({ label: "X", href: tool.links.x });
   }
 
-  const communitySignal = renderCommunitySignal();
   const showRetry = tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment);
 
   return (
@@ -183,14 +89,9 @@ export function ToolCard({
       {/* Single-Row Structured Specimen Footer */}
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
-          {communitySignal ??
-            (tool.offlinePending ? (
-              <span className="text-[11.5px] text-muted-foreground">联网后同步</span>
-            ) : (
-              <span className="font-mono text-[11.5px] text-muted-foreground truncate">
-                {tool.domain}
-              </span>
-            ))}
+          <span className="text-[11.5px] text-muted-foreground">
+            {tool.offlinePending ? "联网后同步" : trafficLabel(tool.traffic)}
+          </span>
 
           {showRetry && onRetryEnrichment && (
             <button

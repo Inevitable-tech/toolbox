@@ -1,13 +1,20 @@
 import { db, Fault, uuid } from "./base";
+import { trafficDomain } from "./traffic-data";
 export async function catalog(owner: string, id?: string) {
   const sql = db();
-  return sql`SELECT p.id,p.url,p.domain,p.name,p.detail,p.feedback - 'observations' - 'positives' - 'negatives' AS community,
+  const rows = await sql`SELECT p.id,p.url,p.domain,p.name,p.detail,p.feedback - 'observations' - 'positives' - 'negatives' AS community,
   CASE WHEN p.detail <> '{}'::jsonb THEN 'ready' WHEN j.last_error IS NOT NULL THEN 'failed' ELSE 'pending' END AS "enrichmentStatus",
   p.detail->'features' AS features, p.detail->'useCases' AS "useCases",
   p.detail->>'bannerUrl' AS "bannerUrl", p.detail->>'description' AS description,
   l.saved_at AS "savedAt", p.last_checked AS "lastCheckedAt"
   FROM library l JOIN products p ON p.id=l.product_id LEFT JOIN jobs j ON j.product_id=p.id AND j.kind='metadata' WHERE l.owner=${owner}
   ${id ? sql`AND p.id=${uuid(id)}` : sql``} ORDER BY l.saved_at DESC,p.id`;
+  const eligible = rows.map(row => trafficDomain(row.url));
+  const domains = [...new Set(eligible.filter((v): v is string => !!v))];
+  const reports = domains.length ? await sql`SELECT DISTINCT ON (domain) domain,report FROM monthly_traffic
+    WHERE domain IN ${sql(domains)} AND report IS NOT NULL ORDER BY domain,cycle DESC` : [];
+  const byDomain = new Map(reports.map(row => [row.domain,row.report]));
+  return rows.map((row, index) => ({ ...row, traffic: byDomain.get(eligible[index]) ?? null }));
 }
 export async function member(owner: string, id: string) {
   const [tool] = await catalog(owner, id);
