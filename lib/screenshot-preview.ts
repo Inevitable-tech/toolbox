@@ -6,7 +6,7 @@ export function isEmptyCapture(rgba: Uint8ClampedArray, width: number, height: n
     if (rgba[i + 3] < 16 || Math.min(r, g, b) >= 248) continue;
     const pixel = i / 4;
     if (pixel % width >= width * 0.12 || Math.floor(pixel / width) >= height * 0.055 ||
-        Math.max(r, g, b) - Math.min(r, g, b) > 16) return false;
+        Math.max(r, g, b) - Math.min(r, g, b) > 48) return false;
   }
   return true;
 }
