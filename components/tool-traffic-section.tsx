@@ -193,7 +193,7 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
                   )}
                   {!activeSlot.missing && activeSlot.value === 0 && (
                     <Badge variant="outline" className="text-[10.5px] px-1.5 py-0">
-                      实测为 0
+                      预估为 0
                     </Badge>
                   )}
                 </div>
@@ -261,15 +261,11 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
           {(model.slots.length > 1 ||
             model.status === "single" ||
             model.missingCount > 0 ||
-            (model.hasZeroMonth && !model.scale.allZero) ||
             model.isStale) && (
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
               {model.slots.length > 1 && <span>点选月份查看明细</span>}
               {model.status === "single" && (
                 <span>仅收录 1 个完整月份，暂无多月趋势线</span>
-              )}
-              {model.hasZeroMonth && !model.scale.allZero && (
-                <span>· 0 值月份为实测 0，与缺失留空区分</span>
               )}
               {model.missingCount > 0 && <span>· 缺失月份留空，不做插值</span>}
               {model.isStale && model.latestSlot?.month && (
@@ -502,7 +498,7 @@ function TrafficSeriesCanvas({
               fontSize={isNarrow ? 10.5 : 11}
               fontFamily="var(--font-sans)"
             >
-              所收录月份均为 0（实测，非缺失）
+              各月预估访问量均为 0
             </text>
           </g>
         )}
