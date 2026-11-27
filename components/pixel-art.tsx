@@ -8,23 +8,9 @@ import { cn } from "@/lib/utils";
 
 export function PixelToolboxMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className={cn("pixel-crisp", className)}
-    >
-      {/* Handle */}
-      <rect x="5" y="2" width="6" height="2" fill="currentColor" />
-      <rect x="5" y="4" width="1.5" height="1.5" fill="currentColor" />
-      <rect x="9.5" y="4" width="1.5" height="1.5" fill="currentColor" />
-      {/* Body */}
-      <rect x="2" y="5.5" width="12" height="8.5" fill="currentColor" />
-      {/* Lid seam */}
-      <rect x="2" y="9" width="12" height="1" fill="#f1f4f8" />
-      {/* Single Risograph Cobalt clasp */}
-      <rect x="7" y="8" width="2" height="3" fill="#1d4ed8" />
-    </svg>
+    // Shared with the SVG favicon so the small marks stay identical.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/icons/toolbox.svg" alt="" className={className} />
   );
 }
 

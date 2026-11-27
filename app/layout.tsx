@@ -37,8 +37,11 @@ export const metadata: Metadata = {
     title: "Toolbox",
   },
   icons: {
-    icon: "/icons/icon-192.svg",
-    apple: "/icons/icon-192.svg",
+    icon: [
+      { url: "/icons/toolbox-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/toolbox.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: { url: "/icons/toolbox-apple.png", sizes: "180x180" },
   },
 };
 
