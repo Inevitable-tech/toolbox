@@ -20,9 +20,9 @@ export async function processTraffic() {
   await sql`INSERT INTO monthly_traffic(domain,cycle) SELECT unnest(${sql.array(domains)}::text[]), ${cycle}::date ON CONFLICT DO NOTHING`;
   const [job] =
     await sql`UPDATE monthly_traffic SET due=now()+interval '2 minutes',first_attempt=coalesce(first_attempt,now())
-    WHERE (domain,cycle)=(SELECT domain,cycle FROM monthly_traffic WHERE (cycle=${cycle} OR run_id IS NOT NULL) AND domain IN ${sql(domains)}
+    WHERE (domain,cycle)=(SELECT domain,cycle FROM monthly_traffic WHERE (cycle=${cycle} OR run_id IS NOT NULL OR first_attempt>now()-interval '6 days') AND domain IN ${sql(domains)}
     AND due<=now() AND (run_id IS NOT NULL OR first_attempt IS NULL OR first_attempt>now()-interval '6 days')
-    ORDER BY (run_id IS NOT NULL) DESC,due,domain LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING domain,run_id,cycle::text AS cycle`;
+    ORDER BY cycle,(run_id IS NOT NULL) DESC,due,domain LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING domain,run_id,cycle::text AS cycle`;
   if (!job) return;
   // Monid retains idempotency keys for seven days. Never replay an uncertain POST after expiry.
   const digest = createHash("sha256").update(job.domain).digest("hex");
