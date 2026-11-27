@@ -4,7 +4,7 @@ import { trafficDomain, trafficReport } from "./traffic-data";
 
 export async function processTraffic() {
   const key = process.env.MONID_API_KEY;
-  if (!key) return;
+  if (!key || !process.env.TOOLBOX_ALLOWED_EMAILS?.trim()) return;
   const sql = db();
   const products =
     await sql`SELECT DISTINCT url FROM products JOIN library ON library.product_id=products.id`;
@@ -20,16 +20,16 @@ export async function processTraffic() {
   await sql`INSERT INTO monthly_traffic(domain,cycle) SELECT unnest(${sql.array(domains)}::text[]), ${cycle}::date ON CONFLICT DO NOTHING`;
   const [job] =
     await sql`UPDATE monthly_traffic SET due=now()+interval '2 minutes',first_attempt=coalesce(first_attempt,now())
-    WHERE (domain,cycle)=(SELECT domain,cycle FROM monthly_traffic WHERE cycle=${cycle} AND domain IN ${sql(domains)}
+    WHERE (domain,cycle)=(SELECT domain,cycle FROM monthly_traffic WHERE (cycle=${cycle} OR run_id IS NOT NULL) AND domain IN ${sql(domains)}
     AND due<=now() AND (run_id IS NOT NULL OR first_attempt IS NULL OR first_attempt>now()-interval '6 days')
-    ORDER BY due,domain LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING domain,run_id`;
+    ORDER BY (run_id IS NOT NULL) DESC,due,domain LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING domain,run_id,cycle::text AS cycle`;
   if (!job) return;
   // Monid retains idempotency keys for seven days. Never replay an uncertain POST after expiry.
   const digest = createHash("sha256").update(job.domain).digest("hex");
   const headers = {
     authorization: "Bearer " + key,
     "content-type": "application/json",
-    "idempotency-key": "toolbox:" + cycle + ":" + digest,
+    "idempotency-key": "toolbox:" + job.cycle + ":" + digest,
   };
   const response = await fetch(
     "https://api.monid.ai/v1/" +
@@ -62,5 +62,5 @@ export async function processTraffic() {
         )
       : null;
   await sql`UPDATE monthly_traffic SET run_id=${run.runId}, due=CASE WHEN ${pending} THEN now()+interval '10 seconds' ELSE 'infinity'::timestamptz END,
-    report=${report ? JSON.stringify(report) : null}::text::jsonb WHERE domain=${job.domain} AND cycle=${cycle}`;
+    report=${report ? JSON.stringify(report) : null}::text::jsonb WHERE domain=${job.domain} AND cycle=${job.cycle}`;
 }

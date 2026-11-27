@@ -13,7 +13,7 @@ export function trafficDomain(raw: string) {
     const site = parse(host, { allowPrivateDomains: true });
     if (
       !["https:", "http:"].includes(url.protocol) ||
-      url.pathname !== "/" ||
+      !/^\/(?:app\/?)?$/.test(url.pathname) ||
       url.search ||
       url.port ||
       url.username ||
