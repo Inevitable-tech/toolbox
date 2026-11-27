@@ -3,9 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, LogOut, RefreshCw } from "lucide-react";
+import { AlertTriangle, Clipboard, LogOut, RefreshCw } from "lucide-react";
 import { AuthScreen } from "@/components/auth-screen";
 import { PixelStatusDot, PixelToolboxMark } from "@/components/pixel-art";
+import { ClipboardOffer } from "@/components/clipboard-offer";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
     user,
+    accountEpoch,
     authLoading,
     isOnline,
     tools,
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     performSignOut,
   } = useToolbox();
 
+  const clipboard = React.useRef<{ readClipboard(): void }>(null);
   const [signOutDialogOpen, setSignOutDialogOpen] = React.useState(false);
   const [unsyncedCounts, setUnsyncedCounts] = React.useState({
     pendingImports: 0,
@@ -239,6 +242,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
+            <Button type="button" variant="ghost" size="icon" className="hidden min-[390px]:inline-flex h-8 w-8" aria-label="读取复制的网址" title="读取复制的网址" onClick={() => clipboard.current?.readClipboard()}><Clipboard className="h-4 w-4" /></Button>
             {isOnline && (
               <Button
                 type="button"
@@ -302,6 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   )}
                 </div>
+                <DropdownMenuItem onSelect={() => clipboard.current?.readClipboard()}>读取剪贴板网址</DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={handleManualRefresh}
                   disabled={!isOnline}
@@ -323,6 +328,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+      <ClipboardOffer key={user.id + ":" + accountEpoch} ref={clipboard} />
 
       {/* Mobile offline/partial/error notice bar when needed */}
       {(!isOnline ||
