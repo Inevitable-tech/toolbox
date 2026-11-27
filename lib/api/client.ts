@@ -445,6 +445,7 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   );
 
   return {
+    traffic: (r.traffic as ToolSummary["traffic"]) ?? null,
     id: String(r.id ?? canonicalUrl),
     name: asString(r.name ?? r.title) ?? domain ?? "未命名工具",
     domain,

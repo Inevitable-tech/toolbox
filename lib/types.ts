@@ -100,6 +100,7 @@ export interface ToolSourceStatus {
 }
 
 export interface ToolSummary {
+  traffic?: import("./traffic").TrafficReport | null;
   id: string;
   name: string;
   domain: string;
