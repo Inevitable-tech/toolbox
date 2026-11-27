@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ToolDetailView } from "@/components/tool-detail-view";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ToolDetailSkeleton } from "@/components/tool-detail-skeleton";
 
 export default async function ToolDetailPage({
   params,
@@ -10,15 +10,7 @@ export default async function ToolDetailPage({
   const { id } = await params;
 
   return (
-    <React.Suspense
-      fallback={
-        <div className="mx-auto max-w-[820px] space-y-5">
-          <Skeleton className="h-7 w-28" />
-          <Skeleton className="h-[260px] w-full rounded-xl" />
-          <Skeleton className="h-44 w-full rounded-xl" />
-        </div>
-      }
-    >
+    <React.Suspense fallback={<ToolDetailSkeleton />}>
       <ToolDetailView toolId={decodeURIComponent(id)} />
     </React.Suspense>
   );

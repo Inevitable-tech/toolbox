@@ -20,7 +20,7 @@ import { ToolNotesSection } from "@/components/tool-notes-section";
 import { ToolTrafficSection } from "@/components/tool-traffic-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ToolDetailSkeleton } from "@/components/tool-detail-skeleton";
 import {
   ApiError,
   enrichmentRetryMessage,
@@ -158,8 +158,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       if (isManual) setRefreshing(true);
 
       const [cachedDetail, cachedNotes] = await Promise.all([
-        readCachedDetail(scope.accountId, toolId),
-        readCachedNotes(scope.accountId, toolId),
+        readCachedDetail(scope.accountId, toolId).catch(() => null),
+        readCachedNotes(scope.accountId, toolId).catch(() => null),
       ]);
       if (!isStillCurrent()) return;
 
@@ -173,7 +173,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           setNotes(cachedNotes.notes);
         }
         setLoading(false);
-      } else if (fallbackSummary) {
+      } else if (!isOnline && fallbackSummary) {
         setDetail(summaryToFallbackDetail(fallbackSummary));
         setHasFullDetail(false);
         setLoading(false);
@@ -185,6 +185,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         return;
       }
 
+      let freshDetailReceived = false;
       try {
         setAccessError(null);
         const fresh = await fetchToolDetail(toolId, {
@@ -194,6 +195,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         });
         if (!isStillCurrent()) return;
 
+        freshDetailReceived = true;
+        setLoading(false);
         setDetail(fresh.tool);
         setNotes(fresh.notes);
         setEvents(fresh.events);
@@ -241,7 +244,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           setDetail(null);
           setNotes([]);
           setEvents([]);
-        } else if (!cachedDetail && !fallbackSummary) {
+        } else if (!cachedDetail && !freshDetailReceived) {
           setAccessError(formatActionError(err, "暂时无法加载工具详情，请稍后重试。"));
         }
       } finally {
@@ -262,12 +265,12 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   }, [loadDetail]);
 
   React.useEffect(() => {
-    if (!detail && !accessError && catalogFallback) {
+    if (!isOnline && !detail && !accessError && catalogFallback) {
       setDetail(summaryToFallbackDetail(catalogFallback));
       setHasFullDetail(false);
       setLoading(false);
     }
-  }, [detail, accessError, catalogFallback]);
+  }, [detail, accessError, catalogFallback, isOnline]);
 
   React.useEffect(() => {
     if (!focusEventId || loading) return;
@@ -336,21 +339,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-[840px] space-y-5">
-        <Skeleton className="h-7 w-24" />
-        <div className="field-plate overflow-hidden rounded-[12px]">
-          <Skeleton className="aspect-[15/8] w-full rounded-none" />
-          <div className="px-5 py-4 sm:px-6 space-y-2">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-4 w-32" />
-          </div>
-        </div>
-        <Skeleton className="h-36 w-full rounded-[11px]" />
-      </div>
-    );
-  }
+  if (loading) return <ToolDetailSkeleton />;
 
   if (accessError || !detail) {
     return (

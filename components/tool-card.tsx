@@ -86,7 +86,7 @@ export function ToolCard({
     tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment) && isOnline;
 
   return (
-    <article className="linear-card linear-card-interactive group flex flex-col overflow-hidden rounded-[10px]">
+    <article className="relative isolate linear-card linear-card-interactive group flex flex-col overflow-hidden rounded-[10px]">
       {/* Clickable Top Banner + Overlaid Title */}
       {tool.offlinePending ? (
         <div className="block">
@@ -103,7 +103,7 @@ export function ToolCard({
           href={detailHref}
           onClick={onBeforeNavigate}
           aria-label={`查看 ${tool.name} 详情`}
-          className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]"
+          className="block after:absolute after:inset-0 after:z-[1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]"
         >
           <ToolBanner
             name={tool.name}
@@ -133,7 +133,7 @@ export function ToolCard({
                 e.stopPropagation();
                 onRetryEnrichment(tool);
               }}
-              className="touch-hit inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground disabled:opacity-50 cursor-pointer"
+              className="touch-hit relative z-[2] inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground disabled:opacity-50 cursor-pointer"
               title="重试补全"
             >
               <RefreshCw className={cn("h-3 w-3", retrying && "animate-spin")} />
@@ -157,7 +157,7 @@ export function ToolCard({
                   rel="noopener noreferrer"
                   aria-label={`${tool.name} ${item.label}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="touch-hit inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-[var(--brand-ink)]"
+                  className="touch-hit relative z-[2] inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-[var(--brand-ink)]"
                 >
                   <span>{item.label}</span>
                   <ExternalLink aria-hidden="true" className="h-2.5 w-2.5 opacity-60" />
