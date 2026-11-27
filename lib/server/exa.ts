@@ -1,3 +1,4 @@
+import { logger } from "@sentry/nextjs";
 import { githubCover, githubRepo } from "../github-repo";
 import type { TransactionSql } from "postgres";
 import { canonical, db } from "./base";
@@ -450,6 +451,12 @@ export async function processJob() {
     else await feedback(p, job.lease);
     await sql`UPDATE jobs SET attempts=0,lease=null,last_error=null,due=CASE WHEN reconcile_requested THEN now() WHEN ${job.kind} = 'feedback' THEN 'infinity'::timestamptz ELSE now()+${job.kind === "monitor" ? "1 day" : "7 days"}::interval END WHERE lease=${job.lease}`;
   } catch (e) {
+    logger.warn("Toolbox job will retry", {
+      kind: job.kind,
+      attempts: job.attempts,
+      errorType: e instanceof Error ? e.name : "Unknown",
+      ...(e instanceof ProviderError ? { providerStatus: e.status } : {}),
+    });
     const updated = await sql`UPDATE jobs SET lease=null,last_error=${String(e).slice(0, 200)},due=greatest(${e instanceof ProviderError ? e.retryAt : null}::timestamptz,now()+make_interval(mins=>least(1440,power(2,least(attempts,11))::int))) WHERE lease=${job.lease} RETURNING lease`;
     if (updated.length && job.kind === "feedback")
       await sql`UPDATE products SET feedback=feedback || '{"status":"unavailable"}'::jsonb WHERE id=${job.product_id}`;

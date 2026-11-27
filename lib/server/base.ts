@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import postgres from "postgres";
 import { getServerSession, type NextAuthOptions } from "next-auth";
 import Google from "next-auth/providers/google";
@@ -58,6 +59,13 @@ export async function handle(fn: () => Promise<Response>) {
   try {
     return await fn();
   } catch (e) {
+    if (!(e instanceof Fault) || e.status >= 500) {
+      Sentry.logger.error("Toolbox API request failed", {
+        status: e instanceof Fault ? e.status : 503,
+        errorType: e instanceof Error ? e.name : "Unknown",
+      });
+      Sentry.captureException(e, { tags: { handled: "api" } });
+    }
     return json(
       { error: e instanceof Fault ? e.message : "Service unavailable" },
       e instanceof Fault ? e.status : 503,
