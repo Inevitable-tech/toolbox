@@ -1,0 +1,4334 @@
+{
+  "summary": {
+    "all": {
+      "keyword": {
+        "recall12": 0.1784,
+        "recall5": 0.1637,
+        "ndcg": 0.1787,
+        "mrr": 0.2353,
+        "precision": 0.0588,
+        "false_positive": 0,
+        "n": 39,
+        "p50_ms": 0.113,
+        "p95_ms": 0.353
+      },
+      "lexical": {
+        "recall12": 0.5657,
+        "recall5": 0.5294,
+        "ndcg": 0.573,
+        "mrr": 0.6912,
+        "precision": 0.3412,
+        "false_positive": 0,
+        "n": 39,
+        "p50_ms": 0.185,
+        "p95_ms": 12.658
+      },
+      "gemma": {
+        "recall12": 0.6804,
+        "recall5": 0.5784,
+        "ndcg": 0.6404,
+        "mrr": 0.8559,
+        "precision": 0.3882,
+        "false_positive": 1,
+        "n": 39,
+        "p50_ms": 44.674,
+        "p95_ms": 524.543
+      },
+      "hybrid": {
+        "recall12": 0.8,
+        "recall5": 0.7333,
+        "ndcg": 0.7847,
+        "mrr": 0.8971,
+        "precision": 0.5118,
+        "false_positive": 1,
+        "n": 39,
+        "p50_ms": 46.972,
+        "p95_ms": 524.94
+      },
+      "jev": {
+        "recall12": 0.8,
+        "recall5": 0.7324,
+        "ndcg": 0.8147,
+        "mrr": 0.951,
+        "precision": 0.5235,
+        "false_positive": 0,
+        "n": 39,
+        "p50_ms": 2237.313,
+        "p95_ms": 3549.311
+      }
+    },
+    "holdout": {
+      "keyword": {
+        "recall12": 0.1818,
+        "recall5": 0.1818,
+        "ndcg": 0.1818,
+        "mrr": 0.1818,
+        "precision": 0.0364,
+        "false_positive": 0,
+        "n": 25,
+        "p50_ms": 0.11,
+        "p95_ms": 0.305
+      },
+      "lexical": {
+        "recall12": 0.6561,
+        "recall5": 0.6288,
+        "ndcg": 0.6791,
+        "mrr": 0.8182,
+        "precision": 0.3818,
+        "false_positive": 0,
+        "n": 25,
+        "p50_ms": 0.203,
+        "p95_ms": 9.648
+      },
+      "gemma": {
+        "recall12": 0.7106,
+        "recall5": 0.6136,
+        "ndcg": 0.6599,
+        "mrr": 0.8455,
+        "precision": 0.3727,
+        "false_positive": 1,
+        "n": 25,
+        "p50_ms": 45.769,
+        "p95_ms": 501.555
+      },
+      "hybrid": {
+        "recall12": 0.8288,
+        "recall5": 0.7955,
+        "ndcg": 0.8446,
+        "mrr": 0.9318,
+        "precision": 0.5273,
+        "false_positive": 1,
+        "n": 25,
+        "p50_ms": 47.444,
+        "p95_ms": 514.212
+      },
+      "jev": {
+        "recall12": 0.8288,
+        "recall5": 0.7864,
+        "ndcg": 0.8592,
+        "mrr": 0.9697,
+        "precision": 0.5273,
+        "false_positive": 0,
+        "n": 25,
+        "p50_ms": 2303.266,
+        "p95_ms": 3398.837
+      }
+    },
+    "blind": {
+      "keyword": {
+        "recall12": 0.0,
+        "recall5": 0.0,
+        "ndcg": 0.0,
+        "mrr": 0,
+        "precision": 0.0,
+        "false_positive": 0,
+        "n": 7,
+        "p50_ms": 0.098,
+        "p95_ms": 0.162
+      },
+      "lexical": {
+        "recall12": 0.0,
+        "recall5": 0.0,
+        "ndcg": 0.0,
+        "mrr": 0,
+        "precision": 0.0,
+        "false_positive": 0,
+        "n": 7,
+        "p50_ms": 0.12,
+        "p95_ms": 0.176
+      },
+      "gemma": {
+        "recall12": 0.5722,
+        "recall5": 0.4278,
+        "ndcg": 0.4844,
+        "mrr": 0.75,
+        "precision": 0.3,
+        "false_positive": 1,
+        "n": 7,
+        "p50_ms": 39.146,
+        "p95_ms": 170.414
+      },
+      "hybrid": {
+        "recall12": 0.5722,
+        "recall5": 0.4278,
+        "ndcg": 0.4844,
+        "mrr": 0.75,
+        "precision": 0.3,
+        "false_positive": 1,
+        "n": 7,
+        "p50_ms": 39.318,
+        "p95_ms": 170.534
+      },
+      "jev": {
+        "recall12": 0.5722,
+        "recall5": 0.5389,
+        "ndcg": 0.6178,
+        "mrr": 0.8333,
+        "precision": 0.4,
+        "false_positive": 0,
+        "n": 7,
+        "p50_ms": 2025.972,
+        "p95_ms": 2231.766
+      }
+    }
+  },
+  "model_versions": [
+    "jev-1.14.0"
+  ],
+  "jev_usd": 0.003005,
+  "gemma_load_s": 14.309478958020918,
+  "gemma_index_s": 14.230659625027329,
+  "rows": [
+    {
+      "query": "设计集合站",
+      "split": "development",
+      "family": "design",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.8051669999999973,
+      "first": null,
+      "missed5": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "设计集合站",
+      "split": "development",
+      "family": "design",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.8917919999999953,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "设计集合站",
+      "split": "development",
+      "family": "design",
+      "method": "gemma",
+      "recall12": 0.3333333333333333,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.41607037852292533,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 1222.585125011392,
+      "first": "https://collectui.com/",
+      "missed5": [
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "设计集合站",
+      "split": "development",
+      "family": "design",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.857773318451325,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 1223.4769170113918,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "设计集合站",
+      "split": "development",
+      "family": "design",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.41607037852292533,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 3566.8070000188504,
+      "first": "https://collectui.com/",
+      "missed5": [
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "design inspiration gallery",
+      "split": "holdout",
+      "family": "design",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.30537499999999795,
+      "first": null,
+      "missed5": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "design inspiration gallery",
+      "split": "holdout",
+      "family": "design",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.6126249999999942,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "design inspiration gallery",
+      "split": "holdout",
+      "family": "design",
+      "method": "gemma",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.47054637065131494,
+      "mrr": 0.5,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 33.70049997465685,
+      "first": "https://collectui.com/",
+      "missed5": [
+        "https://mobbin.com/"
+      ],
+      "missed12": [
+        "https://mobbin.com/"
+      ]
+    },
+    {
+      "query": "design inspiration gallery",
+      "split": "holdout",
+      "family": "design",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.857773318451325,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 34.313124974656844,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "design inspiration gallery",
+      "split": "holdout",
+      "family": "design",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2705.3409579884524,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "UI 灵感库",
+      "split": "holdout",
+      "family": "design",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.2871250000000032,
+      "first": null,
+      "missed5": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "UI 灵感库",
+      "split": "holdout",
+      "family": "design",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.5317909999999983,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "UI 灵感库",
+      "split": "holdout",
+      "family": "design",
+      "method": "gemma",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.6489148017077166,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 469.12558301119134,
+      "first": "https://collectui.com/",
+      "missed5": [
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "UI 灵感库",
+      "split": "holdout",
+      "family": "design",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 469.65737401119134,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "UI 灵感库",
+      "split": "holdout",
+      "family": "design",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.6785815599127776,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2483.6289569976057,
+      "first": "https://mobbin.com/",
+      "missed5": [
+        "https://www.404s.design/"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "browse curated interface examples",
+      "split": "holdout",
+      "family": "design",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.13129200000000196,
+      "first": null,
+      "missed5": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "browse curated interface examples",
+      "split": "holdout",
+      "family": "design",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.39666699999999366,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "browse curated interface examples",
+      "split": "holdout",
+      "family": "design",
+      "method": "gemma",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.41607037852292533,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 524.5431250077672,
+      "first": "https://collectui.com/",
+      "missed5": [
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "browse curated interface examples",
+      "split": "holdout",
+      "family": "design",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 524.9397920077672,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "browse curated interface examples",
+      "split": "holdout",
+      "family": "design",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.8866167491742403,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2333.6485839780426,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "voice transcription",
+      "split": "development",
+      "family": "voice",
+      "method": "keyword",
+      "recall12": 0.4,
+      "recall5": 0.4,
+      "ndcg": 0.5531464700081438,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.1712920000000011,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "voice transcription",
+      "split": "development",
+      "family": "voice",
+      "method": "lexical",
+      "recall12": 0.8,
+      "recall5": 0.8,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 12.804417,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ]
+    },
+    {
+      "query": "voice transcription",
+      "split": "development",
+      "family": "voice",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 0.8,
+      "ndcg": 0.830419897363192,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 482.9189170268364,
+      "first": "https://deepgram.com/",
+      "missed5": [
+        "https://www.assemblyai.com/"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "voice transcription",
+      "split": "development",
+      "family": "voice",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 0.8,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 495.7233340268364,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "voice transcription",
+      "split": "development",
+      "family": "voice",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 0.8,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2489.262791992944,
+      "first": "https://www.assemblyai.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "语音转文字",
+      "split": "holdout",
+      "family": "voice",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.09458300000000008,
+      "first": null,
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ]
+    },
+    {
+      "query": "语音转文字",
+      "split": "holdout",
+      "family": "voice",
+      "method": "lexical",
+      "recall12": 0.8,
+      "recall5": 0.8,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 1.6797090000000026,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ]
+    },
+    {
+      "query": "语音转文字",
+      "split": "holdout",
+      "family": "voice",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 0.6,
+      "ndcg": 0.7227265726449518,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 42.616624967195094,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "语音转文字",
+      "split": "holdout",
+      "family": "voice",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "false_positive": null,
+      "ms": 44.296333967195096,
+      "first": "https://www.typeless.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "语音转文字",
+      "split": "holdout",
+      "family": "voice",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 0.8,
+      "ndcg": 0.9026211001048624,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2083.9369169487145,
+      "first": "https://www.assemblyai.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": []
+    },
+    {
+      "query": "audio 转写",
+      "split": "holdout",
+      "family": "voice",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.2289999999999992,
+      "first": null,
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ]
+    },
+    {
+      "query": "audio 转写",
+      "split": "holdout",
+      "family": "voice",
+      "method": "lexical",
+      "recall12": 0.8,
+      "recall5": 0.8,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 0.7981669999999923,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ]
+    },
+    {
+      "query": "audio 转写",
+      "split": "holdout",
+      "family": "voice",
+      "method": "gemma",
+      "recall12": 0.6,
+      "recall5": 0.2,
+      "ndcg": 0.24425847927021385,
+      "mrr": 0.2,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 42.10791701916605,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://www.assemblyai.com/"
+      ]
+    },
+    {
+      "query": "audio 转写",
+      "split": "holdout",
+      "family": "voice",
+      "method": "hybrid",
+      "recall12": 0.8,
+      "recall5": 0.8,
+      "ndcg": 0.9125299483251055,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 42.906084019166045,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ]
+    },
+    {
+      "query": "audio 转写",
+      "split": "holdout",
+      "family": "voice",
+      "method": "jev",
+      "recall12": 0.8,
+      "recall5": 0.8,
+      "ndcg": 0.9125299483251055,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2081.5932510098783,
+      "first": "https://www.assemblyai.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai"
+      ]
+    },
+    {
+      "query": "turn spoken words into written text",
+      "split": "holdout",
+      "family": "voice",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.19879200000000452,
+      "first": null,
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ]
+    },
+    {
+      "query": "turn spoken words into written text",
+      "split": "holdout",
+      "family": "voice",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 12.657916,
+      "first": null,
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ]
+    },
+    {
+      "query": "turn spoken words into written text",
+      "split": "holdout",
+      "family": "voice",
+      "method": "gemma",
+      "recall12": 0.4,
+      "recall5": 0.4,
+      "ndcg": 0.5087403079104242,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 501.5545419882983,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "turn spoken words into written text",
+      "split": "holdout",
+      "family": "voice",
+      "method": "hybrid",
+      "recall12": 0.4,
+      "recall5": 0.4,
+      "ndcg": 0.5087403079104242,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 514.2124579882983,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "turn spoken words into written text",
+      "split": "holdout",
+      "family": "voice",
+      "method": "jev",
+      "recall12": 0.4,
+      "recall5": 0.4,
+      "ndcg": 0.5531464700081438,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2678.5954580422294,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "agent orchestration",
+      "split": "development",
+      "family": "agents",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.22858300000000042,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent orchestration",
+      "split": "development",
+      "family": "agents",
+      "method": "lexical",
+      "recall12": 0.5,
+      "recall5": 0.2,
+      "ndcg": 0.34519134224686937,
+      "mrr": 0.5,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.6628749999999997,
+      "first": "https://trigger.dev/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent orchestration",
+      "split": "development",
+      "family": "agents",
+      "method": "gemma",
+      "recall12": 0.4,
+      "recall5": 0.3,
+      "ndcg": 0.6843515475204855,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 41.43445898080245,
+      "first": "https://github.com/agno-agi/agno",
+      "missed5": [
+        "https://crewai.com/",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent orchestration",
+      "split": "development",
+      "family": "agents",
+      "method": "hybrid",
+      "recall12": 0.7,
+      "recall5": 0.4,
+      "ndcg": 0.660839794726384,
+      "mrr": 0.5,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 42.097333980802446,
+      "first": "https://voltagent.dev/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent orchestration",
+      "split": "development",
+      "family": "agents",
+      "method": "jev",
+      "recall12": 0.7,
+      "recall5": 0.4,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2224.6237509991824,
+      "first": "https://voltagent.dev/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "多个智能体协作",
+      "split": "holdout",
+      "family": "agents",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.058416000000001134,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "多个智能体协作",
+      "split": "holdout",
+      "family": "agents",
+      "method": "lexical",
+      "recall12": 0.5,
+      "recall5": 0.2,
+      "ndcg": 0.47036528278595796,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 9.64824999999999,
+      "first": "https://trigger.dev/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "多个智能体协作",
+      "split": "holdout",
+      "family": "agents",
+      "method": "gemma",
+      "recall12": 0.3,
+      "recall5": 0.1,
+      "ndcg": 0.1312050775123418,
+      "mrr": 0.2,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 36.650832975283265,
+      "first": "https://github.com/camel-ai/camel",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "多个智能体协作",
+      "split": "holdout",
+      "family": "agents",
+      "method": "hybrid",
+      "recall12": 0.5,
+      "recall5": 0.4,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 46.299082975283255,
+      "first": "https://github.com/camel-ai/camel",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "多个智能体协作",
+      "split": "holdout",
+      "family": "agents",
+      "method": "jev",
+      "recall12": 0.5,
+      "recall5": 0.3,
+      "ndcg": 0.7227265726449518,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2429.3532909857186,
+      "first": "https://github.com/camel-ai/camel",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent 工作流",
+      "split": "holdout",
+      "family": "agents",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.1460000000000008,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent 工作流",
+      "split": "holdout",
+      "family": "agents",
+      "method": "lexical",
+      "recall12": 0.5,
+      "recall5": 0.2,
+      "ndcg": 0.47036528278595796,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.6269580000000019,
+      "first": "https://trigger.dev/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent 工作流",
+      "split": "holdout",
+      "family": "agents",
+      "method": "gemma",
+      "recall12": 0.4,
+      "recall5": 0.1,
+      "ndcg": 0.21398626473452756,
+      "mrr": 0.5,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 39.85216602450237,
+      "first": "https://github.com/agno-agi/agno",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent 工作流",
+      "split": "holdout",
+      "family": "agents",
+      "method": "hybrid",
+      "recall12": 0.6,
+      "recall5": 0.4,
+      "ndcg": 0.660839794726384,
+      "mrr": 0.5,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 40.47912402450237,
+      "first": "https://trigger.dev/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/sentient-agi/roma",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent 工作流",
+      "split": "holdout",
+      "family": "agents",
+      "method": "jev",
+      "recall12": 0.6,
+      "recall5": 0.4,
+      "ndcg": 0.8539316501572936,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2075.3217070260935,
+      "first": "https://mastra.ai/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://sim.io/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "coordinate a team of AI agents",
+      "split": "holdout",
+      "family": "agents",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.14312499999999773,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "coordinate a team of AI agents",
+      "split": "holdout",
+      "family": "agents",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.20587499999999181,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "coordinate a team of AI agents",
+      "split": "holdout",
+      "family": "agents",
+      "method": "gemma",
+      "recall12": 0.1,
+      "recall5": 0.1,
+      "ndcg": 0.1312050775123418,
+      "mrr": 0.2,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 47.23854101030156,
+      "first": "https://dify.ai/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "coordinate a team of AI agents",
+      "split": "holdout",
+      "family": "agents",
+      "method": "hybrid",
+      "recall12": 0.1,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 47.44441601030155,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "coordinate a team of AI agents",
+      "split": "holdout",
+      "family": "agents",
+      "method": "jev",
+      "recall12": 0.1,
+      "recall5": 0.1,
+      "ndcg": 0.1695801026368081,
+      "mrr": 0.3333333333333333,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 3549.3113749874906,
+      "first": "https://dify.ai/",
+      "missed5": [
+        "https://crewai.com/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "agent memory",
+      "split": "development",
+      "family": "memory",
+      "method": "keyword",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.47036528278595796,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.19883300000000048,
+      "first": "https://www.cognee.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "agent memory",
+      "split": "development",
+      "family": "memory",
+      "method": "lexical",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.5,
+      "ndcg": 0.7227265726449518,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.4135840000000002,
+      "first": "https://www.cognee.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "agent memory",
+      "split": "development",
+      "family": "memory",
+      "method": "gemma",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 32.37462497781962,
+      "first": "https://www.cognee.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "agent memory",
+      "split": "development",
+      "family": "memory",
+      "method": "hybrid",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 32.78820897781962,
+      "first": "https://www.cognee.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "agent memory",
+      "split": "development",
+      "family": "memory",
+      "method": "jev",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.8333333333333334,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "false_positive": null,
+      "ms": 2182.753666945302,
+      "first": "https://www.cognee.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "智能体长期记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.048334000000004096,
+      "first": null,
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "智能体长期记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "lexical",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.7227265726449518,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 6.439583999999996,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "智能体长期记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "gemma",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.5,
+      "ndcg": 0.6729603335076004,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 45.76933302450925,
+      "first": "https://supermemory.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://hindsight.vectorize.io/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "智能体长期记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "hybrid",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 52.20891702450925,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "智能体长期记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "jev",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.9125299483251055,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2100.2147089875875,
+      "first": "https://hindsight.vectorize.io/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "persistent memory for agents",
+      "split": "holdout",
+      "family": "memory",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.10804200000000463,
+      "first": null,
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "persistent memory for agents",
+      "split": "holdout",
+      "family": "memory",
+      "method": "lexical",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.7227265726449518,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.25574999999999193,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "persistent memory for agents",
+      "split": "holdout",
+      "family": "memory",
+      "method": "gemma",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 46.71575000975281,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "persistent memory for agents",
+      "split": "holdout",
+      "family": "memory",
+      "method": "hybrid",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 46.9715000097528,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "persistent memory for agents",
+      "split": "holdout",
+      "family": "memory",
+      "method": "jev",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.8333333333333334,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "false_positive": null,
+      "ms": 2623.001917005971,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "给 agent 加记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.060499999999997556,
+      "first": null,
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "给 agent 加记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "lexical",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.7227265726449518,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 0.18516599999999528,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "给 agent 加记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "gemma",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 52.39858396816999,
+      "first": "https://www.cognee.ai/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "给 agent 加记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "hybrid",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 52.58374996816998,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "给 agent 加记忆",
+      "split": "holdout",
+      "family": "memory",
+      "method": "jev",
+      "recall12": 0.8333333333333334,
+      "recall5": 0.8333333333333334,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 1.0,
+      "false_positive": null,
+      "ms": 2377.4371249401784,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti"
+      ]
+    },
+    {
+      "query": "screen recorder",
+      "split": "development",
+      "family": "screen",
+      "method": "keyword",
+      "recall12": 0.3333333333333333,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.4396592698888862,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.16245800000000088,
+      "first": "https://screen.studio/",
+      "missed5": [
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "screen recorder",
+      "split": "development",
+      "family": "screen",
+      "method": "lexical",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.7170533846952881,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.3731250000000017,
+      "first": "https://screen.studio/",
+      "missed5": [
+        "https://screensage.pro/"
+      ],
+      "missed12": [
+        "https://screensage.pro/"
+      ]
+    },
+    {
+      "query": "screen recorder",
+      "split": "development",
+      "family": "screen",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 42.93833300471306,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "screen recorder",
+      "split": "development",
+      "family": "screen",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 43.31145800471306,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "screen recorder",
+      "split": "development",
+      "family": "screen",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2630.975040996522,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "录屏工具",
+      "split": "holdout",
+      "family": "screen",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.044959000000005744,
+      "first": null,
+      "missed5": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "录屏工具",
+      "split": "holdout",
+      "family": "screen",
+      "method": "lexical",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.7170533846952881,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.20300000000000296,
+      "first": "https://screen.studio/",
+      "missed5": [
+        "https://screensage.pro/"
+      ],
+      "missed12": [
+        "https://screensage.pro/"
+      ]
+    },
+    {
+      "query": "录屏工具",
+      "split": "holdout",
+      "family": "screen",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9064043257760946,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 48.74362499685958,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "录屏工具",
+      "split": "holdout",
+      "family": "screen",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9064043257760946,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 48.94662499685958,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "录屏工具",
+      "split": "holdout",
+      "family": "screen",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2821.9122499835416,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "record my Mac screen",
+      "split": "holdout",
+      "family": "screen",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.3526249999999962,
+      "first": null,
+      "missed5": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "record my Mac screen",
+      "split": "holdout",
+      "family": "screen",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.15995899999998642,
+      "first": null,
+      "missed5": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "record my Mac screen",
+      "split": "holdout",
+      "family": "screen",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 44.67362503055483,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "record my Mac screen",
+      "split": "holdout",
+      "family": "screen",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 44.83358403055482,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "record my Mac screen",
+      "split": "holdout",
+      "family": "screen",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2305.5330840111014,
+      "first": "https://www.awesomemacapp.com/app/capso",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "屏幕 recording",
+      "split": "holdout",
+      "family": "screen",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.041374999999995055,
+      "first": null,
+      "missed5": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "屏幕 recording",
+      "split": "holdout",
+      "family": "screen",
+      "method": "lexical",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.7170533846952881,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.1493340000000103,
+      "first": "https://screen.studio/",
+      "missed5": [
+        "https://screensage.pro/"
+      ],
+      "missed12": [
+        "https://screensage.pro/"
+      ]
+    },
+    {
+      "query": "屏幕 recording",
+      "split": "holdout",
+      "family": "screen",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 53.529500029981136,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "屏幕 recording",
+      "split": "holdout",
+      "family": "screen",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 53.67883402998115,
+      "first": "https://screen.studio/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "屏幕 recording",
+      "split": "holdout",
+      "family": "screen",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2412.832334031393,
+      "first": "https://www.awesomemacapp.com/app/capso",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "URL shortener",
+      "split": "development",
+      "family": "shortlinks",
+      "method": "keyword",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.11608299999999616,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "URL shortener",
+      "split": "development",
+      "family": "shortlinks",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.2987499999999841,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "URL shortener",
+      "split": "development",
+      "family": "shortlinks",
+      "method": "gemma",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 49.736333021428436,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "URL shortener",
+      "split": "development",
+      "family": "shortlinks",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 50.03508302142842,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "URL shortener",
+      "split": "development",
+      "family": "shortlinks",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2495.2602499932236,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "短链接",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.039207999999995025,
+      "first": null,
+      "missed5": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ],
+      "missed12": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ]
+    },
+    {
+      "query": "短链接",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 8.909708999999992,
+      "first": "https://dub.co/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "短链接",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "gemma",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 38.59250003006309,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "短链接",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 47.502209030063085,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "短链接",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2303.2655840557713,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "shorten a long URL",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.14508299999999963,
+      "first": null,
+      "missed5": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ],
+      "missed12": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ]
+    },
+    {
+      "query": "shorten a long URL",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.1630840000000262,
+      "first": null,
+      "missed5": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ],
+      "missed12": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ]
+    },
+    {
+      "query": "shorten a long URL",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "gemma",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 50.063875038176775,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "shorten a long URL",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "hybrid",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 50.2269590381768,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "shorten a long URL",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "jev",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 2174.5473760404857,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "链接缩短工具",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.03912499999999852,
+      "first": null,
+      "missed5": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ],
+      "missed12": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ]
+    },
+    {
+      "query": "链接缩短工具",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 0.17975000000001273,
+      "first": "https://dub.co/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "链接缩短工具",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "gemma",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 40.82379100145772,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "链接缩短工具",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 41.003541001457734,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "链接缩短工具",
+      "split": "holdout",
+      "family": "shortlinks",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2292.229332989421,
+      "first": "https://shlink.io/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "儿童自行车维修预约",
+      "split": "development",
+      "family": "absent",
+      "method": "keyword",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.03949999999999676,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "儿童自行车维修预约",
+      "split": "development",
+      "family": "absent",
+      "method": "lexical",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.04120899999998073,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "儿童自行车维修预约",
+      "split": "development",
+      "family": "absent",
+      "method": "gemma",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 38.3212500018999,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "儿童自行车维修预约",
+      "split": "development",
+      "family": "absent",
+      "method": "hybrid",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 38.36245900189988,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "儿童自行车维修预约",
+      "split": "development",
+      "family": "absent",
+      "method": "jev",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 2257.30441797229,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "order a replacement dishwasher gasket",
+      "split": "holdout",
+      "family": "absent",
+      "method": "keyword",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.17416700000000418,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "order a replacement dishwasher gasket",
+      "split": "holdout",
+      "family": "absent",
+      "method": "lexical",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.1787080000000003,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "order a replacement dishwasher gasket",
+      "split": "holdout",
+      "family": "absent",
+      "method": "gemma",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 52.54945898195729,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "order a replacement dishwasher gasket",
+      "split": "holdout",
+      "family": "absent",
+      "method": "hybrid",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 52.72816698195729,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "order a replacement dishwasher gasket",
+      "split": "holdout",
+      "family": "absent",
+      "method": "jev",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 3398.8368749887527,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "羊驼牧场门票",
+      "split": "holdout",
+      "family": "absent",
+      "method": "keyword",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.03908400000000256,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "羊驼牧场门票",
+      "split": "holdout",
+      "family": "absent",
+      "method": "lexical",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.04099999999999682,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "羊驼牧场门票",
+      "split": "holdout",
+      "family": "absent",
+      "method": "gemma",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 195.00945799518377,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "羊驼牧场门票",
+      "split": "holdout",
+      "family": "absent",
+      "method": "hybrid",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 195.05045799518376,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "羊驼牧场门票",
+      "split": "holdout",
+      "family": "absent",
+      "method": "jev",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 2074.8857490041146,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "buy a violin bow",
+      "split": "holdout",
+      "family": "absent",
+      "method": "keyword",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.07766600000000068,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "buy a violin bow",
+      "split": "holdout",
+      "family": "absent",
+      "method": "lexical",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.07970800000001077,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "buy a violin bow",
+      "split": "holdout",
+      "family": "absent",
+      "method": "gemma",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 41.317833005450666,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "buy a violin bow",
+      "split": "holdout",
+      "family": "absent",
+      "method": "hybrid",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 41.39754100545068,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "buy a violin bow",
+      "split": "holdout",
+      "family": "absent",
+      "method": "jev",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 1999.6000819963472,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "deepgram.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "keyword",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.1096250000000012,
+      "first": "https://deepgram.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "deepgram.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.1685420000000022,
+      "first": "https://deepgram.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "deepgram.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 60.50379201769829,
+      "first": "https://deepgram.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "deepgram.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 60.67233401769829,
+      "first": "https://deepgram.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "deepgram.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 1971.5887509817262,
+      "first": "https://deepgram.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "Mobbin",
+      "split": "holdout",
+      "family": "exact",
+      "method": "keyword",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.11112500000000125,
+      "first": "https://mobbin.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "Mobbin",
+      "split": "holdout",
+      "family": "exact",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.11683299999998553,
+      "first": "https://mobbin.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "Mobbin",
+      "split": "holdout",
+      "family": "exact",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 37.04091702820733,
+      "first": "https://mobbin.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "Mobbin",
+      "split": "holdout",
+      "family": "exact",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 37.15775002820732,
+      "first": "https://mobbin.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "Mobbin",
+      "split": "holdout",
+      "family": "exact",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 2237.31266699361,
+      "first": "https://mobbin.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "mastra.ai",
+      "split": "holdout",
+      "family": "exact",
+      "method": "keyword",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.10058400000000489,
+      "first": "https://mastra.ai/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "mastra.ai",
+      "split": "holdout",
+      "family": "exact",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.10920799999999531,
+      "first": "https://mastra.ai/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "mastra.ai",
+      "split": "holdout",
+      "family": "exact",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 38.6430419748649,
+      "first": "https://mastra.ai/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "mastra.ai",
+      "split": "holdout",
+      "family": "exact",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 38.752249974864895,
+      "first": "https://mastra.ai/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "mastra.ai",
+      "split": "holdout",
+      "family": "exact",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 2102.769333994589,
+      "first": "https://mastra.ai/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "collectui.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "keyword",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.11283300000000906,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "collectui.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "lexical",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 0.12295800000001122,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "collectui.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 42.743375001009554,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "collectui.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 42.866333001009565,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "collectui.com",
+      "split": "holdout",
+      "family": "exact",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 1.0,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 2149.138833009354,
+      "first": "https://collectui.com/",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "Where can I find examples of real app interfaces?",
+      "split": "blind",
+      "family": "design",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.09808300000000258,
+      "first": null,
+      "missed5": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "Where can I find examples of real app interfaces?",
+      "split": "blind",
+      "family": "design",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.11991700000001515,
+      "first": null,
+      "missed5": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://collectui.com/",
+        "https://mobbin.com/",
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "Where can I find examples of real app interfaces?",
+      "split": "blind",
+      "family": "design",
+      "method": "gemma",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.41607037852292533,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 170.41445896029472,
+      "first": "https://mobbin.com/",
+      "missed5": [
+        "https://collectui.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "Where can I find examples of real app interfaces?",
+      "split": "blind",
+      "family": "design",
+      "method": "hybrid",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.41607037852292533,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 170.53437596029474,
+      "first": "https://mobbin.com/",
+      "missed5": [
+        "https://collectui.com/",
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "Where can I find examples of real app interfaces?",
+      "split": "blind",
+      "family": "design",
+      "method": "jev",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.6785815599127776,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2231.765958967906,
+      "first": "https://mobbin.com/",
+      "missed5": [
+        "https://www.404s.design/"
+      ],
+      "missed12": [
+        "https://www.404s.design/"
+      ]
+    },
+    {
+      "query": "把说话的内容自动变成文字",
+      "split": "blind",
+      "family": "voice",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.052916999999993664,
+      "first": null,
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ]
+    },
+    {
+      "query": "把说话的内容自动变成文字",
+      "split": "blind",
+      "family": "voice",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.0543750000000216,
+      "first": null,
+      "missed5": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ],
+      "missed12": [
+        "https://deepgram.com/",
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/",
+        "https://www.typeless.com/"
+      ]
+    },
+    {
+      "query": "把说话的内容自动变成文字",
+      "split": "blind",
+      "family": "voice",
+      "method": "gemma",
+      "recall12": 0.6,
+      "recall5": 0.4,
+      "ndcg": 0.5565573100278319,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 54.24308299552649,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "把说话的内容自动变成文字",
+      "split": "blind",
+      "family": "voice",
+      "method": "hybrid",
+      "recall12": 0.6,
+      "recall5": 0.4,
+      "ndcg": 0.5565573100278319,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 54.297457995526514,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "把说话的内容自动变成文字",
+      "split": "blind",
+      "family": "voice",
+      "method": "jev",
+      "recall12": 0.6,
+      "recall5": 0.4,
+      "ndcg": 0.6096731708870797,
+      "mrr": 1.0,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 2025.971999006979,
+      "first": "https://www.typeless.com/",
+      "missed5": [
+        "https://github.com/alesaccoia/voicestreamai",
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ],
+      "missed12": [
+        "https://www.assemblyai.com/",
+        "https://www.recall.ai/"
+      ]
+    },
+    {
+      "query": "run multiple cooperating AI workers",
+      "split": "blind",
+      "family": "agents",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.1610419999999948,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "run multiple cooperating AI workers",
+      "split": "blind",
+      "family": "agents",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.17620800000000258,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "run multiple cooperating AI workers",
+      "split": "blind",
+      "family": "agents",
+      "method": "gemma",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 36.39920800924301,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "run multiple cooperating AI workers",
+      "split": "blind",
+      "family": "agents",
+      "method": "hybrid",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 36.575416009243014,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "run multiple cooperating AI workers",
+      "split": "blind",
+      "family": "agents",
+      "method": "jev",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 1948.3422500424306,
+      "first": null,
+      "missed5": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ],
+      "missed12": [
+        "https://crewai.com/",
+        "https://dify.ai/",
+        "https://github.com/agno-agi/agno",
+        "https://github.com/camel-ai/camel",
+        "https://github.com/sentient-agi/roma",
+        "https://mastra.ai/",
+        "https://sim.io/",
+        "https://trigger.dev/",
+        "https://voltagent.dev/",
+        "https://www.restate.dev/"
+      ]
+    },
+    {
+      "query": "store context between agent sessions",
+      "split": "blind",
+      "family": "memory",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.1616250000000008,
+      "first": null,
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "store context between agent sessions",
+      "split": "blind",
+      "family": "memory",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.17208399999998392,
+      "first": null,
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://github.com/mem0ai/mem0",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/",
+        "https://www.getzep.com/"
+      ]
+    },
+    {
+      "query": "store context between agent sessions",
+      "split": "blind",
+      "family": "memory",
+      "method": "gemma",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.38356636737133565,
+      "mrr": 0.5,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 39.14608299965039,
+      "first": "https://www.getzep.com/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/"
+      ]
+    },
+    {
+      "query": "store context between agent sessions",
+      "split": "blind",
+      "family": "memory",
+      "method": "hybrid",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.3333333333333333,
+      "ndcg": 0.38356636737133565,
+      "mrr": 0.5,
+      "precision": 0.4,
+      "false_positive": null,
+      "ms": 39.31816699965037,
+      "first": "https://www.getzep.com/",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://hindsight.vectorize.io/",
+        "https://supermemory.ai/",
+        "https://www.cognee.ai/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/"
+      ]
+    },
+    {
+      "query": "store context between agent sessions",
+      "split": "blind",
+      "family": "memory",
+      "method": "jev",
+      "recall12": 0.6666666666666666,
+      "recall5": 0.6666666666666666,
+      "ndcg": 0.8687949224876583,
+      "mrr": 1.0,
+      "precision": 0.8,
+      "false_positive": null,
+      "ms": 2160.0932500213767,
+      "first": "https://github.com/mem0ai/mem0",
+      "missed5": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/"
+      ],
+      "missed12": [
+        "https://github.com/getzep/graphiti",
+        "https://supermemory.ai/"
+      ]
+    },
+    {
+      "query": "capture video of my desktop",
+      "split": "blind",
+      "family": "screen",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.1368750000000034,
+      "first": null,
+      "missed5": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "capture video of my desktop",
+      "split": "blind",
+      "family": "screen",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.13287500000001273,
+      "first": null,
+      "missed5": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ],
+      "missed12": [
+        "https://screen.studio/",
+        "https://screensage.pro/",
+        "https://www.awesomemacapp.com/app/capso"
+      ]
+    },
+    {
+      "query": "capture video of my desktop",
+      "split": "blind",
+      "family": "screen",
+      "method": "gemma",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 38.99341699434444,
+      "first": "https://www.awesomemacapp.com/app/capso",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "capture video of my desktop",
+      "split": "blind",
+      "family": "screen",
+      "method": "hybrid",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 39.126291994344456,
+      "first": "https://www.awesomemacapp.com/app/capso",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "capture video of my desktop",
+      "split": "blind",
+      "family": "screen",
+      "method": "jev",
+      "recall12": 1.0,
+      "recall5": 1.0,
+      "ndcg": 0.9368830196397312,
+      "mrr": 1.0,
+      "precision": 0.6,
+      "false_positive": null,
+      "ms": 2067.175791954961,
+      "first": "https://www.awesomemacapp.com/app/capso",
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "把网址变短方便分享",
+      "split": "blind",
+      "family": "shortlinks",
+      "method": "keyword",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.044583000000002926,
+      "first": null,
+      "missed5": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ],
+      "missed12": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ]
+    },
+    {
+      "query": "把网址变短方便分享",
+      "split": "blind",
+      "family": "shortlinks",
+      "method": "lexical",
+      "recall12": 0.0,
+      "recall5": 0.0,
+      "ndcg": 0.0,
+      "mrr": 0,
+      "precision": 0.0,
+      "false_positive": null,
+      "ms": 0.05325000000001978,
+      "first": null,
+      "missed5": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ],
+      "missed12": [
+        "https://dub.co/",
+        "https://shlink.io/"
+      ]
+    },
+    {
+      "query": "把网址变短方便分享",
+      "split": "blind",
+      "family": "shortlinks",
+      "method": "gemma",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 56.88187503255904,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "把网址变短方便分享",
+      "split": "blind",
+      "family": "shortlinks",
+      "method": "hybrid",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 56.93512503255906,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "把网址变短方便分享",
+      "split": "blind",
+      "family": "shortlinks",
+      "method": "jev",
+      "recall12": 0.5,
+      "recall5": 0.5,
+      "ndcg": 0.6131471927654584,
+      "mrr": 1.0,
+      "precision": 0.2,
+      "false_positive": null,
+      "ms": 1975.1915420076139,
+      "first": "https://shlink.io/",
+      "missed5": [
+        "https://dub.co/"
+      ],
+      "missed12": [
+        "https://dub.co/"
+      ]
+    },
+    {
+      "query": "book a grand piano tuning appointment",
+      "split": "blind",
+      "family": "absent",
+      "method": "keyword",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.08362499999999784,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "book a grand piano tuning appointment",
+      "split": "blind",
+      "family": "absent",
+      "method": "lexical",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 0.0966669999999965,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "book a grand piano tuning appointment",
+      "split": "blind",
+      "family": "absent",
+      "method": "gemma",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 37.36391698475927,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "book a grand piano tuning appointment",
+      "split": "blind",
+      "family": "absent",
+      "method": "hybrid",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": true,
+      "ms": 37.46058398475927,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    },
+    {
+      "query": "book a grand piano tuning appointment",
+      "split": "blind",
+      "family": "absent",
+      "method": "jev",
+      "recall12": null,
+      "recall5": null,
+      "ndcg": null,
+      "mrr": null,
+      "precision": null,
+      "false_positive": false,
+      "ms": 1855.4555420073686,
+      "first": null,
+      "missed5": [],
+      "missed12": []
+    }
+  ]
+}

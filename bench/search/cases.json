@@ -438,5 +438,106 @@
       "https://collectui.com/"
     ],
     "partial": []
+  },
+  {
+    "family": "design",
+    "query": "Where can I find examples of real app interfaces?",
+    "split": "blind",
+    "strong": [
+      "https://www.404s.design/",
+      "https://mobbin.com/",
+      "https://collectui.com/"
+    ],
+    "partial": [
+      "https://animate-ui.com/",
+      "https://www.reactbits.dev/",
+      "https://21st.dev/home",
+      "https://ui.bazza.dev/",
+      "https://canvasui.dev/"
+    ]
+  },
+  {
+    "family": "voice",
+    "query": "把说话的内容自动变成文字",
+    "split": "blind",
+    "strong": [
+      "https://github.com/alesaccoia/voicestreamai",
+      "https://deepgram.com/",
+      "https://www.typeless.com/",
+      "https://www.assemblyai.com/",
+      "https://www.recall.ai/"
+    ],
+    "partial": [
+      "https://github.com/mli/autocut"
+    ]
+  },
+  {
+    "family": "agents",
+    "query": "run multiple cooperating AI workers",
+    "split": "blind",
+    "strong": [
+      "https://www.restate.dev/",
+      "https://trigger.dev/",
+      "https://sim.io/",
+      "https://github.com/agno-agi/agno",
+      "https://dify.ai/",
+      "https://github.com/camel-ai/camel",
+      "https://voltagent.dev/",
+      "https://mastra.ai/",
+      "https://github.com/sentient-agi/roma",
+      "https://crewai.com/"
+    ],
+    "partial": [
+      "https://kestra.io/",
+      "https://temporal.io/",
+      "https://www.inngest.com/"
+    ]
+  },
+  {
+    "family": "memory",
+    "query": "store context between agent sessions",
+    "split": "blind",
+    "strong": [
+      "https://github.com/mem0ai/mem0",
+      "https://www.getzep.com/",
+      "https://hindsight.vectorize.io/",
+      "https://github.com/getzep/graphiti",
+      "https://www.cognee.ai/",
+      "https://supermemory.ai/"
+    ],
+    "partial": [
+      "https://memories.ai/",
+      "https://www.letta.com/"
+    ]
+  },
+  {
+    "family": "screen",
+    "query": "capture video of my desktop",
+    "split": "blind",
+    "strong": [
+      "https://screensage.pro/",
+      "https://screen.studio/",
+      "https://www.awesomemacapp.com/app/capso"
+    ],
+    "partial": [
+      "https://shottr.cc/"
+    ]
+  },
+  {
+    "family": "shortlinks",
+    "query": "把网址变短方便分享",
+    "split": "blind",
+    "strong": [
+      "https://dub.co/",
+      "https://shlink.io/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "absent",
+    "query": "book a grand piano tuning appointment",
+    "split": "blind",
+    "strong": [],
+    "partial": []
   }
 ]

@@ -215,3 +215,17 @@ test("API normalizers handle confirmed backend card, observations, and product-o
   });
   assert.equal(incidentEvent, null);
 });
+
+test("bilingual capability search keeps exact matches first and respects qualifiers", () => {
+  const products = [
+    { name: "Gallery", domain: "gallery.example", summary: "A curated gallery of designs" },
+    { name: "设计集合站", domain: "named.example", summary: "" },
+    { name: "Speech API", domain: "speech.example", summary: "Speech-to-text for meetings" },
+  ].map((row, i) => normalizeToolSummary({ ...row, id: String(i), savedAt: "2026-01-01" }));
+  const index = buildSearchIndex(products);
+  const ids = (q: string) => searchIndexedTools(index, q).map(tool => tool.id);
+  assert.deepEqual(ids("设计集合站"), ["1", "0"]);
+  assert.deepEqual(ids("语音转文字"), ["2"]);
+  assert.deepEqual(ids("voice transcription pricing"), []);
+  assert.deepEqual(ids(""), ["0", "1", "2"]);
+});
