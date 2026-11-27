@@ -18,6 +18,12 @@ interface ToolCardProps {
   onRetryEnrichment?: (tool: ToolSummary) => void;
 }
 
+function isDomainRedundantWithName(name: string, domain: string): boolean {
+  const n = name.trim().toLowerCase().replace(/^www\./, "");
+  const d = domain.trim().toLowerCase().replace(/^www\./, "");
+  return !d || n === d || n.includes(d) || n.includes(d.split(".")[0]);
+}
+
 export function ToolCard({
   tool,
   sort,
@@ -82,6 +88,8 @@ export function ToolCard({
     }
   }
 
+  const showDomain = Boolean(tool.domain) && !isDomainRedundantWithName(tool.name, tool.domain);
+
   const showRetry =
     tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment) && isOnline;
 
@@ -95,7 +103,7 @@ export function ToolCard({
             domain={tool.domain}
             screenshotUrl={tool.screenshotUrl}
             statusBadge={renderStatusChip()}
-            headingAs="h2"
+            showTitleOverlay={false}
           />
         </div>
       ) : (
@@ -110,13 +118,27 @@ export function ToolCard({
             domain={tool.domain}
             screenshotUrl={tool.screenshotUrl}
             statusBadge={renderStatusChip()}
-            headingAs="h2"
+            showTitleOverlay={false}
           />
         </Link>
       )}
 
-      {/* Single-Row Structured Specimen Footer */}
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]">
+      {/* Title plate: editorial name on paper, like the sign-in plate */}
+      <div className="flex flex-1 flex-col gap-1.5 px-4 pt-3 pb-3 text-[12px]">
+        <div className="flex min-w-0 items-baseline justify-between gap-3">
+          <h2
+            title={tool.name}
+            className="min-w-0 truncate font-editorial text-[19px] font-medium leading-tight tracking-[-0.02em] text-foreground"
+          >
+            {tool.name}
+          </h2>
+          {showDomain && (
+            <span className="min-w-0 max-w-[45%] shrink truncate font-mono text-[11px] text-muted-foreground">
+              {tool.domain}
+            </span>
+          )}
+        </div>
+      <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span
             title={tool.offlinePending ? "联网后同步" : metricTitle}
@@ -166,6 +188,7 @@ export function ToolCard({
             ))}
           </div>
         )}
+      </div>
       </div>
     </article>
   );

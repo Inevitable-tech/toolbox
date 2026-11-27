@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   CloudOff,
   ExternalLink,
   RefreshCw,
@@ -16,7 +17,7 @@ import { CommunityReviewSection } from "@/components/community-review-section";
 import { FieldSectionHeader } from "@/components/dither-primitives";
 import { ProductEventRow } from "@/components/product-event-row";
 import { useToolbox } from "@/components/providers/toolbox-provider";
-import { ToolBanner } from "@/components/tool-banner";
+import { ToolIdentityPlate } from "@/components/tool-identity-plate";
 import { ToolNotesSection } from "@/components/tool-notes-section";
 import { ToolShareSheet } from "@/components/tool-share-sheet";
 import { ToolTrafficSection } from "@/components/tool-traffic-section";
@@ -499,16 +500,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
                 <span>刷新</span>
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShareOpen(true)}
-                className="touch-hit h-7 px-2.5 text-[12px] border-[var(--brand-border)] bg-[var(--brand-soft)]/75 text-[var(--brand-ink)] hover:bg-[var(--brand-soft)] hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
-              >
-                <Share2 className="h-3 w-3" />
-                <span>分享</span>
-              </Button>
             </>
           )}
         </div>
@@ -547,12 +538,11 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       )}
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
       <article className="field-plate overflow-hidden rounded-[12px]">
-        <ToolBanner
+        <ToolIdentityPlate
           name={detail.name}
           domain={detail.domain}
+          aliases={detail.aliases}
           screenshotUrl={detail.screenshotUrl}
-          size="detail"
-          showTitleOverlay={false}
           statusBadge={
             isEnriching ? (
               <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
@@ -562,41 +552,9 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
               <Badge variant="warning">补全失败</Badge>
             ) : null
           }
-        />
-
-        {/* Identity & Links Header */}
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between px-4 py-4 sm:px-6 bg-[var(--surface-tint)]/70 border-b border-border/75">
-          <div className="min-w-0 space-y-1">
-            <h1 className="font-editorial text-[22px] sm:text-[26px] font-medium leading-tight tracking-[-0.02em] text-foreground break-words">
-              {detail.name}
-            </h1>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
-              <span className="font-mono text-foreground/75 truncate">
-                {detail.domain}
-              </span>
-              {detail.aliases.length > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{detail.aliases.join(" / ")}</span>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pt-0.5">
-            {verifiedLinks.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="touch-hit inline-flex items-center gap-1 rounded-[6px] border border-border bg-card px-2.5 py-1.5 text-[12px] font-medium text-foreground shadow-[0_1px_0_rgba(15,23,38,0.04)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
-              >
-                <span>{item.label}</span>
-                <ExternalLink aria-hidden="true" className="h-3 w-3 opacity-60" />
-              </a>
-            ))}
-            {isEnrichmentFailed && isOnline && (
+          links={verifiedLinks}
+          linkActions={
+            isEnrichmentFailed && isOnline ? (
               <Button
                 type="button"
                 variant="brand"
@@ -604,14 +562,28 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 onClick={() => changeTool("retry")}
                 disabled={refreshing}
               >
-                <RefreshCw
-                  className={cn("h-3 w-3", refreshing && "animate-spin")}
-                />
+                <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
                 <span>重试</span>
               </Button>
-            )}
-          </div>
-        </header>
+            ) : null
+          }
+          primaryAction={
+            user && isOnline ? (
+              <Button
+                type="button"
+                variant="default"
+                onClick={() => setShareOpen(true)}
+                className="h-10 w-full justify-between px-4 text-[13.5px]"
+              >
+                <span className="flex items-center gap-2">
+                  <Share2 className="h-4 w-4" />
+                  <span>分享</span>
+                </span>
+                <ArrowRight aria-hidden="true" className="h-4 w-4 opacity-80" />
+              </Button>
+            ) : null
+          }
+        />
 
         {/* Actionable Enrichment Failure Notice */}
         {isEnrichmentFailed && detail.enrichmentError && (
@@ -628,7 +600,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
 
         {/* Structured Overview Body (Lead Description + Clean 2-Column UseCases & Features) */}
         {hasOverviewBody && (
-          <div className="px-4 py-4 sm:px-6 sm:py-5 space-y-5">
+          <div className="border-t border-border px-5 py-5 sm:px-6 sm:py-6 space-y-5">
             {(detail.tagline || detail.description) && (
               <div className="space-y-1.5">
                 {detail.tagline && (

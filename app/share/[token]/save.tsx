@@ -213,14 +213,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
   return (
     <div
       data-testid="shared-save-bar"
-      className={cn(
-        "border-t border-border/75 px-4 py-3.5 sm:px-6",
-        viewState.kind === "limit_reached"
-          ? "bg-[var(--warning-soft)]/70"
-          : viewState.kind === "already_saved"
-            ? "bg-[var(--positive-soft)]/60"
-            : "bg-[var(--surface-tint)]/85"
-      )}
+      className="pt-1"
     >
       {viewState.kind === "checking" && (
         <div
@@ -233,7 +226,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
       )}
 
       {viewState.kind === "signed_out" && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3">
           <div className="min-w-0 space-y-0.5">
             <p className="text-[13.5px] font-medium text-foreground">
               收藏到你的 Toolbox
@@ -244,9 +237,9 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           </div>
           <Button
             type="button"
-            variant="brand"
+            variant="default"
             onClick={handleSignInAndSave}
-            className="h-10 sm:h-9 w-full sm:w-auto shrink-0 px-4"
+            className="h-10 w-full shrink-0 px-4"
           >
             <BookmarkPlus className="h-4 w-4" />
             <span>登录并收藏</span>
@@ -258,7 +251,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3"
         >
           <div className="min-w-0 space-y-0.5">
             <p className="text-[13.5px] font-medium text-foreground">
@@ -270,9 +263,9 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           </div>
           <Button
             type="button"
-            variant="brand"
+            variant="default"
             disabled
-            className="h-10 sm:h-9 w-full sm:w-auto shrink-0 px-4"
+            className="h-10 w-full shrink-0 px-4"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>正在收藏…</span>
@@ -284,7 +277,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3"
         >
           <div className="flex min-w-0 items-start gap-2.5">
             <BookmarkCheck
@@ -303,7 +296,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           <Button
             asChild
             variant="outline"
-            className="h-10 sm:h-9 w-full sm:w-auto shrink-0 bg-card px-3.5"
+            className="h-10 w-full shrink-0 bg-card px-3.5"
           >
             <Link
               href={
@@ -323,7 +316,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3"
         >
           <div className="flex min-w-0 items-start gap-2.5">
             <CloudOff
@@ -342,7 +335,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           <Button
             asChild
             variant="outline"
-            className="h-10 sm:h-9 w-full sm:w-auto shrink-0 bg-card px-3.5"
+            className="h-10 w-full shrink-0 bg-card px-3.5"
           >
             <Link href="/">
               <span>前往工具库</span>
@@ -356,7 +349,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
         <div
           role="status"
           aria-live="polite"
-          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3"
         >
           <div className="flex min-w-0 items-start gap-2.5">
             <AlertCircle
@@ -379,7 +372,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           <Button
             asChild
             variant="outline"
-            className="h-10 sm:h-9 w-full sm:w-auto shrink-0 border-[var(--warning-border)] bg-card px-3.5 text-foreground hover:border-[var(--warning)]"
+            className="h-10 w-full shrink-0 border-[var(--warning-border)] bg-card px-3.5 text-foreground hover:border-[var(--warning)]"
           >
             <Link href="/">
               <span>管理我的工具库</span>
@@ -390,7 +383,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
       )}
 
       {viewState.kind === "ready" && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3">
           <div className="min-w-0 space-y-0.5">
             <p className="text-[13.5px] font-medium text-foreground">
               收藏到我的工具库
@@ -408,10 +401,10 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           </div>
           <Button
             type="button"
-            variant="brand"
+            variant="default"
             onClick={() => void executeSave(false)}
             disabled={busy}
-            className="h-10 sm:h-9 w-full sm:w-auto shrink-0 px-4"
+            className="h-10 w-full shrink-0 px-4"
           >
             {busy ? (
               <>

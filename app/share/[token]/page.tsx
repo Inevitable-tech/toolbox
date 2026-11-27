@@ -6,7 +6,7 @@ import { FieldSectionHeader } from "@/components/dither-primitives";
 import { DitherRule } from "@/components/pixel-art";
 import { ProductEventRow } from "@/components/product-event-row";
 import { SharedToolMasthead } from "@/components/shared-tool-masthead";
-import { ToolBanner } from "@/components/tool-banner";
+import { ToolIdentityPlate } from "@/components/tool-identity-plate";
 import { ToolTrafficSection } from "@/components/tool-traffic-section";
 import { normalizeProductEvent, normalizeToolDetail } from "@/lib/api/client";
 import { db } from "@/lib/server/base";
@@ -160,58 +160,23 @@ export default async function Shared({
   const showTrafficSection = trafficModel.status !== "empty" || hasTrafficEngagement;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background">
+    <div className="min-h-dvh flex flex-col dither-canvas-top">
       <SharedToolMasthead />
 
       <main className="flex-1 mx-auto w-full max-w-[840px] px-4 py-5 sm:px-6 sm:py-8 space-y-5">
         {/* Hero Specimen Dossier + Single Guest Save CTA */}
         <article className="field-plate overflow-hidden rounded-[12px]">
-          <ToolBanner
+          <ToolIdentityPlate
             name={detail.name}
             domain={detail.domain}
+            aliases={detail.aliases}
             screenshotUrl={detail.screenshotUrl}
-            size="detail"
-            showTitleOverlay={false}
+            links={verifiedLinks}
+            primaryAction={<SaveShared url={detail.canonicalUrl} toolName={detail.name} />}
           />
 
-          <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between px-4 py-4 sm:px-6 bg-[var(--surface-tint)]/70 border-b border-border/75">
-            <div className="min-w-0 space-y-1">
-              <h1 className="font-editorial text-[22px] sm:text-[26px] font-medium leading-tight tracking-[-0.02em] text-foreground break-words">
-                {detail.name}
-              </h1>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
-                <span className="font-mono text-foreground/75 truncate">
-                  {detail.domain}
-                </span>
-                {detail.aliases.length > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>{detail.aliases.join(" / ")}</span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {verifiedLinks.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pt-0.5">
-                {verifiedLinks.map((item) => (
-                  <a
-                    key={item.label}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="touch-hit inline-flex items-center gap-1 rounded-[6px] border border-border bg-card px-2.5 py-1.5 text-[12px] font-medium text-foreground shadow-[0_1px_0_rgba(15,23,38,0.04)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
-                  >
-                    <span>{item.label}</span>
-                    <ExternalLink aria-hidden="true" className="h-3 w-3 opacity-60" />
-                  </a>
-                ))}
-              </div>
-            )}
-          </header>
-
           {hasOverviewBody && (
-            <div className="px-4 py-4 sm:px-6 sm:py-5 space-y-5">
+            <div className="border-t border-border px-5 py-5 sm:px-6 sm:py-6 space-y-5">
               {(detail.tagline || detail.description) && (
                 <div className="space-y-1.5">
                   {detail.tagline && (
@@ -286,8 +251,6 @@ export default async function Shared({
             </div>
           )}
 
-          {/* Single Primary Guest Save CTA — no duplicate button elsewhere on page */}
-          <SaveShared url={detail.canonicalUrl} toolName={detail.name} />
         </article>
 
         {/* Community Reviews */}

@@ -83,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname.startsWith("/share/")) return <>{children}</>;
   if (authLoading) {
     return (
-      <div className="min-h-dvh bg-background">
+      <div className="min-h-dvh dither-canvas-top">
         <div className="sticky top-0 z-30 h-[56px] border-b border-border bg-background/92 px-4 sm:px-6">
           <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between">
             <div className="flex items-center gap-3">
@@ -94,14 +94,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <main className="mx-auto max-w-[1160px] px-4 py-8 sm:px-6 space-y-6">
-          <Skeleton className="mx-auto h-[52px] max-w-[740px] rounded-full" />
+          <Skeleton className="h-[188px] w-full rounded-[12px]" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="linear-card overflow-hidden rounded-[10px]">
                 <Skeleton className="aspect-[15/8] w-full rounded-none" />
-                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="h-4 w-16" />
+                <div className="space-y-2.5 px-4 pt-3.5 pb-3.5">
+                  <Skeleton className="h-5 w-32" />
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-3.5 w-28" />
+                    <Skeleton className="h-3.5 w-16" />
+                  </div>
                 </div>
               </div>
             ))}
@@ -161,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pendingImports.length > 0;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-background">
+    <div className="min-h-dvh flex flex-col dither-canvas-top">
       {/* Cyanotype Field Guide Masthead */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-strong)]/80 bg-background/92 backdrop-blur-md">
         <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
