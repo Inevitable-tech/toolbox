@@ -170,20 +170,31 @@ function normalizeObservationsToPoints(observationsRaw: unknown): {
   positives: CommunityPoint[];
   negatives: CommunityPoint[];
   mixed: CommunityPoint[];
+  neutral: CommunityPoint[];
   platforms: string[];
+  platformCounts: Array<{ platform: string; count: number }>;
 } {
   if (!Array.isArray(observationsRaw)) {
-    return { positives: [], negatives: [], mixed: [], platforms: [] };
+    return {
+      positives: [],
+      negatives: [],
+      mixed: [],
+      neutral: [],
+      platforms: [],
+      platformCounts: [],
+    };
   }
 
   const positives: CommunityPoint[] = [];
   const negatives: CommunityPoint[] = [];
   const mixed: CommunityPoint[] = [];
-  const platformSet = new Set<string>();
+  const neutral: CommunityPoint[] = [];
+  const platformCountMap = new Map<string, number>();
 
   observationsRaw.forEach((item, index) => {
     const obs = asRecord(item);
     const platform = asString(obs.platform) ?? "Web";
+    const formattedPlatform = formatPlatformName(platform);
     const author = asString(obs.author) ?? "匿名作者";
     const date = asString(obs.date) ?? asString(obs.publishedAt);
     const url = asString(obs.url) ?? "";
@@ -191,7 +202,10 @@ function normalizeObservationsToPoints(observationsRaw: unknown): {
       asString(obs.excerpt) ?? asString(obs.quote) ?? asString(obs.summary) ?? "";
     const sentiment = (asString(obs.sentiment) ?? "neutral").toLowerCase();
 
-    platformSet.add(formatPlatformName(platform));
+    platformCountMap.set(
+      formattedPlatform,
+      (platformCountMap.get(formattedPlatform) ?? 0) + 1
+    );
     if (!excerpt) return;
 
     const point: CommunityPoint = {
@@ -204,11 +218,11 @@ function normalizeObservationsToPoints(observationsRaw: unknown): {
             ? "negative"
             : sentiment === "mixed"
               ? "mixed"
-              : undefined,
+              : "neutral",
       evidence: [
         {
           id: asString(obs.id) ?? `ev-${index}`,
-          platform: formatPlatformName(platform),
+          platform: formattedPlatform,
           author,
           date,
           url,
@@ -223,14 +237,22 @@ function normalizeObservationsToPoints(observationsRaw: unknown): {
       negatives.push(point);
     } else if (sentiment === "mixed") {
       mixed.push(point);
+    } else {
+      neutral.push(point);
     }
   });
+
+  const platformCounts = Array.from(platformCountMap.entries())
+    .map(([platform, count]) => ({ platform, count }))
+    .sort((a, b) => b.count - a.count);
 
   return {
     positives,
     negatives,
     mixed,
-    platforms: Array.from(platformSet),
+    neutral,
+    platforms: platformCounts.map((p) => p.platform),
+    platformCounts,
   };
 }
 
@@ -239,7 +261,7 @@ function formatPlatformName(raw: string): string {
   if (lower === "hn" || lower === "hackernews" || lower === "hacker_news") {
     return "Hacker News";
   }
-  if (lower === "github.com") return "GitHub";
+  if (lower === "github.com" || lower === "github") return "GitHub";
   if (lower === "post.smzdm.com") return "什么值得买";
   if (lower === "news.ycombinator.com") return "Hacker News";
   if (lower === "reddit.com" || lower === "reddit") return "Reddit";
@@ -322,6 +344,7 @@ function normalizeCommunitySummary(rawTool: AnyRecord): CommunitySummary {
   const explicitPositives = normalizeCommunityPoints(c.positives ?? c.pros);
   const explicitNegatives = normalizeCommunityPoints(c.negatives ?? c.cons);
   const explicitMixed = normalizeCommunityPoints(c.mixed);
+  const explicitNeutral = normalizeCommunityPoints(c.neutral ?? c.usage);
 
   const explicitPlatforms = asStringArray(c.platforms).map(formatPlatformName);
   const platforms =
@@ -340,9 +363,11 @@ function normalizeCommunitySummary(rawTool: AnyRecord): CommunitySummary {
     mixedRate,
     neutralRate,
     platforms,
+    platformCounts: obsPoints.platformCounts,
     positives: explicitPositives.length > 0 ? explicitPositives : obsPoints.positives,
     negatives: explicitNegatives.length > 0 ? explicitNegatives : obsPoints.negatives,
     mixed: explicitMixed.length > 0 ? explicitMixed : obsPoints.mixed,
+    neutral: explicitNeutral.length > 0 ? explicitNeutral : obsPoints.neutral,
     lastCheckedAt: asString(c.checkedAt ?? c.lastCheckedAt ?? c.updatedAt),
     errorMessage: asString(c.errorMessage ?? c.error),
   };
@@ -446,6 +471,10 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
       status: communityFull.status,
       sampleCount: communityFull.sampleCount,
       positiveRate: communityFull.positiveRate,
+      positiveCount: communityFull.positiveCount,
+      negativeCount: communityFull.negativeCount,
+      mixedCount: communityFull.mixedCount,
+      neutralCount: communityFull.neutralCount,
     },
     enrichmentStatus,
     enrichmentError: asString(r.enrichmentError ?? detailObj.enrichmentError),

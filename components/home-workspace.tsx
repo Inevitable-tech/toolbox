@@ -1056,44 +1056,32 @@ export function HomeWorkspace() {
         </section>
       )}
 
-      {/* Library Meta Strip */}
-      <div className="space-y-2.5">
-        <div className="flex items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
-          <div className="flex items-baseline gap-2.5">
-            <h1 className="text-[14px] font-semibold tracking-[-0.015em] text-foreground">
-              {analysis.mode === "search"
-                ? "筛选结果"
-                : scope === "top-rated"
-                  ? "高口碑工具"
-                  : "个人工具库"}
-            </h1>
-            <span className="font-mono text-[12px] tabular-nums">
-              {filteredTools.length}
-              {(analysis.mode === "search" || scope !== "all") &&
-              tools.length !== filteredTools.length
-                ? ` / ${tools.length}`
-                : ""}{" "}
-              个工具
-            </span>
-          </div>
+      {/* Library Meta Strip — only show header prose when filtering/searching; keep clean dither ledger at rest */}
+      <h1 className="sr-only">工具库</h1>
+      {analysis.mode === "search" || scope !== "all" ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
+            <div className="flex items-baseline gap-2">
+              <span className="text-[13px] font-semibold text-foreground">
+                {analysis.mode === "search" ? "搜索结果" : "高口碑"}
+              </span>
+              <span className="font-mono text-[12px] tabular-nums">
+                {filteredTools.length} / {tools.length}
+              </span>
+            </div>
 
-          <div className="flex items-center gap-3">
             {analysis.mode === "search" && filteredTools.length > 0 && (
               <span className="hidden sm:inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
                 <CornerDownLeft className="h-3 w-3" />
                 <span>回车打开「{filteredTools[0].name}」</span>
               </span>
             )}
-            <span className="hidden sm:inline font-mono text-[11px]">
-              {analysis.mode === "search"
-                ? "名称与域名精确命中优先"
-                : "按收藏时间由近到远"}
-            </span>
           </div>
+          <DitherRule />
         </div>
-
+      ) : (
         <DitherRule />
-      </div>
+      )}
 
       {/* Tool Card Grid */}
       {toolsLoading ? (
@@ -1136,41 +1124,36 @@ export function HomeWorkspace() {
           )}
         </>
       ) : (
-        <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-16 text-center dither-matrix-subtle">
-          <PixelEmptyShelf className="h-14 w-24 mb-5" />
+        <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
+          <PixelEmptyShelf className="h-12 w-20 mb-4" />
           {analysis.mode === "search" || scope !== "all" ? (
             <>
-              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">
+              <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 {analysis.mode === "search"
-                  ? `未找到匹配「${homeQuery}」的工具`
-                  : "暂无符合高口碑条件的工具"}
+                  ? `未找到「${homeQuery}」`
+                  : "暂无高口碑工具"}
               </h2>
-              <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
-                {analysis.mode === "search"
-                  ? "试试更短的关键词、域名，或直接粘贴官网网址将其收藏到 Toolbox。"
-                  : "需要近 90 天至少 5 位社区作者样本且好评率达到 60% 及以上。"}
-              </p>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-5"
+                className="mt-4"
                 onClick={() => {
                   setHomeQuery("");
                   setScope("all");
                   inputRef.current?.focus();
                 }}
               >
-                查看全部工具
+                查看全部
               </Button>
             </>
           ) : (
             <>
-              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">
-                你的工具库还是空的
+              <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                工具库为空
               </h2>
-              <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-muted-foreground">
-                在上方搜索框粘贴任意软件官网或 GitHub 仓库地址（支持换行或中英文逗号批量粘贴），即可开始建立个人工具档案。
+              <p className="mt-1 text-[12.5px] text-muted-foreground">
+                在上方粘贴官网或仓库网址即可收藏。
               </p>
             </>
           )}

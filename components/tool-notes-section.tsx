@@ -437,24 +437,24 @@ export function ToolNotesSection({
   return (
     <section
       aria-labelledby="section-notes"
-      className="field-plate rounded-[11px] p-5 sm:p-6 space-y-5"
+      className="field-plate rounded-[11px] p-5 sm:p-6 space-y-4"
     >
       <FieldSectionHeader
         id="section-notes"
         title="个人笔记"
-        count={notes.length}
+        count={notes.length > 0 ? notes.length : undefined}
         meta={
           !isOnline ? (
             <Badge variant="outline" className="text-muted-foreground">
               <CloudOff className="h-3 w-3" />
-              离线草稿模式
+              离线草稿
             </Badge>
           ) : undefined
         }
       />
 
       {/* Add new note composer */}
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <Textarea
           value={newBody}
           onChange={(e) => {
@@ -471,19 +471,19 @@ export function ToolNotesSection({
               handleCreate();
             }
           }}
-          placeholder="记录你的使用心得、适用场景或下次复测计划…"
+          placeholder="记一条个人笔记…"
           aria-label="添加个人笔记"
-          className="min-h-[88px] bg-[var(--surface-tint)] focus:bg-card"
+          className="min-h-[68px] bg-[var(--surface-tint)] focus:bg-card"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             {hasNewDraft && (
               <Badge variant="brand">
-                {isOnline ? "本机草稿 · 待手动保存" : "已暂存本机草稿"}
+                {isOnline ? "本机草稿" : "已暂存"}
               </Badge>
             )}
-            <span className="hidden sm:inline font-mono text-[11px]">⌘ + Enter 快捷保存</span>
+            <span className="hidden sm:inline font-mono">⌘↵</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -497,7 +497,7 @@ export function ToolNotesSection({
                   await clearDraftLocally("new");
                 }}
               >
-                清空草稿
+                清空
               </Button>
             )}
             <Button
@@ -514,7 +514,7 @@ export function ToolNotesSection({
               )}
               <span>
                 {!isOnline
-                  ? "暂存为本机草稿"
+                  ? "暂存草稿"
                   : hasNewDraft
                     ? "保存草稿"
                     : "添加笔记"}
@@ -531,8 +531,8 @@ export function ToolNotesSection({
       </div>
 
       {/* Existing notes list */}
-      {notes.length > 0 ? (
-        <div className="space-y-3 pt-1">
+      {notes.length > 0 && (
+        <div className="space-y-2.5 pt-1">
           {notes.map((note) => {
             const isEditing = editingId === note.id;
             const localDraft = savedDrafts[note.id];
@@ -729,10 +729,6 @@ export function ToolNotesSection({
             );
           })}
         </div>
-      ) : (
-        <p className="text-[12.5px] text-muted-foreground">
-          还没有笔记，写下第一条个人备忘吧。
-        </p>
       )}
     </section>
   );

@@ -14,44 +14,33 @@ export function AuthScreen() {
 
   return (
     <main className="min-h-dvh dither-canvas-bg flex flex-col justify-center px-4 py-10 sm:px-6 sm:py-16">
-      <div className="mx-auto w-full max-w-[760px]">
+      <div className="mx-auto w-full max-w-[700px]">
         <div className="field-plate overflow-hidden rounded-[12px] bg-card">
           <div className="grid grid-cols-1 md:grid-cols-12">
-            {/* Left / Top: Real 4x4 Bayer Ordered Dither Plate */}
+            {/* Left / Top: Cyanotype 4x4 Bayer Ordered Dither Plate */}
             <div className="relative md:col-span-5 border-b md:border-b-0 md:border-r border-border">
-              <DitherAuthPlate className="h-[190px] sm:h-[220px] md:h-full md:min-h-[380px] w-full" />
-              <div className="pointer-events-none absolute left-5 top-5 flex h-9 w-9 items-center justify-center rounded-[7px] border border-foreground/20 bg-card/95 shadow-[0_2px_0_rgba(19,18,16,0.08)]">
+              <DitherAuthPlate className="h-[180px] sm:h-[210px] md:h-full md:min-h-[320px] w-full" />
+              <div className="pointer-events-none absolute left-5 top-5 flex h-9 w-9 items-center justify-center rounded-[7px] border border-foreground/20 bg-card/95 shadow-[0_2px_0_rgba(15,23,38,0.08)]">
                 <PixelToolboxMark className="h-5 w-5 text-foreground" />
               </div>
             </div>
 
-            {/* Right / Bottom: Editorial Title Plate & Sign-In */}
-            <div className="md:col-span-7 flex flex-col justify-between p-6 sm:p-8 md:p-10 gap-8">
-              <div className="space-y-5">
-                <div className="space-y-2.5">
-                  <h1 className="font-editorial text-[34px] sm:text-[40px] font-medium leading-[1.06] tracking-[-0.025em] text-foreground">
+            {/* Right / Bottom: Minimal Title Plate & Sign-In */}
+            <div className="md:col-span-7 flex flex-col justify-between p-6 sm:p-8 md:p-9 gap-7">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <h1 className="font-editorial text-[34px] sm:text-[38px] font-medium leading-[1.06] tracking-[-0.025em] text-foreground">
                     Toolbox
                   </h1>
-                  <p className="text-[14.5px] leading-[1.65] text-muted-foreground max-w-[36ch]">
-                    个人软件档案库，集中收纳常用工具网址、私有笔记、社区评价与产品更新记录。
+                  <p className="text-[14px] leading-relaxed text-muted-foreground">
+                    个人工具档案与更新追踪
                   </p>
                 </div>
 
-                <BayerDitherStrip cols={52} rows={3} direction="ltr" className="h-[6px]" />
-
-                <dl className="grid grid-cols-2 gap-x-6 gap-y-3 pt-1 text-[12.5px]">
-                  <div>
-                    <dt className="font-mono text-[11px] text-muted-foreground">归档与检索</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">网址收藏 · 本地索引</dd>
-                  </div>
-                  <div>
-                    <dt className="font-mono text-[11px] text-muted-foreground">追踪维度</dt>
-                    <dd className="mt-0.5 font-medium text-foreground">社区评价 · 更新日志</dd>
-                  </div>
-                </dl>
+                <BayerDitherStrip cols={52} rows={3} direction="ltr" className="h-[5px]" />
               </div>
 
-              <div className="space-y-3.5 pt-2 border-t border-border">
+              <div className="pt-2">
                 <Button
                   type="button"
                   variant="default"
@@ -63,14 +52,10 @@ export function AuthScreen() {
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white">
                       <GoogleGlyph />
                     </span>
-                    <span>使用 Google 账号登录</span>
+                    <span>使用 Google 登录</span>
                   </span>
                   <ArrowRight className="h-4 w-4 opacity-80" />
                 </Button>
-
-                <p className="text-[12px] leading-relaxed text-muted-foreground">
-                  工具目录、个人笔记与离线缓存均按登录账号独立保存。
-                </p>
               </div>
             </div>
           </div>

@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f4f1ea",
+  themeColor: "#f1f4f8",
   width: "device-width",
   initialScale: 1,
 };
@@ -58,7 +58,7 @@ export default function RootLayout({
       lang="zh-CN"
       className={`${instrumentSans.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="antialiased selection:bg-[#fbd6c8] selection:text-[#131210]">
+      <body className="antialiased selection:bg-[#cfe0fc] selection:text-[#0f1726]">
         <ToolboxProvider>
           <AppShell>{children}</AppShell>
         </ToolboxProvider>

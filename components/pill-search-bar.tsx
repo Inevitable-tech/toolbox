@@ -101,12 +101,10 @@ export function PillSearchBar({
   }, [value, isMultiline, inputRef]);
 
   const placeholderText = bulkModeHint
-    ? "粘贴多个官网或仓库地址，支持换行、空行及中英文逗号分隔…"
-    : isContracted
-      ? scope === "top-rated"
-        ? "在精选高口碑工具中搜索…"
-        : "搜索工具、场景，或粘贴网址…"
-      : "搜索工具名称、域名、场景，或粘贴网址…";
+    ? "粘贴多个网址，换行或逗号分隔…"
+    : scope === "top-rated"
+      ? "筛选高口碑工具…"
+      : "搜索工具或粘贴网址…";
 
   return (
     <div
@@ -168,7 +166,7 @@ export function PillSearchBar({
               }}
               placeholder={placeholderText}
               aria-label="搜索工具或粘贴网址"
-              className="w-full resize-none bg-transparent text-[15px] leading-[26px] text-foreground placeholder:text-[#6e6a61] focus:outline-none"
+              className="w-full resize-none bg-transparent text-[15px] leading-[26px] text-foreground placeholder:text-[#5b6a80] focus:outline-none"
             />
 
             {/* Right controls inside the pill */}
@@ -313,12 +311,12 @@ export function PillSearchBar({
         </div>
       </div>
 
-      {/* Subtle active shortcut indicator for clarity */}
+      {/* Compact active shortcut indicator */}
       {isContracted && (scope === "top-rated" || bulkModeHint) && (
-        <div className="mt-2.5 flex items-center justify-center gap-2 text-[11.5px] text-muted-foreground">
+        <div className="mt-2 flex items-center justify-center gap-2 text-[11.5px] text-muted-foreground">
           {scope === "top-rated" && !bulkModeHint && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-0.5 text-foreground">
-              <span>已筛选：高口碑工具（好评率 ≥ 60%）</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-foreground">
+              <span>样本好评 ≥ 60%</span>
               <button
                 type="button"
                 onClick={() => onScopeChange("all")}
@@ -330,8 +328,8 @@ export function PillSearchBar({
             </span>
           )}
           {bulkModeHint && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-0.5 text-[var(--brand-ink)]">
-              <span>批量粘贴模式 · 支持换行、空行及中英文逗号分隔</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-0.5 text-[var(--brand-ink)]">
+              <span>批量粘贴模式</span>
               <button
                 type="button"
                 onClick={onToggleBulkMode}

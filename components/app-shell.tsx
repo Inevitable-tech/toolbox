@@ -138,22 +138,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const userInitial = (user.name || user.email || "U").slice(0, 1).toUpperCase();
+  const showHeaderStatus =
+    !isOnline ||
+    syncMeta?.status === "syncing" ||
+    refreshing ||
+    syncMeta?.status === "partial" ||
+    (syncMeta?.status === "error" && !syncMeta.lastSyncedAt) ||
+    pendingImports.length > 0;
 
   return (
     <div className="min-h-dvh flex flex-col bg-background">
-      {/* Printed Software Field Guide Masthead */}
+      {/* Cyanotype Field Guide Masthead */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-strong)]/80 bg-background/92 backdrop-blur-md">
-        <div className="mx-auto flex h-[56px] max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6">
           {/* Left: Wordmark Stamp + Dual-Page Switcher */}
-          <div className="flex items-center gap-2.5 sm:gap-5 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
             <Link
               href="/"
-              className="group flex items-center gap-2 sm:gap-2.5 text-foreground shrink-0"
+              className="group flex items-center gap-2 text-foreground shrink-0"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-foreground/20 bg-card shadow-[0_1px_0_rgba(19,18,16,0.08)] transition-colors group-hover:border-foreground">
+              <span className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-foreground/20 bg-card shadow-[0_1px_0_rgba(15,23,38,0.08)] transition-colors group-hover:border-[var(--brand)]">
                 <PixelToolboxMark className="h-4 w-4 text-foreground" />
               </span>
-              <span className="font-editorial text-[17px] sm:text-[19px] font-medium leading-none tracking-[-0.02em]">
+              <span className="font-editorial text-[17px] sm:text-[18.5px] font-medium leading-none tracking-[-0.02em]">
                 Toolbox
               </span>
             </Link>
@@ -165,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <nav
               aria-label="主导航"
-              className="flex items-center gap-0.5 sm:gap-1 rounded-[8px] border border-border bg-[var(--surface-well)]/80 p-0.5 shrink-0"
+              className="flex items-center gap-0.5 sm:gap-1 rounded-[8px] border border-border bg-[var(--surface-well)]/85 p-0.5 shrink-0"
             >
               <Link
                 href="/"
@@ -173,7 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
                   isHomeActive
-                    ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(19,18,16,0.06)]"
+                    ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(15,23,38,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -194,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
                   isFeedActive
-                    ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(19,18,16,0.06)]"
+                    ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(15,23,38,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
@@ -209,25 +216,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          {/* Right: Quiet Sync Status + Refresh + Account Menu */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div
-              title={statusDetail || statusText}
-              className="hidden sm:flex items-center gap-2 rounded-[7px] border border-border bg-card/85 px-2.5 py-1 text-[11.5px] text-muted-foreground"
-            >
-              <PixelStatusDot tone={statusTone} className="h-2 w-2" />
-              <span className="font-medium text-foreground/85">{statusText}</span>
-              {syncMeta?.lastSyncedAt && isOnline && syncMeta.status === "complete" && (
-                <span className="hidden md:inline font-mono text-[11px] text-muted-foreground/85">
-                  · {formatRelativeZhTime(syncMeta.lastSyncedAt)}
-                </span>
-              )}
-              {pendingImports.length > 0 && (
-                <span className="rounded-[4px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-[var(--brand-ink)] tabular-nums">
-                  {pendingImports.length} 待同步
-                </span>
-              )}
-            </div>
+          {/* Right: Attention-Only Sync Chip + Refresh + Account Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {showHeaderStatus && (
+              <div
+                title={statusDetail || statusText}
+                className="hidden sm:flex items-center gap-1.5 rounded-[7px] border border-border bg-card/90 px-2.5 py-1 text-[11.5px] text-muted-foreground"
+              >
+                <PixelStatusDot tone={statusTone} className="h-2 w-2" />
+                <span className="font-medium text-foreground/85">{statusText}</span>
+                {pendingImports.length > 0 && (
+                  <span className="rounded-[4px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-[var(--brand-ink)] tabular-nums">
+                    {pendingImports.length} 待同步
+                  </span>
+                )}
+              </div>
+            )}
 
             {isOnline && (
               <Button
@@ -236,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 size="icon"
                 onClick={handleManualRefresh}
                 disabled={refreshing || syncMeta?.status === "syncing"}
-                title="同步工具库"
+                title={statusDetail ? `同步工具库（${statusDetail}）` : "同步工具库"}
                 className="h-8 w-8 text-muted-foreground hover:text-foreground"
               >
                 <RefreshCw
@@ -254,7 +258,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   aria-label="账号菜单"
-                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-card text-[12px] font-semibold text-foreground shadow-[0_1px_0_rgba(19,18,16,0.06)] transition-colors hover:border-foreground cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-card text-[12px] font-semibold text-foreground shadow-[0_1px_0_rgba(15,23,38,0.06)] transition-colors hover:border-[var(--brand)] cursor-pointer"
                 >
                   {user.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -283,16 +287,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <div className="px-2.5 py-1.5 sm:hidden text-[11.5px] text-muted-foreground flex items-center gap-1.5">
+                <div className="px-2.5 py-1.5 text-[11.5px] text-muted-foreground flex items-center gap-1.5">
                   <PixelStatusDot tone={statusTone} className="h-2 w-2" />
                   <span>{statusText}</span>
+                  {syncMeta?.lastSyncedAt && isOnline && syncMeta.status === "complete" && (
+                    <span className="font-mono text-[10.5px] opacity-80">
+                      · {formatRelativeZhTime(syncMeta.lastSyncedAt)}
+                    </span>
+                  )}
                 </div>
                 <DropdownMenuItem
                   onSelect={handleManualRefresh}
                   disabled={!isOnline}
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>刷新本地目录缓存</span>
+                  <span>刷新本地缓存</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -301,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="text-destructive focus:text-destructive"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span>{signingOut ? "正在退出…" : "退出登录并清除缓存"}</span>
+                  <span>{signingOut ? "正在退出…" : "退出登录"}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

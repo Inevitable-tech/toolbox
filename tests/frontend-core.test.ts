@@ -168,13 +168,27 @@ test("API normalizers handle confirmed backend card, observations, and product-o
           excerpt: "多人同时发言时，逐字稿容易把话归给错误的人。",
           sentiment: "negative",
         },
+        {
+          platform: "github.com",
+          author: "carol",
+          date: "2026-11-14",
+          url: "https://github.com/acme/tingjiben/issues/12",
+          excerpt: "在 macOS 15 上接入本地模型后可以离线导出会议记录。",
+          sentiment: "neutral",
+        },
       ],
     },
   });
 
   assert.equal(detail.communityDetail.positives.length, 1);
   assert.equal(detail.communityDetail.negatives.length, 1);
-  assert.deepEqual(detail.communityDetail.platforms, ["Hacker News", "Reddit"]);
+  assert.equal(detail.communityDetail.neutral?.length, 1);
+  assert.deepEqual(detail.communityDetail.platforms, ["Hacker News", "Reddit", "GitHub"]);
+  assert.deepEqual(detail.communityDetail.platformCounts, [
+    { platform: "Hacker News", count: 1 },
+    { platform: "Reddit", count: 1 },
+    { platform: "GitHub", count: 1 },
+  ]);
 
   const featureEvent = normalizeProductEvent({
     id: "ev1",

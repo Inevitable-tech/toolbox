@@ -67,22 +67,22 @@ export function ImportToast({
 
   const toneClasses = toast
     ? toast.tone === "ok"
-      ? "border-[#cbead7] bg-[#f4fbf6] text-[#175e37]"
+      ? "border-[var(--positive-border)] bg-[var(--positive-soft)] text-[var(--positive)]"
       : toast.tone === "info"
         ? "border-border bg-card text-foreground"
         : toast.tone === "warning"
-          ? "border-[#efd4c4] bg-[#fff8f4] text-[#9f3708]"
-          : "border-[#f5d0cb] bg-[#fdf1ef] text-[#b93829]"
+          ? "border-[var(--warning-border)] bg-[var(--warning-soft)] text-[var(--warning)]"
+          : "border-[var(--negative-border)] bg-[var(--negative-soft)] text-[var(--negative)]"
     : "";
 
   const detailClasses = toast
     ? toast.tone === "ok"
-      ? "text-[#256f46]/85"
+      ? "text-[var(--positive)]/85"
       : toast.tone === "info"
         ? "text-muted-foreground"
         : toast.tone === "warning"
-          ? "text-[#9f3708]/85"
-          : "text-[#b93829]/85"
+          ? "text-[var(--warning)]/85"
+          : "text-[var(--negative)]/85"
     : "";
 
   return (
@@ -146,9 +146,9 @@ export function ImportToast({
                 className={cn(
                   "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1",
                   toast.tone === "ok"
-                    ? "border-[#b5dfc7] bg-white/90 text-[#175e37] hover:bg-white"
+                    ? "border-[var(--positive-border)] bg-white/90 text-[var(--positive)] hover:bg-white"
                     : toast.tone === "warning"
-                      ? "border-[#e6bda5] bg-white/90 text-[#9f3708] hover:bg-white"
+                      ? "border-[var(--warning-border)] bg-white/90 text-[var(--warning)] hover:bg-white"
                       : "border-border bg-white/90 text-foreground hover:bg-white"
                 )}
               >

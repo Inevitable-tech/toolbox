@@ -31,7 +31,7 @@ export function ProductEventRow({
   highlighted = false,
 }: ProductEventRowProps) {
   const timeLabel = formatEventTimeLabel(event);
-  const typeLabel = event.type === "feature" ? "新功能" : "一般更新";
+  const typeLabel = event.type === "feature" ? "新功能" : "更新";
   const targetHref = `/tools/${encodeURIComponent(event.toolId)}?event=${encodeURIComponent(
     event.id
   )}#event-${encodeURIComponent(event.id)}`;

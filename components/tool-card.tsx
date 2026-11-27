@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { ToolBanner } from "@/components/tool-banner";
 import { Badge } from "@/components/ui/badge";
 import type { ToolSummary } from "@/lib/types";
@@ -35,73 +35,104 @@ export function ToolCard({
     if (tool.enrichmentStatus === "failed") {
       return (
         <Badge variant="warning" className="bg-[var(--warning-soft)]/95">
-          资料待补全
+          补全失败
         </Badge>
       );
     }
     return null;
   };
 
-  const renderCommunityMetric = () => {
-    const { status, positiveRate, sampleCount } = tool.community;
+  const renderCommunitySignal = () => {
+    const {
+      status,
+      positiveRate,
+      sampleCount,
+      mixedCount = 0,
+      negativeCount = 0,
+      neutralCount = 0,
+    } = tool.community;
 
-    if (status === "ready" && positiveRate !== null) {
-      const toneClass =
-        positiveRate >= 65
-          ? "text-[var(--positive)]"
-          : positiveRate >= 45
-            ? "text-foreground"
-            : "text-[var(--negative)]";
+    if (status === "ready" && sampleCount > 0) {
+      if (positiveRate !== null && positiveRate > 0) {
+        const toneClass =
+          positiveRate >= 65
+            ? "text-[var(--positive)]"
+            : positiveRate >= 45
+              ? "text-foreground"
+              : "text-[var(--warning)]";
 
-      const dotClass =
-        positiveRate >= 65
-          ? "bg-[var(--positive)]"
-          : positiveRate >= 45
-            ? "bg-foreground/70"
-            : "bg-[var(--negative)]";
+        const dotClass =
+          positiveRate >= 65
+            ? "bg-[var(--positive)]"
+            : positiveRate >= 45
+              ? "bg-foreground/70"
+              : "bg-[var(--warning)]";
+
+        return (
+          <span
+            className="inline-flex items-center gap-1.5 text-[12px] min-w-0 truncate"
+            title="仅统计收录样本"
+          >
+            <span
+              aria-hidden="true"
+              className={cn("h-1.5 w-1.5 rounded-[1px] shrink-0", dotClass)}
+            />
+            <span className="font-mono text-[12px] font-medium text-foreground tabular-nums">
+              {sampleCount} 样本
+            </span>
+            <span className="text-muted-foreground">·</span>
+            <span className={cn("font-mono text-[12px] font-semibold tabular-nums", toneClass)}>
+              纯好评 {formatPercent(positiveRate)}
+            </span>
+          </span>
+        );
+      }
+
+      // Avoid misleading red "0% 好评" when mixed/neutral feedback exists
+      const parts: string[] = [];
+      if (mixedCount > 0) parts.push(`并存 ${mixedCount}`);
+      if (neutralCount > 0) parts.push(`中性 ${neutralCount}`);
+      if (negativeCount > 0) parts.push(`负面 ${negativeCount}`);
+      const splitLabel = parts.length > 0 ? parts.join(" · ") : "纯好评 0%";
 
       return (
-        <div className="flex items-center gap-2 text-[12.5px]">
+        <span
+          className="inline-flex items-center gap-1.5 text-[11.5px] min-w-0 truncate"
+          title="仅统计收录样本，不代表整体口碑"
+        >
           <span
             aria-hidden="true"
-            className={cn("h-1.5 w-1.5 rounded-[1px] shrink-0", dotClass)}
+            className={cn(
+              "h-1.5 w-1.5 rounded-[1px] shrink-0",
+              mixedCount > 0 || neutralCount > 0
+                ? "bg-[var(--warning)]"
+                : "bg-[var(--negative)]"
+            )}
           />
-          <span className="text-muted-foreground">社区好评率</span>
-          <span className={cn("font-mono text-[13px] font-semibold tabular-nums", toneClass)}>
-            {formatPercent(positiveRate)}
+          <span className="font-mono font-medium text-foreground tabular-nums">
+            {sampleCount} 样本
           </span>
-        </div>
+          <span className="text-muted-foreground">·</span>
+          <span className="font-mono text-muted-foreground tabular-nums truncate">
+            {splitLabel}
+          </span>
+        </span>
       );
     }
 
-    if (status === "insufficient") {
+    if (status === "insufficient" && sampleCount > 0) {
       return (
-        <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <span>社区评价</span>
-          <span className="rounded-[4px] border border-border bg-[var(--surface-tint)] px-1.5 py-0.5 text-[11px] font-medium text-foreground/80">
-            样本不足{sampleCount > 0 ? `（${sampleCount} 人）` : ""}
-          </span>
-        </div>
-      );
-    }
-
-    if (status === "no_results") {
-      return (
-        <div className="text-[12px] text-muted-foreground">
-          社区评价 · 暂无公开反馈
-        </div>
+        <span className="inline-flex items-center gap-1 font-mono text-[11.5px] text-muted-foreground tabular-nums">
+          <span>{sampleCount} 位样本</span>
+        </span>
       );
     }
 
     if (status === "source_error") {
-      return (
-        <div className="text-[12px] text-[var(--warning)]">社区评价 · 来源访问受限</div>
-      );
+      return <span className="text-[11.5px] text-[var(--warning)]">评价源受限</span>;
     }
 
-    return (
-      <div className="text-[12px] text-muted-foreground">社区评价 · 待采集</div>
-    );
+    return null;
   };
 
   const verifiedLinks: Array<{ label: string; href: string }> = [];
@@ -118,9 +149,12 @@ export function ToolCard({
     verifiedLinks.push({ label: "X", href: tool.links.x });
   }
 
+  const communitySignal = renderCommunitySignal();
+  const showRetry = tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment);
+
   return (
     <article className="linear-card linear-card-interactive group flex flex-col overflow-hidden rounded-[10px]">
-      {/* Top Banner + Overlaid Title */}
+      {/* Clickable Top Banner + Overlaid Title */}
       {tool.offlinePending ? (
         <div className="block">
           <ToolBanner
@@ -134,7 +168,8 @@ export function ToolCard({
         <Link
           href={detailHref}
           onClick={onBeforeNavigate}
-          className="block focus-visible:outline-none"
+          aria-label={`查看 ${tool.name} 详情`}
+          className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]"
         >
           <ToolBanner
             name={tool.name}
@@ -145,19 +180,27 @@ export function ToolCard({
         </Link>
       )}
 
-      {/* Minimalist Specimen Card Footer: Positive Rate + Verified Links + 查看详情 */}
-      <div className="flex flex-1 flex-col justify-between gap-2.5 px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          {renderCommunityMetric()}
-          {tool.enrichmentStatus === "failed" && onRetryEnrichment && (
+      {/* Single-Row Structured Specimen Footer */}
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]">
+        <div className="flex items-center gap-2 min-w-0">
+          {communitySignal ??
+            (tool.offlinePending ? (
+              <span className="text-[11.5px] text-muted-foreground">联网后同步</span>
+            ) : (
+              <span className="font-mono text-[11.5px] text-muted-foreground truncate">
+                {tool.domain}
+              </span>
+            ))}
+
+          {showRetry && onRetryEnrichment && (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onRetryEnrichment(tool);
               }}
-              className="inline-flex items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/50 hover:bg-secondary hover:text-foreground cursor-pointer"
-              title="重试补全卡片资料"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground cursor-pointer"
+              title="重试补全"
             >
               <RefreshCw className="h-3 w-3" />
               <span>重试</span>
@@ -165,50 +208,29 @@ export function ToolCard({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-border/80 pt-2.5 text-[12px]">
-          <div className="flex items-center gap-1.5 min-w-0 flex-wrap text-muted-foreground">
-            {verifiedLinks.length > 0 ? (
-              verifiedLinks.map((item, idx) => (
-                <React.Fragment key={item.label}>
-                  {idx > 0 && (
-                    <span aria-hidden="true" className="text-[var(--border-strong)] select-none">
-                      /
-                    </span>
-                  )}
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <span>{item.label}</span>
-                    <ExternalLink className="h-2.5 w-2.5 opacity-60" />
-                  </a>
-                </React.Fragment>
-              ))
-            ) : (
-              <span className="font-mono text-[11px] text-muted-foreground truncate">
-                {tool.domain}
-              </span>
-            )}
+        {verifiedLinks.length > 0 && (
+          <div className="flex items-center gap-1.5 shrink-0 text-muted-foreground">
+            {verifiedLinks.map((item, idx) => (
+              <React.Fragment key={item.label}>
+                {idx > 0 && (
+                  <span aria-hidden="true" className="text-[var(--border-strong)] select-none">
+                    /
+                  </span>
+                )}
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-[var(--brand-ink)]"
+                >
+                  <span>{item.label}</span>
+                  <ExternalLink className="h-2.5 w-2.5 opacity-60" />
+                </a>
+              </React.Fragment>
+            ))}
           </div>
-
-          {tool.offlinePending ? (
-            <span className="shrink-0 text-[12px] text-muted-foreground">
-              联网后查看详情
-            </span>
-          ) : (
-            <Link
-              href={detailHref}
-              onClick={onBeforeNavigate}
-              className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors group-hover:text-[var(--brand-ink)]"
-            >
-              <span>查看详情</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-            </Link>
-          )}
-        </div>
+        )}
       </div>
     </article>
   );

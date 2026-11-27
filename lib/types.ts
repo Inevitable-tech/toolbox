@@ -30,7 +30,7 @@ export interface CommunityEvidence {
 export interface CommunityPoint {
   id?: string;
   summary: string;
-  sentiment?: "positive" | "negative" | "mixed";
+  sentiment?: "positive" | "negative" | "mixed" | "neutral";
   evidence: CommunityEvidence[];
 }
 
@@ -47,9 +47,11 @@ export interface CommunitySummary {
   mixedRate: number | null;
   neutralRate: number | null;
   platforms: string[];
+  platformCounts?: Array<{ platform: string; count: number }>;
   positives: CommunityPoint[];
   negatives: CommunityPoint[];
   mixed: CommunityPoint[];
+  neutral?: CommunityPoint[];
   lastCheckedAt?: string | null;
   errorMessage?: string | null;
 }
@@ -115,6 +117,10 @@ export interface ToolSummary {
     status: CommunityStatus;
     sampleCount: number;
     positiveRate: number | null;
+    positiveCount?: number;
+    negativeCount?: number;
+    mixedCount?: number;
+    neutralCount?: number;
   };
   enrichmentStatus: EnrichmentStatus;
   enrichmentError?: string | null;

@@ -9,16 +9,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground border border-primary shadow-[0_1px_0_rgba(19,18,16,0.22)] hover:bg-[#272521] active:translate-y-[0.5px]",
+          "bg-primary text-primary-foreground border border-primary shadow-[0_1px_0_rgba(15,23,38,0.22)] hover:bg-[#1c2940] active:translate-y-[0.5px]",
         brand:
-          "bg-[var(--brand)] text-white border border-[var(--brand)] shadow-[0_1px_0_rgba(166,43,8,0.35)] hover:bg-[var(--brand-hover)] active:translate-y-[0.5px]",
+          "bg-[var(--brand)] text-white border border-[var(--brand)] shadow-[0_1px_0_rgba(23,61,166,0.35)] hover:bg-[var(--brand-hover)] active:translate-y-[0.5px]",
         secondary:
-          "bg-secondary text-secondary-foreground border border-border hover:bg-[#e1dcd0] hover:border-[var(--border-strong)]",
+          "bg-secondary text-secondary-foreground border border-border hover:bg-[#d7e0ed] hover:border-[var(--border-strong)]",
         outline:
-          "border border-border bg-card text-foreground shadow-[0_1px_0_rgba(19,18,16,0.04)] hover:bg-[var(--surface-tint)] hover:border-foreground/55",
+          "border border-border bg-card text-foreground shadow-[0_1px_0_rgba(15,23,38,0.04)] hover:bg-[var(--surface-tint)] hover:border-foreground/55",
         ghost: "text-muted-foreground hover:bg-secondary/90 hover:text-foreground",
         destructive:
-          "bg-destructive text-destructive-foreground border border-destructive hover:bg-[#9f251b]",
+          "bg-destructive text-destructive-foreground border border-destructive hover:bg-[#961c2b]",
         link: "text-foreground underline-offset-4 hover:underline",
       },
       size: {
