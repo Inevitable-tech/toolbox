@@ -10,7 +10,7 @@ export function PixelToolboxMark({ className }: { className?: string }) {
   return (
     // Shared with the SVG favicon so the small marks stay identical.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/icons/toolbox.svg" alt="" className={className} />
+    <img src="/icons/toolbox-v2.svg" alt="" className={className} />
   );
 }
 

@@ -27,12 +27,13 @@ const SHELL_URLS = [
   "/",
   "/feed",
   "/manifest.webmanifest",
-  "/icons/toolbox.svg",
-  "/icons/toolbox-32.png",
-  "/icons/toolbox-192.png",
-  "/icons/toolbox-512.png",
-  "/icons/toolbox-maskable.png",
-  "/icons/toolbox-apple.png",
+  "/icons/toolbox-v2.svg",
+  "/icons/toolbox-favicon-v2.svg",
+  "/icons/toolbox-32-v2.png",
+  "/icons/toolbox-192-v2.png",
+  "/icons/toolbox-512-v2.png",
+  "/icons/toolbox-maskable-v2.png",
+  "/icons/toolbox-apple-v2.png",
 ];
 
 let privateCacheEpoch = 0;

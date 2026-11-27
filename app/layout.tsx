@@ -38,10 +38,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/toolbox-32.png", type: "image/png", sizes: "32x32" },
-      { url: "/icons/toolbox.svg", type: "image/svg+xml", sizes: "any" },
+      { url: "/icons/toolbox-32-v2.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/toolbox-favicon-v2.svg", type: "image/svg+xml", sizes: "any" },
     ],
-    apple: { url: "/icons/toolbox-apple.png", sizes: "180x180" },
+    apple: { url: "/icons/toolbox-apple-v2.png", sizes: "180x180" },
   },
 };
 
