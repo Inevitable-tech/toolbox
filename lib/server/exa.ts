@@ -386,7 +386,8 @@ export async function processJob() {
   const productScope = process.env.TOOLBOX_WORKER_PRODUCT_ID || null;
   const [job] =
     await sql`UPDATE jobs j SET reconcile_requested=false,attempts=attempts+1,lease=gen_random_uuid(),due=now()+interval '10 minutes' FROM
- (SELECT product_id,kind FROM jobs WHERE due<=now()
+ (SELECT product_id,kind FROM jobs candidate WHERE due<=now()
+ AND (candidate.kind='monitor' OR EXISTS (SELECT 1 FROM library l WHERE l.product_id=candidate.product_id))
  AND (${productScope}::uuid IS NULL OR product_id=${productScope}::uuid)
  ORDER BY due FOR UPDATE SKIP LOCKED LIMIT 1) q
  WHERE (j.product_id,j.kind)=(q.product_id,q.kind) RETURNING j.*`;

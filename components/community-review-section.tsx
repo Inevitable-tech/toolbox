@@ -5,6 +5,7 @@ import { AlertCircle, ChevronDown, ChevronRight, ExternalLink } from "lucide-rea
 import { DitherSentimentBar, FieldSectionHeader } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
 import type { CommunityPoint, CommunitySummary } from "@/lib/types";
+import { reviewText } from "@/lib/review-text";
 import { cn, formatPercent, formatZhDate } from "@/lib/utils";
 
 interface CommunityReviewSectionProps {
@@ -246,8 +247,8 @@ function PointGroup({
           return (
             <li key={key}>
               <div className="flex items-start justify-between gap-3 px-3.5 py-2.5">
-                <p className="text-[13px] leading-[1.65] text-foreground">
-                  {point.summary}
+                <p className="whitespace-pre-wrap text-[13px] leading-[1.65] text-foreground">
+                  {reviewText(point.summary)}
                 </p>
 
                 {hasEvidence && (
@@ -278,8 +279,8 @@ function PointGroup({
                       )}
                     >
                       {ev.quote && (
-                        <blockquote className="border-l-2 border-[var(--brand)]/65 pl-3 text-foreground/80 leading-relaxed">
-                          “{ev.quote}”
+                        <blockquote className="whitespace-pre-wrap border-l-2 border-[var(--brand)]/65 pl-3 text-foreground/80 leading-relaxed">
+                          “{reviewText(ev.quote)}”
                         </blockquote>
                       )}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
