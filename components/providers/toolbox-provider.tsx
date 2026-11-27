@@ -66,7 +66,7 @@ export interface AddToolOutcome {
   error?: string;
 }
 
-export interface RemoveSavedToolUndoOutcome {
+export interface RemoveSavedToolOutcome {
   ok: boolean;
   notFound?: boolean;
   accountMismatch?: boolean;
@@ -104,12 +104,12 @@ interface ToolboxContextValue {
     canonicalUrl: string,
     expectedQueuedAt: string
   ) => Promise<PendingSyncSettlement>;
-  removeSavedToolForUndo: (
+  removeSavedTool: (
     userId: string,
     toolId: string,
     epoch: number,
     signal?: AbortSignal
-  ) => Promise<RemoveSavedToolUndoOutcome>;
+  ) => Promise<RemoveSavedToolOutcome>;
   syncAllPendingImports: () => Promise<void>;
   upsertLocalTool: (tool: ToolSummary) => void;
   checkUnsyncedBeforeSignOut: () => Promise<{
@@ -1169,13 +1169,13 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const removeSavedToolForUndo = React.useCallback(
+  const removeSavedTool = React.useCallback(
     async (
       userId: string,
       toolId: string,
       epoch: number,
       signal?: AbortSignal
-    ): Promise<RemoveSavedToolUndoOutcome> => {
+    ): Promise<RemoveSavedToolOutcome> => {
       if (signal?.aborted || !accountGuard.isCurrent(userId, epoch)) {
         return { ok: false, accountMismatch: true };
       }
@@ -1234,7 +1234,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           return {
             ok: false,
             networkError: true,
-            error: "网络中断，请恢复联网后重试撤销",
+            error: "网络中断，请联网后重试",
           };
         }
         return { ok: false, error: err.message };
@@ -1418,7 +1418,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       retryPendingImport,
       removePendingImport,
       resolvePendingSyncForUndo,
-      removeSavedToolForUndo,
+      removeSavedTool,
       syncAllPendingImports,
       upsertLocalTool,
       checkUnsyncedBeforeSignOut,
@@ -1444,7 +1444,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       retryPendingImport,
       removePendingImport,
       resolvePendingSyncForUndo,
-      removeSavedToolForUndo,
+      removeSavedTool,
       syncAllPendingImports,
       upsertLocalTool,
       checkUnsyncedBeforeSignOut,

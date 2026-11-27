@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -30,7 +30,6 @@ import {
 } from "@/lib/api/client";
 import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
 import {
-  forgetTool,
   readCachedDetail,
   readCachedNotes,
   writeCachedDetail,
@@ -80,10 +79,11 @@ function summaryToFallbackDetail(summary: ToolSummary): ToolDetail {
 }
 
 export function ToolDetailView({ toolId }: { toolId: string }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const focusEventId = searchParams.get("event");
 
-  const { user, accountEpoch, isOnline, tools, refreshCatalog } = useToolbox();
+  const { user, accountEpoch, isOnline, tools, refreshCatalog, removeSavedTool } = useToolbox();
 
   const [detail, setDetail] = React.useState<ToolDetail | null>(null);
   const [notes, setNotes] = React.useState<ToolNote[]>([]);
@@ -269,24 +269,23 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     setRefreshing(true);
     setActionError("");
     try {
-      await updateTool(toolId, remove ? "DELETE" : "POST", {
+      if (remove) {
+        // A repeated removal is complete when the server confirms the bookmark is absent.
+        const result = await removeSavedTool(scope.accountId, toolId, scope.epoch, scope.signal);
+        if (!accountGuard.isCurrent(scope.accountId, scope.epoch) || result.accountMismatch) return;
+        if (result.ok) router.replace("/");
+        else setActionError(result.error || "移除失败，请重试。");
+        return;
+      }
+
+      await updateTool(toolId, "POST", {
         accountId: scope.accountId,
         epoch: scope.epoch,
         signal: scope.signal,
       });
       if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
-
-      if (remove) {
-        await forgetTool(scope.accountId, toolId, { epoch: scope.epoch });
-        if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
-          window.location.assign("/");
-        }
-      } else {
-        await refreshCatalog();
-        if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
-          await loadDetail(true);
-        }
-      }
+      await refreshCatalog();
+      if (accountGuard.isCurrent(scope.accountId, scope.epoch)) await loadDetail(true);
     } catch (err) {
       if (
         isAccountScopeError(err) ||
@@ -296,7 +295,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       ) {
         return;
       }
-      setActionError("操作失败，请重试。");
+      setActionError(err instanceof ApiError ? err.message : remove ? "未能确认移除结果，请联网后重试。" : "刷新失败，请检查网络后重试。");
     } finally {
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
         setRefreshing(false);

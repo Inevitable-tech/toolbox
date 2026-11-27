@@ -77,7 +77,7 @@ export function HomeWorkspace() {
     retryPendingImport,
     removePendingImport,
     resolvePendingSyncForUndo,
-    removeSavedToolForUndo,
+    removeSavedTool,
     syncAllPendingImports,
   } = useToolbox();
 
@@ -745,7 +745,7 @@ export function HomeWorkspace() {
             }
           },
           deleteSavedTool: (uid, toolId, ep, signal) =>
-            removeSavedToolForUndo(uid, toolId, ep, signal),
+            removeSavedTool(uid, toolId, ep, signal),
         }
       );
 
@@ -798,7 +798,7 @@ export function HomeWorkspace() {
     isOnline,
     resolvePendingSyncForUndo,
     removePendingImport,
-    removeSavedToolForUndo,
+    removeSavedTool,
     reconcileSession,
   ]);
 
