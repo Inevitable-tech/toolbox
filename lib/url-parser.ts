@@ -15,6 +15,8 @@ const TRACKING_PARAMS = new Set([
   "ref_url",
   "fbclid",
   "gclid",
+  "gad_source",
+  "gad_campaignid",
   "dclid",
   "gbraid",
   "wbraid",
@@ -335,7 +337,10 @@ export function canonicalizeUrl(rawInput: string): ParsedUrlResult {
   const keptParams: Array<[string, string]> = [];
   parsed.searchParams.forEach((value, key) => {
     const lowerKey = key.toLowerCase();
-    if (lowerKey.startsWith("utm_") || TRACKING_PARAMS.has(lowerKey)) {
+    // Some ads encode campaign, ad group, and creative IDs in a generic content field.
+    // Keep ordinary content selectors (including other content values on the same URL).
+    const adCreative = lowerKey === "content" && /^cid-\d+_agi-\d+_adi-\d+(?:_|$)/i.test(value);
+    if (lowerKey.startsWith("utm_") || TRACKING_PARAMS.has(lowerKey) || adCreative) {
       return;
     }
     keptParams.push([key, value]);

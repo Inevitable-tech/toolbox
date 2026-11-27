@@ -31,6 +31,18 @@ test("canonicalizeUrl strips tracking params, normalizes www, and preserves prod
   assert.equal(codeTerm.valid, false);
 });
 
+test("ad landing URLs retain their destination and meaningful content selectors", () => {
+  const base = "https://higgsfield.ai/explore";
+  const ads = "utm_source=google&utm_medium=cpc&content=cid-23792784207_agi-193771123857_adi-806897268471_tid-kwd-1675269397839_dev-m_reg-9004379&wbraid=a&gbraid=b&gbraid=b&gad_source=1&gad_campaignid=23792784207&gclid=c";
+  assert.equal(canonicalizeUrl(base + "?" + ads).canonicalUrl, base);
+  const withFilters = base + "?content=tutorial&content=cid-12_agi-34_adi-56&q=voice&GAD_SOURCE=1";
+  assert.equal(canonicalizeUrl(withFilters).canonicalUrl, base + "?content=tutorial&q=voice");
+  assert.equal(canonicalizeUrl(base + "?content=cid-123").canonicalUrl, base + "?content=cid-123");
+  const batch = analyzeInput(base + "?" + ads + "\n" + base, new Map());
+  assert.equal(batch.bulk?.newCount, 1);
+  assert.equal(batch.bulk?.duplicateCount, 1);
+});
+
 test("splitLineRespectingUrlCommas preserves internal path/query commas while splitting boundaries", () => {
   const tokens = splitLineRespectingUrlCommas(
     "https://example.com/map?coords=12,34, https://linear.app，raycast.com,https://a.com/x,y/page,notion.so"

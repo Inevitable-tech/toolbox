@@ -911,7 +911,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         const pendingItem: PendingImportItem = {
           key: pendingKey,
           userId: scope.accountId,
-          rawUrl: parsed.raw,
+          rawUrl: parsed.canonicalUrl!,
           canonicalUrl: parsed.canonicalUrl!,
           domain: parsed.domain!,
           status: "pending",
