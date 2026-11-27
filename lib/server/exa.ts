@@ -1,7 +1,8 @@
 import type { TransactionSql } from "postgres";
 import { canonical, db } from "./base";
 
-import { research, useWorkflow, platforms } from "./research-workflow";
+import { research, useWorkflow } from "./research-workflow";
+import { repository, githubThreads } from "./community";
 import { brief, briefSummary, review, reviewSummary, screenshot } from "./enrichment";
 
 export type Page = {
@@ -19,6 +20,7 @@ type Product = {
   domain: string;
   name: string;
   monitor_id: string | null;
+  repo_url?: string;
 };
 export type Run = {
   id: string;
@@ -113,32 +115,46 @@ export async function metadata(p: Product, lease: string) {
 }
 export async function feedback(p: Product, lease: string) {
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const domains: string[] = [...platforms];
   const workflow = useWorkflow();
-  const read = async (domain: string) => {
-    const { results } = await exa<{ results: Page[] }>("/search", {
-      query: p.name + " " + p.domain + " firsthand experience using this product",
-      includeDomains: [domain],
-      startPublishedDate: since,
-      numResults: workflow ? 4 : 10,
-      contents: {
-        text: { maxCharacters: workflow ? 3500 : 6000 },
-        summary: workflow ? undefined : reviewSummary(p.name, p.domain),
-      },
+  const repo = repository(p.domain === "github.com" ? p.url : p.repo_url);
+  const shortName = p.name.split(/ [·|–—] /)[0];
+  const unavailableSources: string[] = [];
+  async function search(query: string) {
+    const {results} = await exa<{results: Page[]}>("/search", {
+      query, startPublishedDate: since, numResults: 10,
+      contents: {text: {maxCharacters: 6000}, summary: workflow ? undefined : reviewSummary(shortName, p.domain)},
     });
-    return results;
-  };
-  async function exaOnly() {
-    const searches = await Promise.allSettled(domains.map(read));
-    const unavailableSources = domains.filter((_, index) => searches[index].status === "rejected");
-    if (unavailableSources.length === domains.length) {
-      const errors = searches.flatMap(result => result.status === "rejected" && result.reason instanceof ProviderError ? [result.reason as ProviderError] : []);
-      throw errors.sort((a,b) => Number(b.retryAt) - Number(a.retryAt))[0] ?? Error("Community sources unavailable");
-    }
-    const pages = searches.flatMap(result => result.status === "fulfilled" ? result.value : []);
-    return { pages, unavailableSources };
+    return results.filter(page => {
+      const u = safe(page.url);
+      return u && !official(p, u) && page.author && page.publishedDate && page.text &&
+        (u.hostname !== "github.com" || /\/(issues|discussions)\/\d+$/i.test(u.pathname));
+    }).slice(0, 4);
   }
-  const { pages, unavailableSources } = workflow ? await research("feedback", { name: p.name, url: p.url }, read) : await exaOnly();
+  async function threads(kind: "issues" | "discussions"): Promise<Page[]> {
+    const rows = await githubThreads(repo!, kind, since);
+    if (workflow || !rows.length) return rows;
+    const {results} = await exa<{results: Page[]}>("/contents", {ids: rows.map(r => r.url), summary: reviewSummary(shortName, p.domain)});
+    return rows.map(row => ({...row, summary: results.find(r => r.url.toLowerCase() === row.url.toLowerCase())?.summary}));
+  }
+  async function read() {
+    const sources: Record<string, Promise<Page[]>> = {
+      "Chinese community search": search(shortName + " " + p.domain + " 用户实测 使用体验 遇到的问题"),
+      "Community search": search(shortName + " " + p.domain + " community firsthand usage experience problems"),
+    };
+    if (repo) {
+      sources["GitHub Issues"] = threads("issues");
+      sources["GitHub Discussions"] = threads("discussions");
+    }
+    const results = await Promise.allSettled(Object.values(sources));
+    const pages = results.flatMap((result, i) => {
+      if (result.status === "fulfilled") return result.value;
+      unavailableSources.push(Object.keys(sources)[i]);
+      return [];
+    });
+    if (results.every(r => r.status === "rejected")) throw results[0].reason;
+    return pages;
+  }
+  const pages = workflow ? (await research("feedback", p, read)).pages : await read();
   const observations: Array<NonNullable<ReturnType<typeof review>> & { platform: string; author: string; date: string; url: string }> = [];
   const seen = new Set<string>();
   for (const page of pages) {
@@ -154,20 +170,17 @@ export async function feedback(p: Product, lease: string) {
       seen.has(u.href)
     )
       continue;
-    const platform = domains.find(
-      (d) => u.hostname === d || u.hostname.endsWith("." + d),
-    );
-    if (!platform) continue;
+    const platform = u.hostname.replace(/^www\./, "");
     if (!page.text?.trim() || !page.summary) {
       if (!unavailableSources.includes(platform)) unavailableSources.push(platform);
       continue;
     }
-    const observation = review(page.text, page.summary, [p.domain, p.name]);
+    const observation = review(page.text, page.summary, [p.domain, shortName, ...(repo && u.hostname === "github.com" && u.pathname.toLowerCase().startsWith("/" + repo.toLowerCase() + "/") ? [page.title || ""] : [])]);
     if (!observation) continue;
     observations.push({
       ...observation,
       platform,
-      author,
+      author: platform === "post.smzdm.com" ? author.split(/\s+(?:新锐生活家|生活家)/u)[0] : author,
       date: page.publishedDate!,
       url: u.href,
     });
@@ -379,7 +392,7 @@ export async function processJob() {
   try {
     const [p] = await sql<
       Product[]
-    >`SELECT id,url,name,domain,monitor_id FROM products WHERE id=${job.product_id}`;
+    >`SELECT id,url,name,domain,monitor_id,detail->>'githubUrl' AS repo_url FROM products WHERE id=${job.product_id}`;
     // Keep query values and private sharing paths out of all provider requests.
     const target = new URL(p.url);
     const publicTarget = !target.search && !/(?:^|\/)(?:invite|share|token|auth|reset|join|magic|callback)(?:\/|$)|[a-zA-Z0-9_-]{32,}/i.test(decodeURIComponent(target.pathname));

@@ -147,7 +147,7 @@ function normalizeCommunityPoints(raw: unknown): CommunityPoint[] {
           if (!url && !quote) return null;
           return {
             id: asString(e.id) ?? undefined,
-            platform: asString(e.platform) ?? "Web",
+            platform: formatPlatformName(asString(e.platform) ?? "Web"),
             author: asString(e.author) ?? "匿名作者",
             date: asString(e.date) ?? asString(e.publishedAt),
             url,
@@ -239,8 +239,11 @@ function formatPlatformName(raw: string): string {
   if (lower === "hn" || lower === "hackernews" || lower === "hacker_news") {
     return "Hacker News";
   }
-  if (lower === "reddit") return "Reddit";
-  if (lower === "x" || lower === "twitter") return "X";
+  if (lower === "github.com") return "GitHub";
+  if (lower === "post.smzdm.com") return "什么值得买";
+  if (lower === "news.ycombinator.com") return "Hacker News";
+  if (lower === "reddit.com" || lower === "reddit") return "Reddit";
+  if (lower === "x.com" || lower === "twitter.com" || lower === "x" || lower === "twitter") return "X";
   return raw;
 }
 
