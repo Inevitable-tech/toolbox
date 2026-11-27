@@ -23,7 +23,17 @@ function offlineToolPage() {
   );
 }
 
-const SHELL_URLS = ["/", "/feed", "/manifest.webmanifest", "/icons/icon-192.svg"];
+const SHELL_URLS = [
+  "/",
+  "/feed",
+  "/manifest.webmanifest",
+  "/icons/toolbox.svg",
+  "/icons/toolbox-32.png",
+  "/icons/toolbox-192.png",
+  "/icons/toolbox-512.png",
+  "/icons/toolbox-maskable.png",
+  "/icons/toolbox-apple.png",
+];
 
 let privateCacheEpoch = 0;
 let cachingSuspended = false;

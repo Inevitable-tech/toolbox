@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="group flex items-center gap-1.5 sm:gap-2 text-foreground shrink-0"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-foreground/20 bg-card shadow-[0_1px_0_rgba(15,23,38,0.08)] transition-colors group-hover:border-[var(--brand)]">
-                <PixelToolboxMark className="h-4 w-4 text-foreground" />
+                <PixelToolboxMark className="h-4 w-4" />
               </span>
               <span className="font-editorial text-[16.5px] sm:text-[18.5px] font-medium leading-none tracking-[-0.02em]">
                 Toolbox
