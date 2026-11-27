@@ -79,6 +79,35 @@ export function toolSaveError(err: unknown): string {
   return "暂时无法收藏，请稍后重试。";
 }
 
+const RAW_TECHNICAL_ERROR_RE =
+  /^(failed to fetch|load failed|network ?error|fetch failed|internal server error|bad gateway|service unavailable|gateway timeout|invalid origin|forbidden|unauthorized|not found|too many requests|request failed|请求失败 \(\d+\))$/i;
+
+export function formatActionError(err: unknown, fallback: string): string {
+  if (err instanceof ApiError) {
+    if (err.status === 403) {
+      return "当前页面无权执行该操作，请刷新页面后重试。";
+    }
+    if (err.status === 429) {
+      return "操作过于频繁，请稍后重试。";
+    }
+    if (err.status >= 500) {
+      return "服务暂时不可用，请稍后重试。";
+    }
+    const msg = err.message.trim();
+    if (msg && !RAW_TECHNICAL_ERROR_RE.test(msg)) {
+      return msg;
+    }
+    return fallback;
+  }
+  if (err instanceof Error) {
+    const msg = err.message.trim();
+    if (msg && !RAW_TECHNICAL_ERROR_RE.test(msg)) {
+      return msg;
+    }
+  }
+  return fallback;
+}
+
 export function isAccountMismatchError(err: unknown): err is ApiError {
   return err instanceof ApiError && err.code === "ACCOUNT_MISMATCH";
 }

@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   ApiError,
   fetchToolDetail,
+  formatActionError,
   isAccountMismatchError,
   isUnauthorizedError,
   updateTool,
@@ -220,7 +221,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           setNotes([]);
           setEvents([]);
         } else if (!cachedDetail && !fallbackSummary) {
-          setAccessError(err instanceof Error ? err.message : "加载详情失败");
+          setAccessError(formatActionError(err, "暂时无法加载工具详情，请稍后重试。"));
         }
       } finally {
         if (isStillCurrent()) {
@@ -295,7 +296,14 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       ) {
         return;
       }
-      setActionError(err instanceof ApiError ? err.message : remove ? "未能确认移除结果，请联网后重试。" : "刷新失败，请检查网络后重试。");
+      setActionError(
+        formatActionError(
+          err,
+          remove
+            ? "未能确认移除结果，请联网后重试。"
+            : "刷新失败，请检查网络后重试。"
+        )
+      );
     } finally {
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
         setRefreshing(false);
@@ -379,15 +387,15 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-[7px] px-2 py-1 -ml-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          className="touch-hit inline-flex items-center gap-1.5 rounded-[7px] px-2 py-1 -ml-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>工具库</span>
         </Link>
 
-        <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+        <div className="flex items-center gap-2.5 text-[12px] text-muted-foreground">
           {actionError && (
-            <span role="alert" className="text-[var(--negative)] mr-1">
+            <span role="alert" className="text-[var(--negative)]">
               {actionError}
             </span>
           )}
@@ -405,7 +413,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 size="sm"
                 disabled={refreshing}
                 onClick={() => changeTool(true)}
-                className="h-7 px-2.5 text-[12px] hover:text-destructive"
+                className="touch-hit h-7 px-2.5 text-[12px] hover:text-destructive"
               >
                 移除
               </Button>
@@ -415,7 +423,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 size="sm"
                 onClick={() => changeTool()}
                 disabled={refreshing}
-                className="h-7 px-2.5 text-[12px]"
+                className="touch-hit h-7 px-2.5 text-[12px]"
               >
                 <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
                 <span>刷新</span>
@@ -464,17 +472,17 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 shrink-0 sm:pt-0.5">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pt-0.5">
             {verifiedLinks.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-[6px] border border-border bg-card px-2.5 py-1 text-[12px] font-medium text-foreground shadow-[0_1px_0_rgba(15,23,38,0.04)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
+                className="touch-hit inline-flex items-center gap-1 rounded-[6px] border border-border bg-card px-2.5 py-1.5 text-[12px] font-medium text-foreground shadow-[0_1px_0_rgba(15,23,38,0.04)] transition-colors hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
               >
                 <span>{item.label}</span>
-                <ExternalLink className="h-3 w-3 opacity-60" />
+                <ExternalLink aria-hidden="true" className="h-3 w-3 opacity-60" />
               </a>
             ))}
             {detail.enrichmentStatus === "failed" && isOnline && (
@@ -523,8 +531,9 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
               >
                 {detail.useCases.length > 0 && (
                   <div className="space-y-2.5">
-                    <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                      使用场景
+                    <h2 className="flex items-center gap-2 text-[12.5px] font-semibold tracking-[-0.01em] text-foreground">
+                      <span aria-hidden="true" className="h-3 w-[2px] rounded-full bg-[var(--brand)]" />
+                      <span>使用场景</span>
                     </h2>
                     <ul className="space-y-2">
                       {detail.useCases.map((uc, idx) => (
@@ -547,8 +556,9 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
 
                 {detail.features.length > 0 && (
                   <div className="space-y-2.5">
-                    <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground">
-                      特点
+                    <h2 className="flex items-center gap-2 text-[12.5px] font-semibold tracking-[-0.01em] text-foreground">
+                      <span aria-hidden="true" className="h-3 w-[2px] rounded-full bg-[var(--brand)]" />
+                      <span>特点</span>
                     </h2>
                     <ul className="space-y-2">
                       {detail.features.map((feat, idx) => (

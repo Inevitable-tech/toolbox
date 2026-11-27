@@ -156,17 +156,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh flex flex-col bg-background">
       {/* Cyanotype Field Guide Masthead */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-strong)]/80 bg-background/92 backdrop-blur-md">
-        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-[54px] max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
           {/* Left: Wordmark Stamp + Dual-Page Switcher */}
-          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             <Link
               href="/"
-              className="group flex items-center gap-2 text-foreground shrink-0"
+              className="group flex items-center gap-1.5 sm:gap-2 text-foreground shrink-0"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-foreground/20 bg-card shadow-[0_1px_0_rgba(15,23,38,0.08)] transition-colors group-hover:border-[var(--brand)]">
                 <PixelToolboxMark className="h-4 w-4 text-foreground" />
               </span>
-              <span className="font-editorial text-[17px] sm:text-[18.5px] font-medium leading-none tracking-[-0.02em]">
+              <span className="font-editorial text-[16.5px] sm:text-[18.5px] font-medium leading-none tracking-[-0.02em]">
                 Toolbox
               </span>
             </Link>
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href="/"
                 aria-current={isHomeActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
+                  "touch-hit flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
                   isHomeActive
                     ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(15,23,38,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"
@@ -205,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href="/feed"
                 aria-current={isFeedActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
+                  "touch-hit flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
                   isFeedActive
                     ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(15,23,38,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"
@@ -247,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={handleManualRefresh}
                 disabled={refreshing || syncMeta?.status === "syncing"}
                 title={statusDetail ? `同步工具库（${statusDetail}）` : "同步工具库"}
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                className="touch-hit h-8 w-8 text-muted-foreground hover:text-foreground"
               >
                 <RefreshCw
                   className={cn(
@@ -264,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   aria-label="账号菜单"
-                  className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-card text-[12px] font-semibold text-foreground shadow-[0_1px_0_rgba(15,23,38,0.06)] transition-colors hover:border-[var(--brand)] cursor-pointer"
+                  className="touch-hit flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-card text-[12px] font-semibold text-foreground shadow-[0_1px_0_rgba(15,23,38,0.06)] transition-colors hover:border-[var(--brand)] cursor-pointer"
                 >
                   {user.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -324,8 +324,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Mobile offline/partial notice bar when needed */}
-      {(!isOnline || syncMeta?.status === "partial") && (
+      {/* Mobile offline/partial/error notice bar when needed */}
+      {(!isOnline ||
+        syncMeta?.status === "partial" ||
+        (syncMeta?.status === "error" && !syncMeta.lastSyncedAt)) && (
         <div className="border-b border-border bg-[var(--surface-well)] px-4 py-1.5 text-center text-[12px] text-muted-foreground sm:hidden">
           <span className="inline-flex items-center gap-1.5">
             <PixelStatusDot tone={statusTone} className="h-2 w-2" />

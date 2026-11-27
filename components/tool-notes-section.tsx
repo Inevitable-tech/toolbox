@@ -20,6 +20,7 @@ import {
   deleteToolNote,
   extractConflictNote,
   fetchToolNotes,
+  formatActionError,
   isAccountMismatchError,
   isNoteVersionConflictError,
   isUnauthorizedError,
@@ -221,9 +222,7 @@ export function ToolNotesSection({
       await saveDraftLocally("new", newBody, null, null, scope.epoch);
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
         setCreateError(
-          err instanceof Error
-            ? `${err.message}（输入已保留在本机草稿）`
-            : "保存失败，输入已保留"
+          `${formatActionError(err, "保存失败，请稍后重试。")}（输入已保留在本机草稿）`
         );
       }
     } finally {
@@ -361,9 +360,7 @@ export function ToolNotesSection({
 
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
         setEditError(
-          err instanceof Error
-            ? `${err.message}（修改已保留为本机草稿）`
-            : "保存失败，修改已保留为草稿"
+          `${formatActionError(err, "保存失败，请稍后重试。")}（修改已保留为本机草稿）`
         );
       }
     } finally {
@@ -425,7 +422,7 @@ export function ToolNotesSection({
         }
       }
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
-        setEditError(err instanceof Error ? err.message : "删除失败，请重试");
+        setEditError(formatActionError(err, "删除失败，请稍后重试。"));
       }
     } finally {
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
@@ -673,7 +670,7 @@ export function ToolNotesSection({
                         更新于 {formatZhDateTime(note.updatedAt)}
                       </span>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2">
                         {isConfirmingDelete ? (
                           <>
                             <span className="mr-1 text-[11.5px] text-destructive">
@@ -685,7 +682,7 @@ export function ToolNotesSection({
                               size="sm"
                               disabled={!isOnline || deletingId === note.id}
                               onClick={() => handleDelete(note.id, note.version)}
-                              className="h-6 px-2 text-[11px]"
+                              className="touch-hit h-6 px-2 text-[11px]"
                             >
                               {deletingId === note.id ? "删除中…" : "确认"}
                             </Button>
@@ -694,7 +691,7 @@ export function ToolNotesSection({
                               variant="ghost"
                               size="sm"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="h-6 px-2 text-[11px]"
+                              className="touch-hit h-6 px-2 text-[11px]"
                             >
                               取消
                             </Button>
@@ -704,7 +701,7 @@ export function ToolNotesSection({
                             <button
                               type="button"
                               onClick={() => startEdit(note)}
-                              className="inline-flex items-center gap-1 rounded-[5px] px-2 py-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+                              className="touch-hit inline-flex items-center gap-1 rounded-[5px] px-2 py-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
                             >
                               <Pencil className="h-3 w-3" />
                               <span>编辑</span>
@@ -714,7 +711,7 @@ export function ToolNotesSection({
                               disabled={!isOnline}
                               onClick={() => setConfirmDeleteId(note.id)}
                               title={isOnline ? "删除笔记" : "离线时暂不可删除"}
-                              className="inline-flex items-center gap-1 rounded-[5px] px-2 py-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive disabled:opacity-40 cursor-pointer"
+                              className="touch-hit inline-flex items-center gap-1 rounded-[5px] px-2 py-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive disabled:opacity-40 cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                               <span>删除</span>

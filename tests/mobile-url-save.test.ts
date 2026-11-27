@@ -3,7 +3,7 @@ import test from "node:test";
 import { isTrustedOwnerRequest } from "../lib/server/request-origin.ts";
 import { catalogUrlKey, isUrlEntry, libraryEmptyState } from "../lib/library-view.ts";
 import { analyzeInput } from "../lib/url-parser.ts";
-import { ApiError, toolSaveError } from "../lib/api/client.ts";
+import { ApiError, formatActionError, toolSaveError } from "../lib/api/client.ts";
 
 const canonical = "https://tool.inevitable.tech";
 const legacy = "https://web-production-9a271802.up.railway.app";
@@ -63,6 +63,13 @@ test("save errors explain the next action in Chinese", () => {
   assert.match(toolSaveError(new ApiError("Public URL required", 400)), /公开.*网址/);
   assert.match(toolSaveError(new ApiError("Service unavailable", 503)), /稍后重试/);
   assert.match(toolSaveError(new ApiError("Library limit reached", 429)), /移除/);
+});
+
+test("action errors translate raw technical English errors into Chinese while keeping specific Chinese messages", () => {
+  assert.equal(formatActionError(new TypeError("Failed to fetch"), "加载失败，请重试。"), "加载失败，请重试。");
+  assert.match(formatActionError(new ApiError("Invalid origin", 403), "操作失败"), /刷新.*重试/);
+  assert.match(formatActionError(new ApiError("Internal Server Error", 500), "操作失败"), /服务暂时不可用/);
+  assert.equal(formatActionError(new ApiError("笔记内容不能为空", 400), "保存失败"), "笔记内容不能为空");
 });
 
 test("saved URLs with a trailing slash are recognized by typed and pasted inputs", () => {

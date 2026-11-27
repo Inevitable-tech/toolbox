@@ -7,10 +7,13 @@ import { ToolBanner } from "@/components/tool-banner";
 import { Badge } from "@/components/ui/badge";
 import type { ToolSummary } from "@/lib/types";
 import { trafficLabel, trafficMetric, type TrafficSort } from "@/lib/traffic";
+import { cn } from "@/lib/utils";
 
 interface ToolCardProps {
   tool: ToolSummary;
   sort?: TrafficSort | "default";
+  isOnline?: boolean;
+  retrying?: boolean;
   onBeforeNavigate?: () => void;
   onRetryEnrichment?: (tool: ToolSummary) => void;
 }
@@ -18,6 +21,8 @@ interface ToolCardProps {
 export function ToolCard({
   tool,
   sort,
+  isOnline = true,
+  retrying = false,
   onBeforeNavigate,
   onRetryEnrichment,
 }: ToolCardProps) {
@@ -58,16 +63,27 @@ export function ToolCard({
     verifiedLinks.push({ label: "X", href: tool.links.x });
   }
 
-  let metricLabel = trafficLabel(tool.traffic);
+  const fullTrafficLabel = trafficLabel(tool.traffic);
+  let metricLabel =
+    fullTrafficLabel === "暂无完整月份访问量" ? "暂无访问量" : fullTrafficLabel;
+  let metricTitle = fullTrafficLabel;
   if (sort === "pages" || sort === "bounce") {
     const value = trafficMetric(tool.traffic, sort);
     const label = sort === "pages" ? "每次访问页数" : "跳出率";
-    metricLabel = value === null ? label + "暂无数据" :
-      tool.traffic?.snapshotMonth + " " + label + " " +
-      (sort === "pages" ? value.toFixed(2) : (value * 100).toFixed(1) + "%");
+    if (value === null) {
+      metricLabel = sort === "pages" ? "暂无页数数据" : "暂无跳出率数据";
+      metricTitle = label + "暂无数据";
+    } else {
+      const formatted =
+        sort === "pages" ? `${value.toFixed(2)} 页` : `${(value * 100).toFixed(1)}%`;
+      const month = tool.traffic?.snapshotMonth ?? "";
+      metricLabel = `${month} ${sort === "pages" ? "每次访问" : "跳出率"} ${formatted}`.trim();
+      metricTitle = `${month} ${label} ${formatted}`.trim();
+    }
   }
 
-  const showRetry = tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment);
+  const showRetry =
+    tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment) && isOnline;
 
   return (
     <article className="linear-card linear-card-interactive group flex flex-col overflow-hidden rounded-[10px]">
@@ -79,6 +95,7 @@ export function ToolCard({
             domain={tool.domain}
             screenshotUrl={tool.screenshotUrl}
             statusBadge={renderStatusChip()}
+            headingAs="h2"
           />
         </div>
       ) : (
@@ -93,6 +110,7 @@ export function ToolCard({
             domain={tool.domain}
             screenshotUrl={tool.screenshotUrl}
             statusBadge={renderStatusChip()}
+            headingAs="h2"
           />
         </Link>
       )}
@@ -100,22 +118,26 @@ export function ToolCard({
       {/* Single-Row Structured Specimen Footer */}
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11.5px] text-muted-foreground">
+          <span
+            title={tool.offlinePending ? "联网后同步" : metricTitle}
+            className="min-w-0 truncate text-[11.5px] tabular-nums text-muted-foreground"
+          >
             {tool.offlinePending ? "联网后同步" : metricLabel}
           </span>
 
           {showRetry && onRetryEnrichment && (
             <button
               type="button"
+              disabled={retrying}
               onClick={(e) => {
                 e.stopPropagation();
                 onRetryEnrichment(tool);
               }}
-              className="inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground cursor-pointer"
+              className="touch-hit inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground disabled:opacity-50 cursor-pointer"
               title="重试补全"
             >
-              <RefreshCw className="h-3 w-3" />
-              <span>重试</span>
+              <RefreshCw className={cn("h-3 w-3", retrying && "animate-spin")} />
+              <span>{retrying ? "重试中" : "重试"}</span>
             </button>
           )}
         </div>
@@ -133,11 +155,12 @@ export function ToolCard({
                   href={item.href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`${tool.name} ${item.label}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-[var(--brand-ink)]"
+                  className="touch-hit inline-flex items-center gap-0.5 text-muted-foreground transition-colors hover:text-[var(--brand-ink)]"
                 >
                   <span>{item.label}</span>
-                  <ExternalLink className="h-2.5 w-2.5 opacity-60" />
+                  <ExternalLink aria-hidden="true" className="h-2.5 w-2.5 opacity-60" />
                 </a>
               </React.Fragment>
             ))}

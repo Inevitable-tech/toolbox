@@ -70,7 +70,7 @@ export function PillSearchBar({
   const isContracted =
     engaged ||
     value.length > 0 ||
-    scope !== "all" ||
+    scope === "top-rated" ||
     bulkModeHint;
 
   // The reveal stagger exists only while the rail is entering. Once settled, delays drop to 0
@@ -118,8 +118,10 @@ export function PillSearchBar({
   const placeholderText = bulkModeHint
     ? "粘贴多个网址，换行或逗号分隔…"
     : scope === "top-rated"
-      ? "筛选高口碑工具…"
-      : scope === "failed" ? "搜索补全失败的网页…" : "搜索工具或粘贴网址…";
+      ? "搜索高口碑工具…"
+      : scope === "failed"
+        ? "搜索补全失败的工具…"
+        : "搜索工具或粘贴网址…";
 
   return (
     <div
@@ -209,7 +211,7 @@ export function PillSearchBar({
                     inputRef.current?.focus();
                   }}
                   aria-label="清空输入"
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-black/8 hover:text-foreground cursor-pointer"
+                  className="touch-hit flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-black/8 hover:text-foreground cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -327,35 +329,20 @@ export function PillSearchBar({
         </div>
       </div>
 
-      {/* Compact active shortcut indicator */}
-      {isContracted && (scope === "top-rated" || bulkModeHint) && (
+      {/* Compact active shortcut indicator (bulk mode only; scope is shown in the library toolbar below) */}
+      {isContracted && bulkModeHint && (
         <div className="mt-2 flex items-center justify-center gap-2 text-[11.5px] text-muted-foreground">
-          {scope === "top-rated" && !bulkModeHint && (
-            <span className="motion-pop inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-foreground">
-              <span>样本好评 ≥ 60%</span>
-              <button
-                type="button"
-                onClick={() => onScopeChange("all")}
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
-                aria-label="取消高口碑筛选"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
-          {bulkModeHint && (
-            <span className="motion-pop inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-0.5 text-[var(--brand-ink)]">
-              <span>批量粘贴模式</span>
-              <button
-                type="button"
-                onClick={onToggleBulkMode}
-                className="hover:opacity-75 cursor-pointer"
-                aria-label="关闭批量模式"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          )}
+          <span className="motion-pop inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-0.5 text-[var(--brand-ink)]">
+            <span>批量粘贴模式</span>
+            <button
+              type="button"
+              onClick={onToggleBulkMode}
+              className="touch-hit hover:opacity-75 cursor-pointer"
+              aria-label="关闭批量模式"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
         </div>
       )}
     </div>

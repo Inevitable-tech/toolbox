@@ -20,12 +20,20 @@ import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolCard } from "@/components/tool-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_BULK_CONCURRENCY, runBoundedImport } from "@/lib/api/bulk-import";
 import {
   ApiError,
   fetchSession,
   fetchToolDetail,
+  formatActionError,
   isAccountMismatchError,
   isUnauthorizedError,
 } from "@/lib/api/client";
@@ -72,6 +80,7 @@ export function HomeWorkspace() {
     setHomeQuery,
     saveHomeScrollY,
     consumeHomeScrollY,
+    refreshCatalog,
     reconcileSession,
     addToolByUrl,
     retryPendingImport,
@@ -114,6 +123,8 @@ export function HomeWorkspace() {
   const [bulkStates, setBulkStates] = React.useState<
     Record<string, BulkItemRuntimeState>
   >({});
+  const [retryingToolIds, setRetryingToolIds] = React.useState<Record<string, boolean>>({});
+  const [retryingCatalog, setRetryingCatalog] = React.useState(false);
 
   // Clear ephemeral per-account UI state immediately on sign-out or account switch
   React.useEffect(() => {
@@ -132,6 +143,9 @@ export function HomeWorkspace() {
     setUndoing(false);
     setBulkModeHint(false);
     setScope("all");
+    setSort("default");
+    setRetryingToolIds({});
+    setRetryingCatalog(false);
   }, [user?.id, accountEpoch]);
 
   // Auto-focus search input on load (PRD 37) and restore scroll position when returning
@@ -218,6 +232,11 @@ export function HomeWorkspace() {
     setBulkStates({});
     setBulkRunItemIds([]);
   }, [homeQuery]);
+
+  const failedCount = React.useMemo(
+    () => tools.filter((t) => t.enrichmentStatus === "failed").length,
+    [tools]
+  );
 
   // Apply scope filter before indexing
   const scopedTools = React.useMemo(() => {
@@ -329,7 +348,7 @@ export function HomeWorkspace() {
       if (accountGuard.isCurrent(originAccountId, originEpoch)) {
         setSingleFeedback({
           tone: "error",
-          text: err instanceof Error ? err.message : "添加失败，请重试",
+          text: formatActionError(err, "添加失败，请重试。"),
         });
       }
     } finally {
@@ -382,7 +401,7 @@ export function HomeWorkspace() {
       }
       settledState = {
         status: "error",
-        error: err instanceof Error ? err.message : "写入失败",
+        error: formatActionError(err, "写入失败，请重试。"),
       };
       return { aborted: false };
     } finally {
@@ -804,8 +823,44 @@ export function HomeWorkspace() {
   ]);
 
   const handleRetryEnrichment = async (tool: ToolSummary) => {
-    if (!isOnline) return;
-    await addToolByUrl(tool.canonicalUrl);
+    if (!isOnline || !user || retryingToolIds[tool.id]) return;
+    const originAccountId = user.id;
+    const originEpoch = accountEpoch;
+    setRetryingToolIds((prev) => ({ ...prev, [tool.id]: true }));
+    setSingleFeedback(null);
+    try {
+      const res = await addToolByUrl(tool.canonicalUrl);
+      if (!accountGuard.isCurrent(originAccountId, originEpoch) || res.aborted) return;
+      if (res.ok) {
+        setSingleFeedback({
+          tone: "ok",
+          text: `已重新提交补全：${tool.name}`,
+        });
+      } else {
+        setSingleFeedback({
+          tone: "error",
+          text: res.error ?? `重试补全失败：${tool.name}`,
+        });
+      }
+    } finally {
+      if (accountGuard.isCurrent(originAccountId, originEpoch)) {
+        setRetryingToolIds((prev) => {
+          const next = { ...prev };
+          delete next[tool.id];
+          return next;
+        });
+      }
+    }
+  };
+
+  const handleRetryCatalogLoad = async () => {
+    if (!isOnline || retryingCatalog) return;
+    setRetryingCatalog(true);
+    try {
+      await refreshCatalog();
+    } finally {
+      setRetryingCatalog(false);
+    }
   };
 
   const visibleTools = filteredTools.slice(0, visibleCount);
@@ -828,7 +883,7 @@ export function HomeWorkspace() {
     (bulkSubmitting || bulkRunSettled > 0);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       {/* Tactile Wide Pill Search + Elastic Circular Shortcuts + Single/Bulk URL Import */}
       <section aria-label="搜索与收藏" className="pt-2 pb-1 space-y-3.5">
         <PillSearchBar
@@ -1131,45 +1186,97 @@ export function HomeWorkspace() {
         </section>
       )}
 
-      {/* Library Meta Strip — only show header prose when filtering/searching; keep clean dither ledger at rest */}
+      {/* Compact Library Ledger: Scope Tabs + Match Meta + Sort Select + Dither Rule */}
       <h1 className="sr-only">工具库</h1>
-      {!urlEntry && (analysis.mode === "search" || scope !== "all") ? (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
-            <div className="flex items-baseline gap-2">
-              <span className="text-[13px] font-semibold text-foreground">
-                {analysis.mode === "search" ? "搜索结果" : scope === "failed" ? "补全失败" : "高口碑"}
-              </span>
-              <span className="font-mono text-[12px] tabular-nums">
-                {filteredTools.length} / {tools.length}
-              </span>
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div
+              role="group"
+              aria-label="工具筛选"
+              className="inline-flex items-center gap-0.5 rounded-[8px] border border-border bg-[var(--surface-well)]/85 p-0.5"
+            >
+              {(
+                [
+                  { value: "all", label: "全部" },
+                  { value: "top-rated", label: "高口碑" },
+                  { value: "failed", label: "补全失败" },
+                ] as const
+              ).map((option) => {
+                const active = scope === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setScope(option.value)}
+                    aria-pressed={active}
+                    className={cn(
+                      "touch-hit flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] font-medium transition-all cursor-pointer",
+                      active
+                        ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(15,23,38,0.06)]"
+                        : "border border-transparent text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-[1px] bg-[var(--brand)] shrink-0"
+                      />
+                    )}
+                    <span>{option.label}</span>
+                    {option.value === "failed" && failedCount > 0 && (
+                      <span
+                        className={cn(
+                          "font-mono text-[10.5px] tabular-nums",
+                          active ? "text-[var(--warning)]" : "text-[var(--warning)]/85"
+                        )}
+                      >
+                        {failedCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            {analysis.mode === "search" && filteredTools.length > 0 && (
-              <span className="hidden sm:inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
-                <CornerDownLeft className="h-3 w-3" />
-                <span>回车打开「{filteredTools[0].name}」</span>
+            {!urlEntry && (analysis.mode === "search" || scope !== "all") && (
+              <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
+                {filteredTools.length} / {tools.length}
+              </span>
+            )}
+
+            {!urlEntry && analysis.mode === "search" && filteredTools.length > 0 && (
+              <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <CornerDownLeft className="h-3 w-3 shrink-0" />
+                <span className="max-w-[200px] truncate">
+                  回车打开「{filteredTools[0].name}」
+                </span>
               </span>
             )}
           </div>
-          <DitherRule />
-        </div>
-      ) : (
-        <DitherRule />
-      )}
 
-      <div className="flex flex-wrap justify-end gap-2">
-        <select aria-label="工具筛选" className="rounded-md border border-border bg-card p-1.5 text-sm"
-          value={scope} onChange={e => setScope(e.target.value as InventoryScope)}>
-          <option value="all">全部工具</option>
-          <option value="top-rated">高口碑</option>
-          <option value="failed">补全失败</option>
-        </select>
-        <select aria-label="工具排序" className="rounded-md border border-border bg-card p-1.5 text-sm"
-          value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
-          <option value="default">{analysis.mode === "search" ? "按相关性" : "最近收藏"}</option>
-          {Object.entries(trafficSortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
+          <div className="w-[136px] sm:w-[176px] shrink-0">
+            <Select
+              value={sort}
+              onValueChange={(val) => setSort(val as typeof sort)}
+            >
+              <SelectTrigger aria-label="工具排序" className="h-8 px-2 sm:px-2.5 text-[12px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="default">
+                  {analysis.mode === "search" ? "按相关性" : "最近收藏"}
+                </SelectItem>
+                {Object.entries(trafficSortLabels).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DitherRule />
       </div>
       {/* Tool Card Grid */}
       {toolsLoading ? (
@@ -1192,6 +1299,8 @@ export function HomeWorkspace() {
                 sort={sort}
                 key={tool.id}
                 tool={tool}
+                isOnline={isOnline}
+                retrying={Boolean(retryingToolIds[tool.id])}
                 onBeforeNavigate={rememberScroll}
                 onRetryEnrichment={handleRetryEnrichment}
               />
@@ -1225,22 +1334,45 @@ export function HomeWorkspace() {
             <>
               <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 {emptyState === "search"
-                  ? `未找到「${homeQuery}」`
-                  : scope === "failed" ? "没有补全失败的网页" : "暂无高口碑工具"}
+                  ? scope === "all"
+                    ? `未找到「${homeQuery}」`
+                    : `在「${scope === "failed" ? "补全失败" : "高口碑"}」中未找到「${homeQuery}」`
+                  : scope === "failed"
+                    ? "没有补全失败的工具"
+                    : "暂无高口碑工具"}
               </h2>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={() => {
-                  setHomeQuery("");
-                  setScope("all");
-                  inputRef.current?.focus();
-                }}
-              >
-                查看全部
-              </Button>
+              {emptyState === "scope" && scope === "top-rated" && (
+                <p className="mt-1 text-[12.5px] text-muted-foreground">
+                  仅筛选样本充分且好评率 ≥ 60% 的工具。
+                </p>
+              )}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                {emptyState === "search" && scope !== "all" && (
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    onClick={() => {
+                      setScope("all");
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    在全部工具中搜索
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setHomeQuery("");
+                    setScope("all");
+                    inputRef.current?.focus();
+                  }}
+                >
+                  查看全部
+                </Button>
+              </div>
             </>
           ) : emptyState === "library" ? (
             <>
@@ -1252,11 +1384,34 @@ export function HomeWorkspace() {
               </p>
             </>
           ) : (
-            <p className="text-[13px] text-muted-foreground">
-              {isOnline
-                ? "暂时无法加载工具库，请重试同步。"
-                : "本机暂无工具库缓存，联网后可同步。"}
-            </p>
+            <>
+              <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                {isOnline ? "暂时无法加载工具库" : "本机暂无工具库缓存"}
+              </h2>
+              <p className="mt-1 text-[12.5px] text-muted-foreground">
+                {isOnline
+                  ? "请检查网络后重试同步。"
+                  : "联网后会自动同步你的工具库。"}
+              </p>
+              {isOnline && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-4"
+                  disabled={retryingCatalog || syncMeta?.status === "syncing"}
+                  onClick={handleRetryCatalogLoad}
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      (retryingCatalog || syncMeta?.status === "syncing") && "animate-spin"
+                    )}
+                  />
+                  <span>重试同步</span>
+                </Button>
+              )}
+            </>
           )}
         </div>
       ) : null}

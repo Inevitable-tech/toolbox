@@ -88,22 +88,25 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
 
   const engagementMetrics = React.useMemo(() => {
     if (!traffic) return [];
-    const items: Array<{ label: string; value: string }> = [];
+    const items: Array<{ label: string; shortLabel: string; value: string }> = [];
     if (traffic.duration != null && Number.isFinite(traffic.duration)) {
       items.push({
         label: "平均访问时长",
+        shortLabel: "访问时长",
         value: `${Math.round(traffic.duration).toLocaleString("zh-CN")} 秒`,
       });
     }
     if (traffic.pages != null && Number.isFinite(traffic.pages)) {
       items.push({
         label: "每次访问页数",
+        shortLabel: "访问页数",
         value: `${traffic.pages.toFixed(2)} 页`,
       });
     }
     if (traffic.bounce != null && Number.isFinite(traffic.bounce)) {
       items.push({
         label: "跳出率",
+        shortLabel: "跳出率",
         value: `${(traffic.bounce * 100).toFixed(1)}%`,
       });
     }
@@ -188,10 +191,15 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
                       缺失 · 未插值
                     </Badge>
                   )}
+                  {!activeSlot.missing && activeSlot.value === 0 && (
+                    <Badge variant="outline" className="text-[10.5px] px-1.5 py-0">
+                      实测为 0
+                    </Badge>
+                  )}
                 </div>
 
                 {activeSlot.missing ? (
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="font-editorial text-[24px] sm:text-[26px] font-medium leading-none tracking-[-0.02em] text-muted-foreground">
                       暂无数据
                     </span>
@@ -225,10 +233,14 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono text-muted-foreground tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono text-muted-foreground tabular-nums">
                 <span>{model.completeCount} 个完整月份</span>
-                <span aria-hidden="true">·</span>
-                <span>单位：次访问</span>
+                {model.missingCount > 0 && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{model.missingCount} 个月缺失</span>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -246,11 +258,18 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
           />
 
           {/* Honest contextual notes for single-point, stale, zero, or gapped series */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-              <span>点击或悬停月份查看精确访问量</span>
+          {(model.slots.length > 1 ||
+            model.status === "single" ||
+            model.missingCount > 0 ||
+            (model.hasZeroMonth && !model.scale.allZero) ||
+            model.isStale) && (
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
+              {model.slots.length > 1 && <span>点选月份查看明细</span>}
               {model.status === "single" && (
-                <span>· 仅收录 1 个完整月份，暂无多月趋势线</span>
+                <span>仅收录 1 个完整月份，暂无多月趋势线</span>
+              )}
+              {model.hasZeroMonth && !model.scale.allZero && (
+                <span>· 0 值月份为实测 0，与缺失留空区分</span>
               )}
               {model.missingCount > 0 && <span>· 缺失月份留空，不做插值</span>}
               {model.isStale && model.latestSlot?.month && (
@@ -259,7 +278,7 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
                 </span>
               )}
             </div>
-          </div>
+          )}
 
           {/* Semantic Screen-Reader Table with Exact UTC Months and Visit Values */}
           <div className="sr-only">
@@ -296,25 +315,38 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
         </div>
       )}
 
-      {/* Snapshot Engagement Metrics */}
+      {/* Snapshot Engagement Metrics (grouped under one snapshot label instead of repeating per card) */}
       {engagementMetrics.length > 0 && traffic && (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {engagementMetrics.map((metric) => (
-            <div
-              key={metric.label}
-              className="rounded-[8px] border border-border bg-[var(--surface-tint)] px-3.5 py-2.5 space-y-1"
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                <span>{metric.label}</span>
-                <span className="font-mono text-[10.5px] opacity-85">
-                  {traffic.snapshotMonth ?? "月份未知"} 快照
-                </span>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+            <span>互动快照</span>
+            <span className="tabular-nums">{traffic.snapshotMonth ?? "月份未知"} (UTC)</span>
+          </div>
+          <div
+            className={cn(
+              "grid gap-2",
+              engagementMetrics.length === 3
+                ? "grid-cols-3"
+                : engagementMetrics.length === 2
+                  ? "grid-cols-2"
+                  : "grid-cols-1"
+            )}
+          >
+            {engagementMetrics.map((metric) => (
+              <div
+                key={metric.label}
+                className="rounded-[8px] border border-border bg-[var(--surface-tint)] px-2.5 py-2 sm:px-3.5 sm:py-2.5 space-y-1 min-w-0"
+              >
+                <div className="truncate text-[11px] text-muted-foreground">
+                  <span className="sm:hidden">{metric.shortLabel}</span>
+                  <span className="hidden sm:inline">{metric.label}</span>
+                </div>
+                <div className="font-mono text-[13.5px] sm:text-[14.5px] font-semibold tracking-[-0.01em] tabular-nums text-foreground">
+                  {metric.value}
+                </div>
               </div>
-              <div className="font-mono text-[14.5px] font-semibold tracking-[-0.01em] tabular-nums text-foreground">
-                {metric.value}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -374,10 +406,11 @@ function TrafficSeriesCanvas({
   const baselineY = padTop + innerH;
 
   const slotCount = model.slots.length;
-  const showInlineLabels = slotCount <= 6;
 
   // Center points neatly inside equal-width month columns so edge labels and touch targets never clip
   const colWidth = innerW / Math.max(slotCount, 1);
+  const showAllInlineLabels =
+    slotCount <= (isNarrow ? 4 : 6) && colWidth >= (isNarrow ? 50 : 56);
   const xForIndex = (idx: number) =>
     slotCount === 1 ? padLeft + innerW / 2 : padLeft + colWidth * (idx + 0.5);
 
@@ -449,6 +482,31 @@ function TrafficSeriesCanvas({
           );
         })}
 
+        {/* Calm reference guide & caption when every measured month is 0 */}
+        {model.scale.allZero && (
+          <g>
+            <line
+              x1={padLeft}
+              x2={plotWidth - padRight}
+              y1={padTop + innerH * 0.45}
+              y2={padTop + innerH * 0.45}
+              stroke="#dce4ee"
+              strokeWidth={1}
+              strokeDasharray="3 3"
+            />
+            <text
+              x={padLeft + innerW / 2}
+              y={padTop + innerH * 0.34}
+              textAnchor="middle"
+              fill="#64748b"
+              fontSize={isNarrow ? 10.5 : 11}
+              fontFamily="var(--font-sans)"
+            >
+              所收录月份均为 0（实测，非缺失）
+            </text>
+          </g>
+        )}
+
         {/* Active column subtle highlight & crosshair */}
         {activeIndex >= 0 && activeIndex < slotCount && (
           <g>
@@ -477,14 +535,29 @@ function TrafficSeriesCanvas({
         {model.slots.map((slot, idx) => {
           if (!slot.missing) return null;
           const x = xForIndex(idx);
+          const isActive = idx === activeIndex;
+          const bandWidth = Math.max(10, Math.min(colWidth - 6, 44));
           return (
             <g key={`missing-${slot.key}`}>
+              <rect
+                x={x - bandWidth / 2}
+                y={padTop}
+                width={bandWidth}
+                height={innerH}
+                rx={3}
+                fill={isActive ? "#e8f0fe" : "#f1f4f8"}
+                fillOpacity={isActive ? 0.65 : 0.7}
+                stroke={isActive ? "#93b4f6" : "#d4dde8"}
+                strokeWidth={1}
+                strokeDasharray="3 3"
+              />
               <line
                 x1={x}
                 x2={x}
                 y1={padTop + 6}
-                y2={baselineY - 4}
-                stroke="#b8c6d8"
+                y2={baselineY - 6}
+                stroke={isActive ? "#1d4ed8" : "#94a3b8"}
+                strokeOpacity={isActive ? 0.45 : 0.4}
                 strokeWidth={1}
                 strokeDasharray="2 4"
               />
@@ -492,11 +565,12 @@ function TrafficSeriesCanvas({
                 x={x}
                 y={baselineY - 10}
                 textAnchor="middle"
-                fill="#7a889d"
+                fill={isActive ? "#173da6" : "#64748b"}
                 fontSize={10}
+                fontWeight={isActive ? 600 : 400}
                 fontFamily="var(--font-mono)"
               >
-                —
+                {colWidth >= 46 ? "缺失" : "—"}
               </text>
             </g>
           );
@@ -584,7 +658,7 @@ function TrafficSeriesCanvas({
                 stroke="#1d4ed8"
                 strokeWidth={2}
               />
-              {showInlineLabels && (
+              {(showAllInlineLabels || isActive) && (
                 <text
                   x={x}
                   y={labelY}

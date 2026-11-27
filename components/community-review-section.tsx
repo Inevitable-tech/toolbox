@@ -39,7 +39,6 @@ export function CommunityReviewSection({ community }: CommunityReviewSectionProp
       <FieldSectionHeader
         id="section-community"
         title="社区评价"
-        count={community.sampleCount > 0 ? community.sampleCount : undefined}
         badge={
           <>
             {community.status === "insufficient" && (
@@ -275,7 +274,11 @@ function PointGroup({
                 >
                 <div className="disclosure-inner">
                 <div className="border-t border-border/80 bg-[var(--surface-tint)] px-3.5 py-3 space-y-2.5">
-                  {point.evidence.map((ev, evIdx) => (
+                  {point.evidence.map((ev, evIdx) => {
+                    const summaryPlain = reviewText(point.summary).trim();
+                    const quotePlain = ev.quote ? reviewText(ev.quote).trim() : "";
+                    const showQuote = Boolean(quotePlain) && quotePlain !== summaryPlain;
+                    return (
                     <div
                       key={ev.id ?? evIdx}
                       className={cn(
@@ -283,9 +286,9 @@ function PointGroup({
                         evIdx > 0 && "border-t border-border/75 pt-2.5"
                       )}
                     >
-                      {ev.quote && (
+                      {showQuote && (
                         <blockquote className="whitespace-pre-wrap border-l-2 border-[var(--brand)]/65 pl-3 text-foreground/80 leading-relaxed">
-                          “{reviewText(ev.quote)}”
+                          “{quotePlain}”
                         </blockquote>
                       )}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
@@ -309,12 +312,13 @@ function PointGroup({
                             className="touch-hit inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-[var(--brand-ink)]"
                           >
                             <span>原帖</span>
-                            <ExternalLink className="h-3 w-3" />
+                            <ExternalLink aria-hidden="true" className="h-3 w-3" />
                           </a>
                         )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 </div>
                 </div>

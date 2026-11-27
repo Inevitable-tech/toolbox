@@ -19,6 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   fetchFeed,
+  formatActionError,
   isAccountMismatchError,
   isUnauthorizedError,
   mergeFeedEvents,
@@ -205,7 +206,7 @@ export function FeedView() {
         ) {
           return;
         }
-        setError(err instanceof Error ? err.message : "加载动态失败");
+        setError(formatActionError(err, "暂时无法加载更新动态，请稍后重试。"));
       } finally {
         if (!isReset) {
           loadingMoreRef.current = false;
@@ -281,12 +282,12 @@ export function FeedView() {
 
         <BayerDitherStrip cols={72} rows={3} direction="ltr" className="h-[5px]" />
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+        <div className="flex flex-col gap-2.5 pt-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           {/* Product Update Type Segmented Filter */}
           <div
             role="group"
             aria-label="按更新类型筛选"
-            className="flex items-center gap-0.5 rounded-[8px] border border-border bg-[var(--surface-well)]/85 p-0.5"
+            className="inline-flex w-fit items-center gap-0.5 rounded-[8px] border border-border bg-[var(--surface-well)]/85 p-0.5"
           >
             {(
               [
@@ -301,7 +302,7 @@ export function FeedView() {
                 onClick={() => setTypeFilter(option.value)}
                 aria-pressed={typeFilter === option.value}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-all cursor-pointer",
+                  "touch-hit flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-all cursor-pointer",
                   typeFilter === option.value
                     ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(15,23,38,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"
@@ -318,26 +319,44 @@ export function FeedView() {
             ))}
           </div>
 
-          <select aria-label="动态排序" className="rounded-md border border-border bg-card p-1.5 text-sm" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
-            <option value="latest">最新</option><option value="popular">近期热门</option>
-            {Object.entries(trafficSortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
-          <div className="w-full sm:w-[220px]">
-            <Select value={toolFilter} onValueChange={setToolFilter}>
-              <SelectTrigger aria-label="按工具筛选">
-                <SelectValue placeholder="筛选工具" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">全部工具（{tools.length}）</SelectItem>
-                {tools
-                  .filter((t) => !t.offlinePending)
-                  .map((tool) => (
-                    <SelectItem key={tool.id} value={tool.id}>
-                      {tool.name}
+          <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto sm:items-center">
+            <div className="min-w-0 sm:w-[172px]">
+              <Select
+                value={sort}
+                onValueChange={(val) => setSort(val as typeof sort)}
+              >
+                <SelectTrigger aria-label="动态排序" className="h-8 text-[12px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="latest">最新</SelectItem>
+                  <SelectItem value="popular">近期热门</SelectItem>
+                  {Object.entries(trafficSortLabels).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>
+                      {label}
                     </SelectItem>
                   ))}
-              </SelectContent>
-            </Select>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="min-w-0 sm:w-[200px]">
+              <Select value={toolFilter} onValueChange={setToolFilter}>
+                <SelectTrigger aria-label="按工具筛选" className="h-8 text-[12px]">
+                  <SelectValue placeholder="筛选工具" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="all">全部工具（{tools.length}）</SelectItem>
+                  {tools
+                    .filter((t) => !t.offlinePending)
+                    .map((tool) => (
+                      <SelectItem key={tool.id} value={tool.id}>
+                        {tool.name}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
       </div>
@@ -352,7 +371,7 @@ export function FeedView() {
         </div>
       )}
 
-      {error && (
+      {error && events.length > 0 && (
         <div
           role="alert"
           className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--negative)]"
@@ -380,7 +399,7 @@ export function FeedView() {
         <div className="field-plate rounded-[11px] p-2 sm:p-3">
           <div className="divide-y divide-border/80">
             {events.map((ev) => (
-              <ProductEventRow key={ev.id} event={ev} showToolName />
+              <ProductEventRow key={ev.id} event={ev} showToolName headingLevel={2} />
             ))}
           </div>
 
@@ -414,28 +433,70 @@ export function FeedView() {
             </div>
           )}
         </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle"
+        >
+          <PixelFeedRadar className="h-12 w-20 mb-4" />
+          <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+            暂时无法加载更新动态
+          </h2>
+          <p className="mt-1 text-[12.5px] text-muted-foreground">{error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => loadFeed({ reset: true })}
+          >
+            重试
+          </Button>
+        </div>
       ) : (
         <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
           <PixelFeedRadar className="h-12 w-20 mb-4" />
           <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-            {sort === "popular" ? (isOnline ? "当前筛选下，热度证据不足" : "联网后可查看近期热门") : typeFilter !== "all" || toolFilter !== "all"
-              ? "当前筛选无动态"
-              : "暂无更新动态"}
+            {sort === "popular"
+              ? isOnline
+                ? "当前筛选下，热度证据不足"
+                : "联网后可查看近期热门"
+              : !isOnline && !cachedAt
+                ? "本机暂无动态缓存"
+                : typeFilter !== "all" || toolFilter !== "all"
+                  ? "当前筛选无动态"
+                  : "暂无更新动态"}
           </h2>
-          {sort === "popular" && <Button variant="outline" onClick={() => setSort("latest")}>查看最新</Button>}
-          {(typeFilter !== "all" || toolFilter !== "all") && (
-            <div className="mt-4 flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setTypeFilter("all");
-                  setToolFilter("all");
-                }}
-              >
-                重置筛选
-              </Button>
+          {!isOnline && !cachedAt && sort !== "popular" && (
+            <p className="mt-1 text-[12.5px] text-muted-foreground">
+              联网后可拉取并缓存最新产品更新。
+            </p>
+          )}
+          {(sort === "popular" || typeFilter !== "all" || toolFilter !== "all") && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {sort === "popular" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSort("latest")}
+                >
+                  查看最新
+                </Button>
+              )}
+              {(typeFilter !== "all" || toolFilter !== "all") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setTypeFilter("all");
+                    setToolFilter("all");
+                  }}
+                >
+                  重置筛选
+                </Button>
+              )}
             </div>
           )}
         </div>
