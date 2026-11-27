@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, Clipboard, LogOut, RefreshCw } from "lucide-react";
+import { AlertTriangle, Plus, LogOut, RefreshCw } from "lucide-react";
 import { AuthScreen } from "@/components/auth-screen";
 import { PixelStatusDot, PixelToolboxMark } from "@/components/pixel-art";
 import { ClipboardOffer } from "@/components/clipboard-offer";
@@ -247,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
-            <Button type="button" variant="ghost" size="icon" className="hidden min-[390px]:inline-flex h-8 w-8" aria-label="读取复制的网址" title="读取复制的网址" onClick={() => clipboard.current?.readClipboard()}><Clipboard className="h-4 w-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="hidden min-[390px]:inline-flex h-8 w-8" aria-label="添加网站" title="添加网站" onClick={() => clipboard.current?.readClipboard()}><Plus className="h-4 w-4" /></Button>
             {isOnline && (
               <Button
                 type="button"
@@ -347,8 +347,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 )}
                 <DropdownMenuItem onSelect={() => clipboard.current?.readClipboard()}>
-                  <Clipboard className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>读取剪贴板网址</span>
+                  <Plus className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>添加网站</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={handleManualRefresh}
