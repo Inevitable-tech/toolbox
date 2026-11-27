@@ -29,7 +29,7 @@ export type Run = {
   status: string;
   output?: {
     results?: Page[];
-    content?: { updates?: { url: string; title: string; kind: string }[] };
+    content?: { updates?: { url: string; title: string; kind: string; mediaUrl?: string; mediaType?: string }[] };
   };
 };
 class ProviderError extends Error {
@@ -335,7 +335,7 @@ async function monitor(sql: TransactionSql, p: Product, reconcile: boolean, publ
         query:
           "Official new features and version releases specifically for " +
           p.url +
-          ". Return dated release announcements only.",
+          ". Return dated release announcements only. Write a short plaintext Chinese headline naming the product and specific change. Preserve release stage and version. Only include media clearly depicting this feature, cited inline in the source text. Exclude logos and generic banners.",
         includeDomains: [p.domain],
         numResults: 10,
       },
@@ -349,6 +349,8 @@ async function monitor(sql: TransactionSql, p: Product, reconcile: boolean, publ
               properties: {
                 url: { type: "string" },
                 title: { type: "string" },
+                mediaUrl: { type: "string", description: "Optional exact feature screenshot or demo URL from the announcement body" },
+                mediaType: { type: "string", enum: ["image", "video"] },
                 kind: { type: "string", enum: ["feature", "update"] },
               },
               required: ["url", "title", "kind"],
@@ -394,7 +396,11 @@ export async function ingest(p: Product, run: Run, tx?: TransactionSql) {
       const [previous] = await sql`SELECT fingerprint FROM events WHERE product_id=${p.id} AND ${u.href}=ANY(sources) ORDER BY at,id LIMIT 1`;
       const version = event.title.match(/(?:\bv|\bversion\s+|\brelease\s+)(\d+\.\d+(?:\.\d+)*(?:-[\w.-]+)?)/i)?.[1];
       const fingerprint = previous?.fingerprint ?? (version ? "version:" + version.toLowerCase() : u.href);
-      await sql`INSERT INTO events(fingerprint,sources,product_id,url,title,kind,at,basis) VALUES(${fingerprint},ARRAY[${u.href}]::text[],${p.id},${u.href},${event.title.slice(0, 600)},${event.kind},${new Date(Number.isFinite(published) ? published : Date.now())},${Number.isFinite(published) ? "reported" : "discovered"}) ON CONFLICT(product_id,fingerprint) DO UPDATE SET sources=ARRAY(SELECT DISTINCT unnest(events.sources || EXCLUDED.sources))`;
+      const media = safe(event.mediaUrl);
+      const attested = media && media.protocol === "https:" && source.text?.includes(media.href) &&
+        !/logo|favicon|avatar|opengraph/i.test(media.pathname) && ["video","image"].includes(event.mediaType ?? "");
+      const presentation = attested ? { [event.mediaType!]: media!.href } : {};
+      await sql`INSERT INTO events(presentation,fingerprint,sources,product_id,url,title,kind,at,basis) VALUES(${sql.json(presentation)},${fingerprint},ARRAY[${u.href}]::text[],${p.id},${u.href},${event.title.slice(0, 600)},${event.kind},${new Date(Number.isFinite(published) ? published : Date.now())},${Number.isFinite(published) ? "reported" : "discovered"}) ON CONFLICT(product_id,fingerprint) DO UPDATE SET presentation=EXCLUDED.presentation || events.presentation,sources=ARRAY(SELECT DISTINCT unnest(events.sources || EXCLUDED.sources))`;
     }
     await sql`UPDATE products SET last_checked=now() WHERE id=${p.id}`;
   };

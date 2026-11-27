@@ -181,6 +181,10 @@ export interface ProductEvent {
   occurredAt?: string | null;
   reportedAt?: string | null;
   discoveredAt?: string | null;
+  image?: string | null;
+  video?: string | null;
+  poster?: string | null;
+  readers?: number;
   timePrecision: EventTimePrecision;
   isBackfill?: boolean;
   sources: ProductEventSource[];

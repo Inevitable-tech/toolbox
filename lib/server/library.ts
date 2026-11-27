@@ -29,11 +29,20 @@ export async function feed(owner: string, params: URLSearchParams) {
     tool = params.get("toolId"),
     kind = params.get("kind"),
     cursor = params.get("cursor");
+  const popular = params.get("sort") === "popular";
+  const limit = Math.max(1, Math.min(50, Number(params.get("limit")) || 50));
+  let snapshot = new Date().toISOString();
+  let score = 0;
   let date = "",
     id = "";
   if (cursor) {
     try {
-      [date, id] = JSON.parse(Buffer.from(cursor, "base64url").toString());
+      const parts = JSON.parse(Buffer.from(cursor, "base64url").toString());
+      [date, id] = parts;
+      if (popular) {
+        [, , snapshot, score] = parts;
+        if (!Number.isFinite(Date.parse(snapshot)) || !Number.isFinite(score)) throw Error();
+      } else if (parts.length !== 2) throw Error();
       uuid(id);
       if (!Number.isFinite(Date.parse(date))) throw Error();
     } catch {
@@ -41,19 +50,21 @@ export async function feed(owner: string, params: URLSearchParams) {
     }
   }
   const rows =
-    await sql`SELECT e.id,p.id AS "toolId",p.name AS "toolName",e.title,e.title AS summary,e.url,e.sources,e.kind,e.at,(e.at < p.created_at) AS historical,e.at::text AS "cursorAt",e.basis
-  FROM events e JOIN products p ON p.id=e.product_id JOIN library l ON l.product_id=p.id
-  WHERE l.owner=${owner} ${tool ? sql`AND p.id=${uuid(tool)}` : sql``} ${kind ? sql`AND e.kind=${kind}` : sql``}
-  ${cursor ? sql`AND (e.at,e.id)<(${date}::timestamptz,${id}::uuid)` : sql``} ORDER BY e.at DESC,e.id DESC LIMIT 51`;
-  const visible = rows.slice(0, 50),
-    last = visible.at(-1);
+    await sql`SELECT e.id,p.id AS "toolId",p.name AS "toolName",p.domain AS "toolDomain",
+    e.title,e.presentation,e.url,e.sources,e.kind,e.at,(e.at < p.created_at) AS "isBackfill",
+    e.at::text AS "cursorAt",e.basis ${popular ? sql`, r.score, r.readers` : sql``}
+    FROM events e JOIN products p ON p.id=e.product_id JOIN library l ON l.product_id=p.id
+    ${popular ? sql`JOIN LATERAL (SELECT count(*)::int AS readers,
+      sum(power(0.5::float8,extract(epoch FROM (${snapshot}::timestamptz-opened_at))::float8/604800)) AS score
+      FROM event_readers WHERE event_id=e.id AND opened_at BETWEEN ${snapshot}::timestamptz - interval '30 days' AND ${snapshot}::timestamptz
+    ) r ON r.readers >= 2` : sql``}
+    WHERE l.owner=${owner} ${tool ? sql`AND p.id=${uuid(tool)}` : sql``} ${kind ? sql`AND e.kind=${kind}` : sql``}
+    ${cursor ? popular ? sql`AND (r.score,e.at,e.id)<(${score}::float8,${date}::timestamptz,${id}::uuid)` : sql`AND (e.at,e.id)<(${date}::timestamptz,${id}::uuid)` : sql``}
+    ORDER BY ${popular ? sql`r.score DESC,` : sql``} e.at DESC,e.id DESC LIMIT ${limit+1}`;
+  const visible = rows.slice(0, limit), last = visible.at(-1);
   return {
-    events: visible.map(({ cursorAt, ...event }) => event),
-    nextCursor:
-      rows.length > 50 && last
-        ? Buffer.from(JSON.stringify([last.cursorAt, last.id])).toString(
-            "base64url",
-          )
-        : null,
+    events: visible.map(({cursorAt, score, ...event}) => event),
+    nextCursor: rows.length > limit && last ? Buffer.from(JSON.stringify(popular
+      ? [last.cursorAt,last.id,snapshot,last.score] : [last.cursorAt,last.id])).toString("base64url") : null,
   };
 }

@@ -42,6 +42,7 @@ export function FeedView() {
   const [typeFilter, setTypeFilter] = React.useState<FeedTypeFilter>("all");
   const [toolFilter, setToolFilter] = React.useState<string>("all");
 
+  const [sort, setSort] = React.useState<"latest" | "popular">("latest");
   const [events, setEvents] = React.useState<ProductEvent[]>([]);
   const [nextCursor, setNextCursor] = React.useState<string | null>(null);
   const [cachedAt, setCachedAt] = React.useState<string | null>(null);
@@ -116,7 +117,12 @@ export function FeedView() {
       if (isReset) {
         setError(null);
         // Hydrate cached default feed immediately for fast offline-first render
-        const cached = await readCachedFeed(scope.accountId);
+        eventsRef.current = [];
+        setEvents([]);
+        setNextCursor(null);
+        setLoading(true);
+        setLoadingMore(false);
+        const cached = sort === "latest" ? await readCachedFeed(scope.accountId) : null;
         if (!isStillCurrent()) return;
 
         if (cached) {
@@ -155,6 +161,7 @@ export function FeedView() {
             toolId: toolFilter,
             type: typeFilter,
             limit: 30,
+            sort,
           },
           {
             accountId: scope.accountId,
@@ -171,7 +178,7 @@ export function FeedView() {
         setNextCursor(res.nextCursor);
 
         // Cache unfiltered feed stream in IndexedDB for offline browsing
-        if (typeFilter === "all" && toolFilter === "all") {
+        if (sort === "latest" && typeFilter === "all" && toolFilter === "all") {
           const ts = await writeCachedFeed(
             scope.accountId,
             merged,
@@ -202,7 +209,7 @@ export function FeedView() {
         }
       }
     },
-    [user, accountEpoch, isOnline, typeFilter, toolFilter]
+    [user, accountEpoch, isOnline, typeFilter, toolFilter, sort]
   );
 
   React.useEffect(() => {
@@ -304,7 +311,9 @@ export function FeedView() {
             ))}
           </div>
 
-          {/* Tool Filter Select */}
+          <select aria-label="动态排序" className="rounded-md border border-border bg-card p-1.5 text-sm" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+            <option value="latest">最新</option><option value="popular">近期热门</option>
+          </select>
           <div className="w-full sm:w-[220px]">
             <Select value={toolFilter} onValueChange={setToolFilter}>
               <SelectTrigger aria-label="按工具筛选">
@@ -325,6 +334,7 @@ export function FeedView() {
         </div>
       </div>
 
+      {sort === "popular" && <p className="text-xs text-muted-foreground">近 30 天首次打开该动态原文的独立账号，每人计一次，权重每 7 天减半。至少 2 人才上榜。</p>}
       {staleEvent && (
         <div className="rounded-[8px] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3.5 py-2 text-[12px] text-[var(--warning)]">
           部分来源暂时失联
@@ -400,10 +410,11 @@ export function FeedView() {
         <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
           <PixelFeedRadar className="h-12 w-20 mb-4" />
           <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-            {typeFilter !== "all" || toolFilter !== "all"
+            {sort === "popular" ? (isOnline ? "当前筛选下，热度证据不足" : "联网后可查看近期热门") : typeFilter !== "all" || toolFilter !== "all"
               ? "当前筛选无动态"
               : "暂无更新动态"}
           </h2>
+          {sort === "popular" && <Button variant="outline" onClick={() => setSort("latest")}>查看最新</Button>}
           {(typeFilter !== "all" || toolFilter !== "all") && (
             <div className="mt-4 flex items-center gap-2">
               <Button

@@ -706,7 +706,7 @@ export function normalizeProductEvent(raw: unknown): ProductEvent | null {
   if (Array.isArray(r.sources)) {
     for (const s of r.sources) {
       const so = asRecord(s);
-      const url = asString(so.url);
+      const url = asString(typeof s === "string" ? s : so.url);
       if (url) {
         sources.push({
           label: asString(so.label ?? so.title ?? so.sourceName),
@@ -724,9 +724,10 @@ export function normalizeProductEvent(raw: unknown): ProductEvent | null {
     });
   }
 
-  const title = asString(r.title);
+  const presentation = asRecord(r.presentation);
+  const title = asString(presentation.title) ?? asString(r.title);
   const summary =
-    asString(r.summary ?? r.description) ?? title ?? "发布了一项产品更新";
+    asString(presentation.summary ?? r.summary ?? r.description) ?? title ?? "发布了一项产品更新";
 
   return {
     id: String(r.id ?? `${r.toolId ?? ""}-${at ?? occurredAt ?? discoveredAt ?? summary}`),
@@ -741,6 +742,10 @@ export function normalizeProductEvent(raw: unknown): ProductEvent | null {
     reportedAt,
     discoveredAt,
     timePrecision,
+    image: asString(presentation.image),
+    video: asString(presentation.video),
+    poster: asString(presentation.poster),
+    readers: typeof r.readers === "number" ? r.readers : undefined,
     isBackfill: Boolean(r.isBackfill ?? r.is_backfill ?? r.backfilled),
     sources,
     sourceStatus: asString(r.sourceStatus),
@@ -1132,12 +1137,14 @@ export async function fetchFeed(
   params: {
     cursor?: string | null;
     toolId?: string | null;
+    sort?: "latest" | "popular";
     type?: ProductEventType | "all";
     limit?: number;
   },
   options?: PrivateRequestOptions
 ): Promise<FeedResponse> {
   const sp = new URLSearchParams();
+  if (params.sort) sp.set("sort", params.sort);
   if (params.cursor) sp.set("cursor", params.cursor);
   if (params.toolId && params.toolId !== "all") sp.set("toolId", params.toolId);
   if (params.type && params.type !== "all") {
