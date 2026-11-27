@@ -52,11 +52,11 @@ function loadServiceWorker() {
     },
   };
 
-  const network = { online: true };
+  const network = { online: true, document: "" };
   const fetchMock = async (req: Request | string) => {
     if (!network.online) throw new TypeError("Failed to fetch");
     const url = typeof req === "string" ? req : req.url;
-    return new Response(`page:${new URL(url, ORIGIN).pathname}`, { status: 200 });
+    return new Response(network.document || `page:${new URL(url, ORIGIN).pathname}`, { status: 200 });
   };
 
   const listeners = new Map<string, Array<(e: unknown) => void>>();
@@ -152,4 +152,14 @@ test("tool shells are not cached after sign-out, are dropped on forget, and reje
   assert.equal((await sw.message({ type: "TOOL_SHELL", action: "cache", path: "/tools/tool-3" })).ok, false);
   sw.network.online = false;
   assert.equal((await sw.navigate("/tools/tool-3")).status, 503);
+});
+
+test("first-visit detail caches its shared scripts and styles before completing", async () => {
+  const sw = loadServiceWorker();
+  sw.network.document = '<script src="/_next/static/chunks/runtime.js"></script><link href="/_next/static/css/app.css"><img src="/private.jpg">';
+  assert.equal((await sw.message({type: "TOOL_SHELL", action: "cache", path: "/tools/example"})).ok, true);
+  const assets = await sw.cacheStorage.open("toolbox-static-v1");
+  assert.ok(await assets.match("/_next/static/chunks/runtime.js"));
+  assert.ok(await assets.match("/_next/static/css/app.css"));
+  assert.equal(await assets.match("/private.jpg"), undefined);
 });

@@ -29,6 +29,22 @@ let privateCacheEpoch = 0;
 let cachingSuspended = false;
 let activeAccountId = null;
 
+// On the first visit shared chunks may load before the worker controls the page.
+async function cacheDocumentAssets(response) {
+  const html = await response.clone().text();
+  const paths = new Set(Array.from(
+    html.matchAll(/(?:src|href)="(\/_next\/static\/[^"?#]+\.(?:js|css)(?:\?[^"#]*)?)"/g),
+    match => match[1].replaceAll("&amp;", "&")
+  ));
+  const cache = await caches.open(STATIC_CACHE);
+  await Promise.all(Array.from(paths, async path => {
+    if (await cache.match(path)) return;
+    const asset = await fetch(path);
+    if (!asset.ok) throw new Error("Offline asset unavailable");
+    await cache.put(path, asset);
+  }));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -138,6 +154,7 @@ self.addEventListener("message", (event) => {
       fetch(target, { credentials: "same-origin" })
         .then(async (response) => {
           if (!response.ok || requestEpoch !== privateCacheEpoch || cachingSuspended) return false;
+          await cacheDocumentAssets(response);
           const cache = await caches.open(SHELL_CACHE);
           if (requestEpoch !== privateCacheEpoch || cachingSuspended) return false;
           await cache.put(target, response);
