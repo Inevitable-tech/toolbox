@@ -1,0 +1,108 @@
+"use client";
+
+import * as React from "react";
+import { DitherSpecimenCanvas } from "@/components/dither-primitives";
+import { cn } from "@/lib/utils";
+
+export interface ToolBannerProps {
+  name: string;
+  domain: string;
+  screenshotUrl?: string | null;
+  statusBadge?: React.ReactNode;
+  aspectClassName?: string;
+  size?: "card" | "detail";
+  className?: string;
+}
+
+export function ToolBanner({
+  name,
+  domain,
+  screenshotUrl,
+  statusBadge,
+  aspectClassName = "aspect-[16/9]",
+  size = "card",
+  className,
+}: ToolBannerProps) {
+  const [imgState, setImgState] = React.useState<"loading" | "loaded" | "error">(
+    screenshotUrl ? "loading" : "error"
+  );
+
+  React.useEffect(() => {
+    setImgState(screenshotUrl ? "loading" : "error");
+  }, [screenshotUrl]);
+
+  const hasVisibleImage = Boolean(screenshotUrl) && imgState === "loaded";
+
+  return (
+    <div
+      className={cn(
+        "relative w-full overflow-hidden select-none border-b border-border bg-[#ede9df]",
+        aspectClassName,
+        className
+      )}
+    >
+      {/* Real 4x4 Bayer ordered-dither fallback specimen plate (monochrome ink + single vermilion) */}
+      <DitherSpecimenCanvas
+        seed={domain || name}
+        className="absolute inset-0 h-full w-full"
+      />
+
+      {/* Quiet domain label when displaying dithered fallback */}
+      {!hasVisibleImage && domain && (
+        <div className="pointer-events-none absolute left-3.5 top-3 z-[2]">
+          <span className="inline-block max-w-[200px] truncate rounded-[4px] border border-foreground/15 bg-card/90 px-2 py-0.5 font-mono text-[10.5px] text-foreground/75 shadow-[0_1px_0_rgba(19,18,16,0.05)]">
+            {domain}
+          </span>
+        </div>
+      )}
+
+      {/* Website first-screen screenshot */}
+      {screenshotUrl && imgState !== "error" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={screenshotUrl}
+          alt={`${name} 官网首屏`}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setImgState("loaded")}
+          onError={() => setImgState("error")}
+          className={cn(
+            "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200",
+            imgState === "loaded" ? "opacity-100" : "opacity-0"
+          )}
+        />
+      )}
+
+      {/* Subtle status chip (top-right, only for active enrichment / offline pending states) */}
+      {statusBadge && (
+        <div className="absolute right-2.5 top-2.5 z-10">{statusBadge}</div>
+      )}
+
+      {/* Bottom legible scrim + overlaid title */}
+      <div
+        className={cn(
+          "absolute inset-x-0 bottom-0 z-[5] flex items-end px-4 pb-3 pt-12",
+          hasVisibleImage
+            ? "bg-gradient-to-t from-[#131210]/86 via-[#131210]/45 to-transparent"
+            : "bg-gradient-to-t from-[#f4f1ea]/96 via-[#f4f1ea]/65 to-transparent"
+        )}
+      >
+        <div className="min-w-0 flex-1">
+          <h3
+            className={cn(
+              "truncate leading-snug",
+              size === "detail"
+                ? "font-editorial text-[24px] sm:text-[28px] font-medium tracking-[-0.02em]"
+                : "text-[15.5px] font-semibold tracking-[-0.018em]",
+              hasVisibleImage
+                ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]"
+                : "text-foreground"
+            )}
+          >
+            {name}
+          </h3>
+        </div>
+      </div>
+    </div>
+  );
+}

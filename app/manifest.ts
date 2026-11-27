@@ -1,0 +1,30 @@
+import type { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    name: "Toolbox · 个人工具库与产品更新追踪",
+    short_name: "Toolbox",
+    description:
+      "收藏工具、离线秒搜、查看社区真实评价与每日产品更新动态的个人工作台。",
+    start_url: "/",
+    display: "standalone",
+    background_color: "#f4f1ea",
+    theme_color: "#f4f1ea",
+    lang: "zh-CN",
+    orientation: "portrait-primary",
+    icons: [
+      {
+        src: "/icons/icon-192.svg",
+        sizes: "192x192",
+        type: "image/svg+xml",
+        purpose: "any",
+      },
+      {
+        src: "/icons/icon-512.svg",
+        sizes: "512x512",
+        type: "image/svg+xml",
+        purpose: "maskable",
+      },
+    ],
+  };
+}

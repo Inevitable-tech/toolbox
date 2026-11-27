@@ -1,0 +1,286 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+
+  --font-sans: var(--font-instrument-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-editorial: var(--font-newsreader), "Songti SC", "Noto Serif SC", Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Printed Software Field Guide — Warm Archival Paper + Carbon Ink + Single Vermilion */
+  --background: #f4f1ea;
+  --foreground: #131210;
+  --card: #ffffff;
+  --card-foreground: #131210;
+  --popover: #fffefb;
+  --popover-foreground: #131210;
+  --primary: #131210;
+  --primary-foreground: #f8f6f0;
+  --secondary: #eae6dc;
+  --secondary-foreground: #23211d;
+  --muted: #eeebe2;
+  --muted-foreground: #615d54;
+  --accent: #e5e0d4;
+  --accent-foreground: #131210;
+  --destructive: #b82d22;
+  --destructive-foreground: #ffffff;
+  --border: #dbd6c9;
+  --border-strong: #c2bbb0;
+  --input: #cec8b9;
+  --ring: #131210;
+
+  /* Surface hierarchy helpers */
+  --surface-tint: #f9f7f2;
+  --surface-well: #ece8de;
+
+  /* Single saturated color — International Risograph Vermilion */
+  --brand: #d93d11;
+  --brand-hover: #be330c;
+  --brand-soft: #fdeee8;
+  --brand-border: #f1baa7;
+  --brand-ink: #a62b08;
+
+  /* Restrained archival status inks */
+  --positive: #186a40;
+  --positive-soft: #eaf5ee;
+  --positive-border: #bddcc8;
+  --warning: #8c550f;
+  --warning-soft: #fbf3e4;
+  --warning-border: #ead4aa;
+  --negative: #b82d22;
+  --negative-soft: #fceeed;
+  --negative-border: #efc5c0;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* Printed Field Guide — Light Dither architectural surfaces */
+
+.dither-canvas-bg {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(rgba(19, 18, 16, 0.065) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.dither-matrix-subtle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23131210' fill-opacity='0.065'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23131210' fill-opacity='0.065'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+.dither-matrix-medium {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23131210' fill-opacity='0.11'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%23131210' fill-opacity='0.04'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23131210' fill-opacity='0.11'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%23131210' fill-opacity='0.04'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+.dither-matrix-brand {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23d93d11' fill-opacity='0.16'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23d93d11' fill-opacity='0.08'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+/* Crisp 4x4 ordered-dither hairline rule */
+.dither-divider {
+  height: 4px;
+  width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Crect x='0' y='1' width='2' height='1' fill='%23131210' fill-opacity='0.22'/%3E%3Crect x='4' y='1' width='2' height='1' fill='%23131210' fill-opacity='0.12'/%3E%3Crect x='2' y='2' width='2' height='1' fill='%23131210' fill-opacity='0.09'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%23131210' fill-opacity='0.06'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+
+/* Printed Specimen Plate (preserves .linear-card selector compatibility) */
+.linear-card,
+.field-plate {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 0 rgba(19, 18, 16, 0.055),
+    0 2px 6px -4px rgba(19, 18, 16, 0.08);
+  transition:
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+    transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.linear-card-interactive:hover {
+  border-color: var(--foreground);
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 0 rgba(19, 18, 16, 0.085),
+    0 14px 26px -16px rgba(19, 18, 16, 0.22);
+}
+
+.pixel-crisp {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+}
+
+/* Preserved Elastic Tactile Pill Search — calibrated to warm archival paper */
+.search-pill-surface {
+  background-color: #ece9e1;
+  border: 1px solid #d9d4c7;
+  box-shadow:
+    0 8px 22px -12px rgba(19, 18, 16, 0.16),
+    0 1px 2px rgba(19, 18, 16, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.search-pill-surface:hover {
+  border-color: #cbc5b6;
+}
+
+.search-pill-surface:focus-within {
+  background-color: #f6f4ee;
+  border-color: #131210;
+  box-shadow:
+    0 12px 28px -14px rgba(19, 18, 16, 0.22),
+    0 2px 4px rgba(19, 18, 16, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.search-orb-btn {
+  background-color: #ece9e1;
+  border: 1px solid #e0dbd0;
+  color: #7c776d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.search-orb-btn:hover {
+  background-color: #f8f6f0;
+  border-color: #b8b2a3;
+  color: #131210;
+}
+
+.search-orb-btn[data-active="true"] {
+  background-color: #ffffff;
+  border-color: #131210;
+  color: #131210;
+  box-shadow:
+    0 8px 20px -10px rgba(19, 18, 16, 0.24),
+    0 2px 0 rgba(19, 18, 16, 0.08);
+}
+
+@keyframes event-highlight-pulse {
+  0% {
+    background-color: var(--brand-soft);
+    box-shadow: inset 3px 0 0 0 var(--brand);
+  }
+  70% {
+    background-color: #fef6f2;
+    box-shadow: inset 3px 0 0 0 rgba(217, 61, 17, 0.55);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.event-highlight {
+  animation: event-highlight-pulse 2.6s ease-out forwards;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(19, 18, 16, 0.16);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(19, 18, 16, 0.3);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.search-pill-surface:focus-within kbd {
+  visibility: hidden;
+}
+
+:where(button, a, select, input, textarea):focus-visible {
+  outline: 2px solid #131210;
+  outline-offset: 2px;
+}
+
+.search-pill-surface textarea:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-motion,
+  .linear-card,
+  .field-plate,
+  .event-highlight {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .linear-card-interactive:hover {
+    transform: none !important;
+  }
+
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+}

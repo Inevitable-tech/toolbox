@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" shape-rendering="crispEdges">
+  <rect width="192" height="192" rx="36" fill="#141413"/>
+  <!-- Subtle Bayer dither corner accents -->
+  <rect x="24" y="24" width="6" height="6" fill="#ffffff" fill-opacity="0.14"/>
+  <rect x="36" y="24" width="6" height="6" fill="#ffffff" fill-opacity="0.08"/>
+  <rect x="24" y="36" width="6" height="6" fill="#ffffff" fill-opacity="0.08"/>
+  <rect x="162" y="162" width="6" height="6" fill="#d94e0f" fill-opacity="0.5"/>
+  <rect x="150" y="162" width="6" height="6" fill="#d94e0f" fill-opacity="0.25"/>
+  <rect x="162" y="150" width="6" height="6" fill="#d94e0f" fill-opacity="0.25"/>
+  <!-- Crisp pixel Toolbox mark -->
+  <rect x="68" y="48" width="56" height="12" fill="#f7f7f4"/>
+  <rect x="68" y="60" width="12" height="12" fill="#f7f7f4"/>
+  <rect x="112" y="60" width="12" height="12" fill="#f7f7f4"/>
+  <rect x="44" y="72" width="104" height="72" fill="#f7f7f4"/>
+  <rect x="44" y="102" width="104" height="8" fill="#141413"/>
+  <rect x="86" y="96" width="20" height="20" fill="#d94e0f"/>
+</svg>
