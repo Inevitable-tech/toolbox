@@ -227,7 +227,7 @@ async function handleThumbnailRequest(request) {
 
   const cache = await caches.open(THUMB_CACHE);
   const cached = await cache.match(request);
-  if (cached) {
+  if (cached && !(request.mode === "cors" && cached.type === "opaque")) {
     if (requestEpoch === privateCacheEpoch && !cachingSuspended) {
       // Re-insert to approximate LRU ordering, guarded against epoch changes
       const copy = cached.clone();

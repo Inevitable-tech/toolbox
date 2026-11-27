@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { DitherSpecimenCanvas } from "@/components/dither-primitives";
+import { isEmptyCapture } from "@/lib/screenshot-preview";
 import { cn } from "@/lib/utils";
 
 export interface ToolBannerProps {
@@ -20,6 +21,21 @@ function isDomainRedundantWithName(name: string, domain: string): boolean {
   const d = domain.trim().toLowerCase().replace(/^www\./, "");
   if (!d) return true;
   return n === d || n.includes(d);
+}
+
+function previewState(image: HTMLImageElement) {
+  if (!image.src.startsWith("https://image.thum.io/")) return "loaded";
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 180;
+    canvas.height = 96;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      if (isEmptyCapture(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)) return "error";
+    }
+  } catch { /* Keep the preview if the browser disallows canvas inspection. */ }
+  return "loaded";
 }
 
 export function ToolBanner({
@@ -43,7 +59,7 @@ export function ToolBanner({
       return;
     }
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
-      setImgState("loaded");
+      setImgState(previewState(imgRef.current));
     } else {
       setImgState("loading");
     }
@@ -86,14 +102,16 @@ export function ToolBanner({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           ref={imgRef}
+          crossOrigin={screenshotUrl.startsWith("https://image.thum.io/") ? "anonymous" : undefined}
           src={screenshotUrl}
-          alt={`${name} 官网首屏`}
+          alt={`${name} 官网封面`}
           loading={size === "detail" ? "eager" : "lazy"}
           decoding="async"
-          onLoad={() => setImgState("loaded")}
+          onLoad={event => setImgState(previewState(event.currentTarget))}
           onError={() => setImgState("error")}
           className={cn(
-            "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200",
+            "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
+            screenshotUrl.startsWith("https://image.thum.io/") ? "object-top" : "object-center",
             imgState === "loaded" ? "opacity-100" : "opacity-0"
           )}
         />
