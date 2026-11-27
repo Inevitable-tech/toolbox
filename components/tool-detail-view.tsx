@@ -27,6 +27,11 @@ import {
   isUnauthorizedError,
   updateTool,
 } from "@/lib/api/client";
+import {
+  TOOL_HERO_ATTR,
+  TOOL_HERO_TRANSITION_NAME,
+  isHeroTransitionActive,
+} from "@/lib/motion/view-transition";
 import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
 import {
   forgetTool,
@@ -95,6 +100,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const [actionError, setActionError] = React.useState("");
   const [accessError, setAccessError] = React.useState<string | null>(null);
 
+  const settleClassRef = React.useRef<string | null>(null);
   const requestSeqRef = React.useRef<number>(0);
   const abortControllerRef = React.useRef<AbortController | null>(null);
 
@@ -304,6 +310,14 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }
 
+  // Decide once per load whether settled content should ease in over the skeleton.
+  // Skipped when the card->detail morph is already carrying the eye.
+  if (loading) {
+    settleClassRef.current = null;
+  } else if (settleClassRef.current === null) {
+    settleClassRef.current = isHeroTransitionActive() ? "" : "motion-settle";
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-[840px] space-y-5">
@@ -370,7 +384,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   );
 
   return (
-    <div className="mx-auto max-w-[840px] space-y-5 pb-12">
+    <div className={cn("mx-auto max-w-[840px] space-y-5 pb-12", settleClassRef.current)}>
       {/* Compact Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
@@ -423,24 +437,29 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
 
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
       <article className="field-plate overflow-hidden rounded-[12px]">
-        <ToolBanner
-          name={detail.name}
-          domain={detail.domain}
-          screenshotUrl={detail.screenshotUrl}
-          aspectClassName="aspect-[16/8.5] sm:aspect-[16/7]"
-          size="detail"
-          showTitleOverlay={false}
-          statusBadge={
-            detail.enrichmentStatus === "pending" ||
-            detail.enrichmentStatus === "enriching" ? (
-              <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
-                补全中
-              </Badge>
-            ) : detail.enrichmentStatus === "failed" ? (
-              <Badge variant="warning">补全失败</Badge>
-            ) : null
-          }
-        />
+        <div
+          {...{ [TOOL_HERO_ATTR]: detail.id }}
+          style={{ viewTransitionName: TOOL_HERO_TRANSITION_NAME }}
+        >
+          <ToolBanner
+            name={detail.name}
+            domain={detail.domain}
+            screenshotUrl={detail.screenshotUrl}
+            aspectClassName="aspect-[16/8.5] sm:aspect-[16/7]"
+            size="detail"
+            showTitleOverlay={false}
+            statusBadge={
+              detail.enrichmentStatus === "pending" ||
+              detail.enrichmentStatus === "enriching" ? (
+                <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
+                  补全中
+                </Badge>
+              ) : detail.enrichmentStatus === "failed" ? (
+                <Badge variant="warning">补全失败</Badge>
+              ) : null
+            }
+          />
+        </div>
 
         {/* Identity & Links Header */}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between px-5 py-4 sm:px-6 bg-[var(--surface-tint)]/75 border-b border-border/80">

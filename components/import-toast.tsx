@@ -20,7 +20,11 @@ export interface ImportToastData {
   canUndo: boolean;
   undoLabel?: string;
   busy?: boolean;
+  /** Determinate progress for multi-item imports. Visual only; text stays stable for screen readers. */
+  progress?: { done: number; total: number };
 }
+
+const EXIT_MS = 170;
 
 interface ImportToastProps {
   toast: ImportToastData | null;
@@ -63,24 +67,38 @@ export function ImportToast({
     setPaused(false);
   }, [toast?.id]);
 
-  const isAssertive = toast?.tone === "error";
+  // Keep the last toast mounted briefly after dismissal so it can leave instead of vanishing.
+  // A new toast arriving mid-exit simply retargets the CSS transition back to open.
+  const [shown, setShown] = React.useState<ImportToastData | null>(toast);
 
-  const toneClasses = toast
-    ? toast.tone === "ok"
+  React.useEffect(() => {
+    if (toast) {
+      setShown(toast);
+      return;
+    }
+    const timer = window.setTimeout(() => setShown(null), EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const view = toast ?? shown;
+  const isAssertive = view?.tone === "error";
+
+  const toneClasses = view
+    ? view.tone === "ok"
       ? "border-[var(--positive-border)] bg-[var(--positive-soft)] text-[var(--positive)]"
-      : toast.tone === "info"
+      : view.tone === "info"
         ? "border-border bg-card text-foreground"
-        : toast.tone === "warning"
+        : view.tone === "warning"
           ? "border-[var(--warning-border)] bg-[var(--warning-soft)] text-[var(--warning)]"
           : "border-[var(--negative-border)] bg-[var(--negative-soft)] text-[var(--negative)]"
     : "";
 
-  const detailClasses = toast
-    ? toast.tone === "ok"
+  const detailClasses = view
+    ? view.tone === "ok"
       ? "text-[var(--positive)]/85"
-      : toast.tone === "info"
+      : view.tone === "info"
         ? "text-muted-foreground"
-        : toast.tone === "warning"
+        : view.tone === "warning"
           ? "text-[var(--warning)]/85"
           : "text-[var(--negative)]/85"
     : "";
@@ -91,10 +109,12 @@ export function ImportToast({
       aria-live={isAssertive ? "assertive" : "polite"}
       aria-atomic="true"
     >
-      {toast ? (
+      {view ? (
         <div
-          key={toast.id}
           role={isAssertive ? "alert" : "status"}
+          data-state={toast ? "open" : "closed"}
+          aria-hidden={toast ? undefined : true}
+          inert={!toast}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocusCapture={() => setPaused(true)}
@@ -110,17 +130,18 @@ export function ImportToast({
             }
           }}
           className={cn(
-            "pill-motion pointer-events-auto flex w-full max-w-[540px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_12px_32px_-12px_rgba(20,20,19,0.24),0_2px_6px_rgba(20,20,19,0.06)]",
+            "toast-surface pointer-events-auto relative flex w-full max-w-[540px] items-center justify-between gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_12px_32px_-12px_rgba(20,20,19,0.24),0_2px_6px_rgba(20,20,19,0.06)]",
             toneClasses
           )}
         >
-          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          {/* Keyed inner content crossfades when the same surface moves busy -> done -> undone */}
+          <div key={view.id} className="motion-swap flex min-w-0 flex-1 items-start gap-2.5">
             <span className="mt-0.5 shrink-0" aria-hidden="true">
-              {toast.busy || undoing ? (
+              {view.busy || undoing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
-              ) : toast.tone === "ok" ? (
+              ) : view.tone === "ok" ? (
                 <Check className="h-4 w-4" />
-              ) : toast.tone === "info" ? (
+              ) : view.tone === "info" ? (
                 <Info className="h-4 w-4 text-muted-foreground" />
               ) : (
                 <AlertTriangle className="h-4 w-4" />
@@ -128,26 +149,26 @@ export function ImportToast({
             </span>
 
             <div className="min-w-0 flex-1 leading-snug">
-              <div className="font-medium break-words">{toast.text}</div>
-              {toast.detail && (
+              <div className="font-medium break-words">{view.text}</div>
+              {view.detail && (
                 <div className={cn("mt-0.5 text-[12px] break-words", detailClasses)}>
-                  {toast.detail}
+                  {view.detail}
                 </div>
               )}
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {toast.canUndo && !toast.busy && (
+            {view.canUndo && !view.busy && (
               <button
                 type="button"
                 onClick={onUndo}
                 disabled={undoing}
                 className={cn(
-                  "inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1",
-                  toast.tone === "ok"
+                  "motion-pop inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1",
+                  view.tone === "ok"
                     ? "border-[var(--positive-border)] bg-white/90 text-[var(--positive)] hover:bg-white"
-                    : toast.tone === "warning"
+                    : view.tone === "warning"
                       ? "border-[var(--warning-border)] bg-white/90 text-[var(--warning)] hover:bg-white"
                       : "border-border bg-white/90 text-foreground hover:bg-white"
                 )}
@@ -157,7 +178,7 @@ export function ImportToast({
                 ) : (
                   <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 )}
-                <span>{undoing ? "撤销中…" : toast.undoLabel ?? "撤销"}</span>
+                <span>{undoing ? "撤销中…" : view.undoLabel ?? "撤销"}</span>
               </button>
             )}
 
@@ -170,6 +191,19 @@ export function ImportToast({
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
+          {view.progress && view.progress.total > 1 && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-foreground/[0.06]"
+            >
+              <div
+                className="progress-fill dither-matrix-brand h-full w-full bg-[var(--brand)]/70"
+                style={{
+                  transform: `scaleX(${Math.min(1, view.progress.done / view.progress.total)})`,
+                }}
+              />
+            </div>
+          )}
         </div>
       ) : null}
     </div>

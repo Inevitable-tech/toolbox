@@ -124,7 +124,7 @@ export function PillSearchBar({
         <div
           onPointerDown={() => setEngaged(true)}
           className={cn(
-            "pill-motion search-pill-surface relative flex w-full items-center transition-[max-width,border-radius,box-shadow,background-color,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "pill-morph search-pill-surface relative flex w-full items-center",
             isMultiline ? "rounded-[24px] items-start py-3" : "min-h-[52px] rounded-full py-2.5",
             isContracted ? "sm:max-w-[476px]" : "sm:max-w-[740px]"
           )}
@@ -179,7 +179,7 @@ export function PillSearchBar({
               {pasteImporting && (
                 <span
                   aria-label="正在导入粘贴的网址"
-                  className="inline-flex h-7 items-center gap-1 rounded-full bg-white/80 px-2.5 text-[11.5px] text-muted-foreground border border-border/80"
+                  className="motion-pop inline-flex h-7 items-center gap-1 rounded-full bg-white/80 px-2.5 text-[11.5px] text-muted-foreground border border-border/80"
                 >
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
                   <span>导入中</span>
@@ -247,11 +247,12 @@ export function PillSearchBar({
         <div
           role="toolbar"
           aria-label="快捷视图与操作"
+          inert={!isContracted}
           className={cn(
-            "pill-motion flex items-center justify-center gap-2.5 overflow-hidden transition-[max-width,opacity,transform,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "orb-rail flex items-center justify-center gap-2.5 overflow-hidden",
             isContracted
-              ? "mt-2.5 sm:mt-0 max-h-16 opacity-100 translate-x-0 sm:ml-3 sm:max-w-[252px] sm:overflow-visible"
-              : "max-h-0 opacity-0 pointer-events-none sm:max-h-16 sm:max-w-0 sm:ml-0 sm:translate-x-2"
+              ? "mt-2.5 sm:mt-0 max-h-16 opacity-100 sm:ml-3 sm:max-w-[252px] sm:overflow-visible"
+              : "max-h-0 opacity-0 pointer-events-none sm:max-h-16 sm:max-w-0 sm:ml-0"
           )}
         >
           <ShortcutOrb
@@ -273,7 +274,7 @@ export function PillSearchBar({
             label="高口碑工具（好评率 ≥ 60%）"
             active={scope === "top-rated" && !bulkModeHint}
             revealed={isContracted}
-            delayMs={30}
+            delayMs={35}
             onClick={() => {
               setEngaged(true);
               if (bulkModeHint) onToggleBulkMode();
@@ -287,7 +288,7 @@ export function PillSearchBar({
           <ShortcutOrb
             label="查看产品更新动态流"
             revealed={isContracted}
-            delayMs={60}
+            delayMs={65}
             onClick={() => {
               onNavigateFeed();
             }}
@@ -315,7 +316,7 @@ export function PillSearchBar({
       {isContracted && (scope === "top-rated" || bulkModeHint) && (
         <div className="mt-2 flex items-center justify-center gap-2 text-[11.5px] text-muted-foreground">
           {scope === "top-rated" && !bulkModeHint && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-foreground">
+            <span className="motion-pop inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-0.5 text-foreground">
               <span>样本好评 ≥ 60%</span>
               <button
                 type="button"
@@ -328,7 +329,7 @@ export function PillSearchBar({
             </span>
           )}
           {bulkModeHint && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-0.5 text-[var(--brand-ink)]">
+            <span className="motion-pop inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-border)] bg-[var(--brand-soft)] px-2.5 py-0.5 text-[var(--brand-ink)]">
               <span>批量粘贴模式</span>
               <button
                 type="button"
@@ -369,12 +370,11 @@ function ShortcutOrb({
       aria-pressed={active}
       tabIndex={revealed ? 0 : -1}
       data-active={active ? "true" : "false"}
+      data-revealed={revealed ? "true" : "false"}
       onClick={onClick}
-      style={{ transitionDelay: revealed ? `${delayMs}ms` : "0ms" }}
-      className={cn(
-        "pill-motion search-orb-btn flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full transition-[transform,opacity,background-color,border-color,color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer",
-        revealed ? "scale-100 opacity-100" : "scale-75 opacity-0"
-      )}
+      // Stagger only on reveal; hiding collapses together so the rail never lingers
+      style={{ "--orb-delay": revealed ? `${delayMs}ms` : "0ms" } as React.CSSProperties}
+      className="search-orb-btn flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full cursor-pointer"
     >
       {children}
     </button>

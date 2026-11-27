@@ -81,6 +81,14 @@
   --negative: #b42334;
   --negative-soft: #fcecee;
   --negative-border: #efb9c0;
+
+  /* Motion tokens — one vocabulary for every state change */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 140ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-morph: 300ms;
 }
 
 @layer base {
@@ -151,17 +159,25 @@
     0 1px 0 rgba(15, 23, 38, 0.05),
     0 2px 6px -4px rgba(15, 23, 38, 0.08);
   transition:
-    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
-    transform 160ms cubic-bezier(0.2, 0, 0, 1);
+    border-color var(--dur-fast) ease,
+    box-shadow 180ms ease,
+    transform var(--dur-fast) var(--ease-out);
 }
 
-.linear-card-interactive:hover {
-  border-color: var(--brand);
-  transform: translateY(-1px);
-  box-shadow:
-    0 4px 0 0 rgba(29, 78, 216, 0.1),
-    0 14px 26px -16px rgba(15, 23, 38, 0.22);
+/* Hover lift only where hover is real; touch taps must not leave cards stuck lifted */
+@media (hover: hover) and (pointer: fine) {
+  .linear-card-interactive:hover {
+    border-color: var(--brand);
+    transform: translateY(-1px);
+    box-shadow:
+      0 4px 0 0 rgba(29, 78, 216, 0.1),
+      0 14px 26px -16px rgba(15, 23, 38, 0.22);
+  }
+}
+
+.linear-card-interactive:has(> a:active) {
+  transform: translateY(0) scale(0.99);
+  transition-duration: var(--dur-press);
 }
 
 .pixel-crisp {
@@ -197,12 +213,34 @@
   border: 1px solid transparent;
   color: #5b6a80;
   box-shadow: none;
+  /* Reveal stagger applies to transform/opacity only; color/press feedback is never delayed */
+  transition:
+    transform var(--dur-base) var(--ease-out) var(--orb-delay, 0ms),
+    opacity var(--dur-base) var(--ease-out) var(--orb-delay, 0ms),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 
-.search-orb-btn:hover {
-  background-color: #f4f7fb;
-  border-color: #c5d2e3;
-  color: #0f1726;
+.search-orb-btn[data-revealed="false"] {
+  opacity: 0;
+  transform: scale(0.9);
+  transition-duration: 120ms;
+}
+
+.search-orb-btn[data-revealed="true"]:active {
+  transform: scale(0.94);
+  transition-duration: var(--dur-press);
+  transition-delay: 0ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-orb-btn:hover {
+    background-color: #f4f7fb;
+    border-color: #c5d2e3;
+    color: #0f1726;
+  }
 }
 
 .search-orb-btn[data-active="true"] {
@@ -231,6 +269,139 @@
 
 .event-highlight {
   animation: event-highlight-pulse 2.6s ease-out forwards;
+}
+
+/* ---------- Micro-motion primitives ---------- */
+
+/* Pill morph between wide resting state and contracted state */
+.pill-morph {
+  transition:
+    max-width var(--dur-morph) var(--ease-out),
+    border-radius var(--dur-morph) var(--ease-out),
+    box-shadow var(--dur-fast) ease,
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+/* Shortcut orb rail: width/margin morph in step with the pill, opacity cue survives reduced motion */
+.orb-rail {
+  transition:
+    max-width var(--dur-morph) var(--ease-out),
+    max-height var(--dur-morph) var(--ease-out),
+    margin var(--dur-morph) var(--ease-out),
+    opacity var(--dur-base) ease;
+}
+
+/* Small inline status chips that appear in place (importing, row status) */
+.motion-pop {
+  animation: motion-pop var(--dur-fast) var(--ease-out);
+}
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Content swapped inside a persistent surface (toast busy -> done) */
+.motion-swap {
+  animation: motion-swap 180ms var(--ease-out);
+}
+@keyframes motion-swap {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(2px);
+  }
+}
+
+/* Settled content replacing a skeleton */
+.motion-settle {
+  animation: motion-settle var(--dur-base) var(--ease-out);
+}
+@keyframes motion-settle {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Toast: interruptible transitions (not keyframes) so rapid replace/dismiss retargets */
+.toast-surface {
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.toast-surface[data-state="open"] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@starting-style {
+  .toast-surface[data-state="open"] {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+.toast-surface[data-state="closed"] {
+  opacity: 0;
+  transform: translateY(6px) scale(0.98);
+  transition-duration: 160ms;
+  pointer-events: none;
+}
+
+/* Determinate progress: a meter, so linear motion between known steps */
+.progress-fill {
+  transform-origin: left center;
+  transition: transform var(--dur-base) linear;
+}
+
+/* Disclosure: grid-row height animation, interruptible mid-way */
+.disclosure-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-base) var(--ease-out),
+    opacity var(--dur-fast) ease;
+}
+.disclosure-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.disclosure-panel > .disclosure-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.disclosure-panel[data-open="false"] > .disclosure-inner {
+  visibility: hidden;
+  transition: visibility 0s linear var(--dur-base);
+}
+
+.disclosure-chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+[aria-expanded="true"] > .disclosure-chevron {
+  transform: rotate(90deg);
+}
+
+/* Card -> detail shared-element morph (View Transitions API, same-document) */
+::view-transition-group(tool-hero) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(tool-hero),
+::view-transition-new(tool-hero) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease;
 }
 
 /* Custom subtle scrollbars */
@@ -267,20 +438,64 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Reduced motion keeps opacity/colour cues that explain state, drops movement and size morphs */
   .pill-motion,
-  .linear-card,
-  .field-plate,
+  .pill-morph,
   .event-highlight {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
 
-  .linear-card-interactive:hover {
+  .linear-card-interactive:hover,
+  .linear-card-interactive:has(> a:active) {
     transform: none !important;
+  }
+
+  .search-orb-btn,
+  .search-orb-btn[data-revealed="false"],
+  .search-orb-btn[data-revealed="true"]:active {
+    transform: none !important;
+    transition-delay: 0ms !important;
+  }
+
+  .motion-pop,
+  .motion-swap,
+  .motion-settle {
+    animation-name: motion-fade !important;
+  }
+
+  .toast-surface[data-state] {
+    transform: none !important;
+  }
+
+  .disclosure-panel {
+    transition: opacity var(--dur-fast) ease !important;
+  }
+  .disclosure-panel[data-open="false"] > .disclosure-inner {
+    transition: none;
+  }
+  .orb-rail {
+    transition: opacity var(--dur-fast) ease !important;
+  }
+  .disclosure-chevron,
+  .progress-fill {
+    transition: none !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 
   .animate-pulse,
   .animate-spin {
     animation: none !important;
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
   }
 }

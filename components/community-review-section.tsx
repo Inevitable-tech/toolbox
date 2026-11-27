@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { AlertCircle, ChevronRight, ExternalLink } from "lucide-react";
 import { DitherSentimentBar, FieldSectionHeader } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
 import type { CommunityPoint, CommunitySummary } from "@/lib/types";
@@ -256,19 +256,24 @@ function PointGroup({
                     type="button"
                     onClick={() => onToggle(key)}
                     aria-expanded={expanded}
+                    aria-controls={`${prefix}-evidence-${idx}`}
                     className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-transparent px-1.5 py-0.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-secondary/70 hover:text-foreground cursor-pointer"
                   >
                     <span>{expanded ? "收起" : `依据 (${point.evidence.length})`}</span>
-                    {expanded ? (
-                      <ChevronDown className="h-3 w-3" />
-                    ) : (
-                      <ChevronRight className="h-3 w-3" />
-                    )}
+                    {/* One chevron that rotates, so the control reads as the same object changing state */}
+                    <ChevronRight aria-hidden="true" className="disclosure-chevron h-3 w-3" />
                   </button>
                 )}
               </div>
 
-              {expanded && hasEvidence && (
+              {hasEvidence && (
+                <div
+                  id={`${prefix}-evidence-${idx}`}
+                  data-open={expanded ? "true" : "false"}
+                  inert={!expanded}
+                  className="disclosure-panel"
+                >
+                <div className="disclosure-inner">
                 <div className="border-t border-border/80 bg-[var(--surface-tint)] px-3.5 py-3 space-y-2.5">
                   {point.evidence.map((ev, evIdx) => (
                     <div
@@ -310,6 +315,8 @@ function PointGroup({
                       </div>
                     </div>
                   ))}
+                </div>
+                </div>
                 </div>
               )}
             </li>

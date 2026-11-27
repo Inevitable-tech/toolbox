@@ -104,6 +104,8 @@ export function HomeWorkspace() {
   const [undoing, setUndoing] = React.useState(false);
 
   const [bulkSubmitting, setBulkSubmitting] = React.useState(false);
+  // Item ids of the most recent bulk run, used only to draw a determinate progress meter
+  const [bulkRunItemIds, setBulkRunItemIds] = React.useState<string[]>([]);
   const [bulkStates, setBulkStates] = React.useState<
     Record<string, BulkItemRuntimeState>
   >({});
@@ -402,6 +404,7 @@ export function HomeWorkspace() {
       accountGuard.isCurrent(originAccountId, originEpoch);
 
     bulkSubmittingRef.current = true;
+    setBulkRunItemIds(targets.map((item) => item.id));
     setBulkSubmitting(true);
     try {
       await runBoundedImport(
@@ -521,8 +524,17 @@ export function HomeWorkspace() {
               : `正在暂存 ${classification.targets.length} 个工具…`,
           canUndo: false,
           busy: true,
+          progress:
+            classification.targets.length > 1
+              ? { done: 0, total: classification.targets.length }
+              : undefined,
         });
       }
+
+      // Visual-only progress: count each settled add so the toast meter advances in place.
+      const progressTotal = classification.targets.length;
+      const busyToastId = `${operationId}-busy`;
+      let progressDone = 0;
 
       void (async () => {
         try {
@@ -536,7 +548,25 @@ export function HomeWorkspace() {
             },
             {
               isScopeCurrent: (uid, ep) => accountGuard.isCurrent(uid, ep),
-              addToolByUrl: (rawUrl, opts) => addToolByUrl(rawUrl, opts),
+              addToolByUrl: async (rawUrl, opts) => {
+                try {
+                  return await addToolByUrl(rawUrl, opts);
+                } finally {
+                  progressDone += 1;
+                  if (
+                    progressTotal > 1 &&
+                    latestPasteOpIdRef.current === operationId &&
+                    accountGuard.isCurrent(scope.accountId, scope.epoch)
+                  ) {
+                    const done = Math.min(progressDone, progressTotal);
+                    setImportToast((prev) =>
+                      prev && prev.id === busyToastId
+                        ? { ...prev, progress: { done, total: progressTotal } }
+                        : prev
+                    );
+                  }
+                }
+              },
               concurrency: DEFAULT_BULK_CONCURRENCY,
             }
           );
@@ -775,6 +805,15 @@ export function HomeWorkspace() {
       ).length
     : 0;
 
+  const bulkRunSettled = bulkRunItemIds.filter((id) => {
+    const status = bulkStates[id]?.status;
+    return Boolean(status) && status !== "submitting";
+  }).length;
+  const showBulkProgress =
+    analysis.mode === "bulk-url" &&
+    bulkRunItemIds.length > 1 &&
+    (bulkSubmitting || bulkRunSettled > 0);
+
   return (
     <div className="space-y-7">
       {/* Tactile Wide Pill Search + Elastic Circular Shortcuts + Single/Bulk URL Import */}
@@ -878,6 +917,29 @@ export function HomeWorkspace() {
               </div>
             </div>
 
+            {showBulkProgress && (
+              <div className="motion-pop flex items-center gap-2.5">
+                <div
+                  role="progressbar"
+                  aria-label="批量写入进度"
+                  aria-valuemin={0}
+                  aria-valuemax={bulkRunItemIds.length}
+                  aria-valuenow={bulkRunSettled}
+                  className="h-[3px] flex-1 overflow-hidden rounded-full bg-foreground/[0.07]"
+                >
+                  <div
+                    className="progress-fill dither-matrix-brand h-full w-full bg-[var(--brand)]/70"
+                    style={{
+                      transform: `scaleX(${bulkRunSettled / bulkRunItemIds.length})`,
+                    }}
+                  />
+                </div>
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {bulkRunSettled}/{bulkRunItemIds.length}
+                </span>
+              </div>
+            )}
+
             <div className="max-h-56 overflow-y-auto divide-y divide-border/80 rounded-[8px] border border-border bg-[var(--surface-tint)]">
               {analysis.bulk.items.map((item) => {
                 const runtime = bulkStates[item.id];
@@ -916,23 +978,23 @@ export function HomeWorkspace() {
                         <Badge variant="outline">待添加</Badge>
                       )}
                       {runtime?.status === "submitting" && (
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="motion-pop">
                           <Loader2 className="h-3 w-3 animate-spin" />
                           写入中
                         </Badge>
                       )}
                       {runtime?.status === "done" && (
-                        <Badge variant="positive">
+                        <Badge variant="positive" className="motion-pop">
                           <Check className="h-3 w-3" />
                           已添加
                         </Badge>
                       )}
                       {runtime?.status === "offline" && (
-                        <Badge variant="brand">已暂存</Badge>
+                        <Badge variant="brand" className="motion-pop">已暂存</Badge>
                       )}
                       {runtime?.status === "error" && (
                         <>
-                          <Badge variant="negative">失败</Badge>
+                          <Badge variant="negative" className="motion-pop">失败</Badge>
                           <Button
                             type="button"
                             variant="outline"
