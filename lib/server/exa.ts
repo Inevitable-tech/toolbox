@@ -1,7 +1,7 @@
 import type { TransactionSql } from "postgres";
 import { canonical, db } from "./base";
 
-import { research, useWorkflow } from "./research-workflow";
+import { research, reviewPosts, useWorkflow } from "./research-workflow";
 import { repository, githubThreads } from "./community";
 import { brief, briefSummary, review, reviewSummary, screenshot } from "./enrichment";
 
@@ -154,7 +154,9 @@ export async function feedback(p: Product, lease: string) {
     if (results.every(r => r.status === "rejected")) throw results[0].reason;
     return pages;
   }
-  const pages = workflow ? (await research("feedback", p, read)).pages : await read();
+  const found = await read();
+  const candidates = [...new Map(found.map(page => [safe(page.url)?.href, page])).values()];
+  const pages = workflow ? await reviewPosts({name: shortName, url: p.url}, candidates) : candidates;
   const observations: Array<NonNullable<ReturnType<typeof review>> & { platform: string; author: string; date: string; url: string }> = [];
   const seen = new Set<string>();
   for (const page of pages) {

@@ -32,10 +32,11 @@ export function brief(text: string, summary: unknown) {
 export function review(text: string, summary: unknown, labels: string[]) {
   const source = text.split(/\n\s*(?:comments|replies|view all comments|评论区|全部评论|返信)(?:\s*[:：]?\s*\n|$)/i)[0];
   const data = fields(summary);
-  const excerpt = grounded(data.firsthand, source);
-  if (!excerpt || !labels.some(label => label && source.toLowerCase().includes(label.toLowerCase()))) return null;
+  if (!data.firsthand || !labels.some(label => label && source.toLowerCase().includes(label.toLowerCase()))) return null;
   const benefit = grounded(data.benefit, source);
   const drawback = grounded(data.drawback, source);
+  const excerpt = grounded(data.firsthand, source) || drawback || benefit;
+  if (!excerpt) return null;
   return { excerpt, benefit, drawback, sentiment: benefit && drawback ? "mixed" : benefit ? "positive" : drawback ? "negative" : "neutral" };
 }
 export async function screenshot(target: URL) {
