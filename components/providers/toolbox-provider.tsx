@@ -5,6 +5,7 @@ import { syncPendingImportsQueue } from "@/lib/api/bulk-import";
 import {
   ApiError,
   createTool,
+  toolSaveError,
   fetchSession,
   fetchTools,
   isAccountMismatchError,
@@ -962,7 +963,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         if (!(err instanceof ApiError)) {
           return enqueueLocally("网络中断，已暂存本机");
         }
-        return { ok: false, error: err.message };
+        return { ok: false, error: toolSaveError(err) };
       }
     },
     [commitCatalogAndPending, isOnline]
@@ -1056,7 +1057,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         const failedItem: PendingImportItem = {
           ...item,
           status: "failed",
-          error: err instanceof Error ? err.message : "提交失败",
+          error: toolSaveError(err),
         };
         await putPendingImport(failedItem, { epoch: scope.epoch });
         if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
@@ -1359,7 +1360,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           const failedItem: PendingImportItem = {
             ...item,
             status: "failed",
-            error: err instanceof Error ? err.message : "提交失败",
+            error: toolSaveError(err),
           };
           await putPendingImport(failedItem, { epoch: scope.epoch });
           if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;

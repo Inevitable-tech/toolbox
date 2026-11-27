@@ -41,6 +41,7 @@ import {
   type SavedToolUndoCheck,
   type UndoableImportItem,
 } from "@/lib/paste-import";
+import { isUrlEntry, libraryEmptyState } from "@/lib/library-view";
 import { buildSearchIndex, searchIndexedTools } from "@/lib/search";
 import type { ToolSummary } from "@/lib/types";
 import { analyzeInput, type BulkParsedItem } from "@/lib/url-parser";
@@ -62,6 +63,7 @@ export function HomeWorkspace() {
     isOnline,
     tools,
     toolsLoading,
+    syncMeta,
     pendingImports,
     syncingPending,
     homeQuery,
@@ -233,15 +235,14 @@ export function HomeWorkspace() {
     [scopedTools]
   );
 
-  const filteredTools = React.useMemo(() => {
-    if (analysis.mode === "bulk-url") {
-      return searchIndexedTools(searchIndex, "");
-    }
-    if (analysis.mode === "single-url" && analysis.singleUrl?.parsed.domain) {
-      return searchIndexedTools(searchIndex, analysis.singleUrl.parsed.domain);
-    }
-    return searchIndexedTools(searchIndex, homeQuery);
-  }, [analysis, searchIndex, homeQuery]);
+  const urlEntry = (bulkModeHint && analysis.mode === "empty") || isUrlEntry(analysis.mode);
+  const filteredTools = React.useMemo(
+    () => searchIndexedTools(searchIndex, urlEntry ? "" : homeQuery),
+    [urlEntry, searchIndex, homeQuery]
+  );
+  const emptyState = urlEntry
+    ? null
+    : libraryEmptyState(analysis.mode, tools.length, Boolean(syncMeta?.lastSyncedAt));
 
   // Reset visible pagination window on query or scope change
   React.useEffect(() => {
@@ -1122,7 +1123,7 @@ export function HomeWorkspace() {
 
       {/* Library Meta Strip — only show header prose when filtering/searching; keep clean dither ledger at rest */}
       <h1 className="sr-only">工具库</h1>
-      {analysis.mode === "search" || scope !== "all" ? (
+      {!urlEntry && (analysis.mode === "search" || scope !== "all") ? (
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
             <div className="flex items-baseline gap-2">
@@ -1193,13 +1194,13 @@ export function HomeWorkspace() {
             </div>
           )}
         </>
-      ) : (
+      ) : emptyState ? (
         <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
           <PixelEmptyShelf className="h-12 w-20 mb-4" />
-          {analysis.mode === "search" || scope !== "all" ? (
+          {emptyState === "search" || emptyState === "scope" ? (
             <>
               <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
-                {analysis.mode === "search"
+                {emptyState === "search"
                   ? `未找到「${homeQuery}」`
                   : "暂无高口碑工具"}
               </h2>
@@ -1217,7 +1218,7 @@ export function HomeWorkspace() {
                 查看全部
               </Button>
             </>
-          ) : (
+          ) : emptyState === "library" ? (
             <>
               <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 工具库为空
@@ -1226,9 +1227,15 @@ export function HomeWorkspace() {
                 在上方粘贴官网或仓库网址即可收藏。
               </p>
             </>
+          ) : (
+            <p className="text-[13px] text-muted-foreground">
+              {isOnline
+                ? "暂时无法加载工具库，请重试同步。"
+                : "本机暂无工具库缓存，联网后可同步。"}
+            </p>
           )}
         </div>
-      )}
+      ) : null}
 
       <ImportToast
         toast={importToast}

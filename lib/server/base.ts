@@ -2,6 +2,7 @@ import postgres from "postgres";
 import { getServerSession, type NextAuthOptions } from "next-auth";
 import Google from "next-auth/providers/google";
 import { canonicalizeUrl } from "../url-parser";
+import { isTrustedOwnerRequest } from "./request-origin";
 
 function allowed(email?: string | null) {
   const list = process.env.TOOLBOX_ALLOWED_EMAILS;
@@ -64,13 +65,7 @@ export async function handle(fn: () => Promise<Response>) {
   }
 }
 export async function owner(req: Request) {
-  if (
-    !["GET", "HEAD"].includes(req.method) &&
-    req.headers.get("origin") &&
-    req.headers.get("origin") !==
-      new URL(process.env.NEXTAUTH_URL || req.url).origin
-  )
-    throw new Fault(403, "Invalid origin");
+  if (!isTrustedOwnerRequest(req)) throw new Fault(403, "Invalid origin");
   const id = (await user())?.id;
   if (!id) throw new Fault(401, "Sign in required");
   const expected = req.headers.get("X-Toolbox-Account");

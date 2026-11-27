@@ -6,9 +6,15 @@ import { ArrowRight } from "lucide-react";
 import { BayerDitherStrip, DitherAuthPlate } from "@/components/dither-primitives";
 import { PixelToolboxMark } from "@/components/pixel-art";
 import { Button } from "@/components/ui/button";
+import { LEGACY_PRODUCTION_ORIGIN } from "@/lib/toolbox-origins";
 
 export function AuthScreen() {
   const handleSignIn = () => {
+    if (window.location.origin === LEGACY_PRODUCTION_ORIGIN) {
+      // Start OAuth where its state cookie will be read on callback.
+      window.location.assign("/api/auth/signin/google");
+      return;
+    }
     void signIn("google", { callbackUrl: window.location.href });
   };
 

@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { isTrustedOwnerRequest } from "../lib/server/request-origin.ts";
+import { isUrlEntry, libraryEmptyState } from "../lib/library-view.ts";
+import { ApiError, toolSaveError } from "../lib/api/client.ts";
+
+const canonical = "https://tool.inevitable.tech";
+const legacy = "https://web-production-9a271802.up.railway.app";
+
+function request(method: string, host: string, origin?: string) {
+  const headers = new Headers({ host: new URL(host).host });
+  if (origin !== undefined) headers.set("origin", origin);
+  // Next can supply an internal URL behind Railway. Only the actual Host
+  // selects a configured public origin, regardless of forwarded headers.
+  headers.set("x-forwarded-host", new URL(canonical).host);
+  return new Request("http://localhost:8080/api/tools", { method, headers });
+}
+
+test("private requests work on both production hosts with same-origin writes", () => {
+  for (const origin of [canonical, legacy]) {
+    assert.equal(isTrustedOwnerRequest(request("GET", origin), canonical), true);
+    for (const method of ["POST", "PATCH", "DELETE"]) {
+      assert.equal(isTrustedOwnerRequest(request(method, origin, origin), canonical), true);
+    }
+  }
+});
+
+test("cross-host, unknown-host, opaque and missing mutation origins are rejected", () => {
+  const other = "https://other.up.railway.app";
+  for (const [host, origin] of [
+    [legacy, canonical], [canonical, legacy], [canonical, "null"],
+    [canonical, undefined], [canonical, canonical.replace("https:", "http:")],
+    [other, other], [other, canonical],
+  ] as const) {
+    assert.equal(isTrustedOwnerRequest(request("POST", host, origin), canonical), false);
+  }
+  assert.equal(isTrustedOwnerRequest(request("GET", other), canonical), false);
+  assert.equal(isTrustedOwnerRequest(request("POST", legacy, legacy), other), false);
+});
+
+test("local development keeps same-origin requests without NEXTAUTH_URL", () => {
+  const dev = "http://localhost:3000";
+  assert.equal(isTrustedOwnerRequest(request("POST", dev, dev), undefined), true);
+  assert.equal(isTrustedOwnerRequest(request("POST", dev, canonical), undefined), false);
+  assert.equal(isTrustedOwnerRequest(request("GET", legacy), undefined), false);
+});
+
+test("URL entry suppresses empty messaging while searches and true empty libraries differ", () => {
+  assert.equal(isUrlEntry("single-url"), true);
+  assert.equal(isUrlEntry("bulk-url"), true);
+  assert.equal(isUrlEntry("search"), false);
+  assert.equal(libraryEmptyState("single-url", 355, true), null);
+  assert.equal(libraryEmptyState("bulk-url", 0, true), null);
+  assert.equal(libraryEmptyState("search", 355, true), "search");
+  assert.equal(libraryEmptyState("empty", 355, true), "scope");
+  assert.equal(libraryEmptyState("empty", 0, true), "library");
+  assert.equal(libraryEmptyState("empty", 0, false), "unavailable");
+});
+
+test("save errors explain the next action in Chinese", () => {
+  assert.match(toolSaveError(new ApiError("Invalid origin", 403)), /刷新.*重试/);
+  assert.match(toolSaveError(new ApiError("Public URL required", 400)), /公开.*网址/);
+  assert.match(toolSaveError(new ApiError("Service unavailable", 503)), /稍后重试/);
+  assert.match(toolSaveError(new ApiError("Library limit reached", 429)), /移除/);
+});

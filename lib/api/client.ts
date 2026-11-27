@@ -61,6 +61,23 @@ export class ApiError extends Error {
   }
 }
 
+export function toolSaveError(err: unknown): string {
+  if (err instanceof ApiError) {
+    switch (err.status) {
+      case 400:
+      case 413:
+        return "请输入有效的公开网站或仓库网址。";
+      case 403:
+        return "当前页面无法收藏。请刷新页面后重试，或前往 tool.inevitable.tech 收藏。";
+      case 429:
+        return "工具库已达到收藏上限。请移除一个工具后重试。";
+      default:
+        break;
+    }
+  }
+  return "暂时无法收藏，请稍后重试。";
+}
+
 export function isAccountMismatchError(err: unknown): err is ApiError {
   return err instanceof ApiError && err.code === "ACCOUNT_MISMATCH";
 }
