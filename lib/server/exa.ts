@@ -1,3 +1,4 @@
+import { githubCover, githubRepo } from "../github-repo";
 import type { TransactionSql } from "postgres";
 import { canonical, db } from "./base";
 
@@ -90,7 +91,18 @@ export async function metadata(p: Product, lease: string) {
   const page = results.find((r) => safe(r.url)?.href === canonical(p.url).href);
   if (!page) throw Error("Official page unavailable");
   const links = (page.extras?.links || []).map(safe);
-  const name = page.title?.split(/ [|–—] /)[0]?.slice(0, 160) || p.name;
+  const repo = githubRepo(p.url);
+  let websiteUrl: string | undefined;
+  if (repo) {
+    try {
+      const response = await fetch("https://api.github.com/repos/" + repo, { signal: AbortSignal.timeout(5000) });
+      if (response.ok) {
+        const homepage = safe((await response.json()).homepage);
+        if (homepage && homepage.hostname !== "github.com") websiteUrl = homepage.href;
+      }
+    } catch { /* The repo still has a public link and social preview. */ }
+  }
+  const name = repo || page.title?.split(/ [|–—] /)[0]?.slice(0, 160) || p.name;
   const githubUrl =
     p.domain === "github.com"
       ? p.url
@@ -107,7 +119,8 @@ export async function metadata(p: Product, lease: string) {
   )?.href;
   const detail = {
     ...brief(page.text || "", page.summary),
-    bannerUrl: await screenshot(canonical(p.url)),
+    bannerUrl: repo ? githubCover(repo) : await screenshot(canonical(p.url)),
+    websiteUrl,
     githubUrl: githubUrl || null,
     xUrl: xUrl || null,
     sourceUrl: p.url,

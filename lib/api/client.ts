@@ -1,3 +1,4 @@
+import { githubCover, githubRepo } from "../github-repo.ts";
 import type { TrafficSort } from "@/lib/traffic";
 import type {
   CommunityEvidence,
@@ -443,8 +444,10 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   const x = asString(
     linksRaw.x ?? detailObj.xUrl ?? r.xUrl ?? r.twitterUrl ?? r.x
   );
+  const repo = githubRepo(canonicalUrl);
+  const storedCover = asString(r.bannerUrl ?? detailObj.bannerUrl ?? r.screenshotUrl ?? r.thumbnailUrl);
   const isCanonicalRepo =
-    canonicalUrl.includes("github.com/") || canonicalUrl.includes("gitlab.com/");
+    Boolean(repo) || /^https:\/\/gitlab\.com\//i.test(canonicalUrl);
 
   const website =
     asString(
@@ -494,7 +497,7 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   return {
     traffic: (r.traffic as ToolSummary["traffic"]) ?? null,
     id: String(r.id ?? canonicalUrl),
-    name: asString(r.name ?? r.title) ?? domain ?? "未命名工具",
+    name: repo ?? asString(r.name ?? r.title) ?? domain ?? "未命名工具",
     domain,
     canonicalUrl,
     displayUrl: asString(r.displayUrl ?? detailObj.sourceUrl) ?? canonicalUrl,
@@ -503,9 +506,7 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
     summary: description,
     useCases,
     features,
-    screenshotUrl: asString(
-      r.bannerUrl ?? detailObj.bannerUrl ?? r.screenshotUrl ?? r.thumbnailUrl
-    ),
+    screenshotUrl: repo && (!storedCover || storedCover.startsWith("https://image.thum.io/")) ? githubCover(repo) : storedCover,
     screenshotCapturedAt: asString(
       r.screenshotCapturedAt ?? detailObj.screenshotCapturedAt ?? r.lastCheckedAt
     ),

@@ -110,7 +110,8 @@ export function ToolBanner({
           onLoad={event => setImgState(previewState(event.currentTarget))}
           onError={() => setImgState("error")}
           className={cn(
-            "absolute inset-0 h-full w-full object-cover transition-opacity duration-200",
+            "absolute inset-0 h-full w-full transition-opacity duration-200",
+            screenshotUrl.startsWith("https://opengraph.githubassets.com/") ? "object-contain bg-white" : "object-cover",
             screenshotUrl.startsWith("https://image.thum.io/") ? "object-top" : "object-center",
             imgState === "loaded" ? "opacity-100" : "opacity-0"
           )}

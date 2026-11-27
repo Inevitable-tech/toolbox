@@ -241,3 +241,17 @@ test("bilingual capability search keeps exact matches first and respects qualifi
   assert.deepEqual(ids("voice transcription pricing"), []);
   assert.deepEqual(ids(""), ["0", "1", "2"]);
 });
+
+test("saved GitHub repositories show their own identity and preview", () => {
+  const url = "https://github.com/emilkowalski/skills";
+  const tool = normalizeToolDetail({ url, name: "GitHub", bannerUrl: "https://image.thum.io/get/old", detail: { websiteUrl: "https://aiforui.dev/skills" } });
+  assert.equal(tool.name, "emilkowalski/skills");
+  assert.equal(tool.screenshotUrl, "https://opengraph.githubassets.com/1/emilkowalski/skills");
+  assert.equal(tool.links.github, url);
+  assert.equal(tool.links.website, "https://aiforui.dev/skills");
+  for (const other of [url + "/issues/1", "https://github.com/topics/design", "https://example.com/github.com/a/b"]) {
+    const saved = normalizeToolSummary({ url: other, name: "Saved page" });
+    assert.equal(saved.name, "Saved page");
+    assert.equal(saved.links.website, other);
+  }
+});
