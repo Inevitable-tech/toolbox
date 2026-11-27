@@ -64,7 +64,7 @@ let dbPromise: Promise<IDBDatabase | null> | null = null;
 // closed connection). The record lives outside IndexedDB so it survives that
 // failure, hides the tool from cached reads, and is retried on the next load.
 // ---------------------------------------------------------------------------
-const REMOVED_KEY_PREFIX = "toolbox:removed-tools:";
+export const REMOVED_KEY_PREFIX = "toolbox:removed-tools:";
 const memoryRemoved = new Map<string, Set<string>>();
 
 function removalStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> | null {
@@ -278,10 +278,10 @@ export async function replaceCatalogTools(
   userId: string,
   tools: ToolSummary[],
   syncedAt: string,
-  opts?: DbWriteOptions
+  opts?: DbWriteOptions & { isCurrent?: () => boolean }
 ): Promise<boolean> {
   const db = await openDbForAccountWrite(userId, opts);
-  if (!db) return false;
+  if (!db || opts?.isCurrent?.() === false) return false;
 
   const tx = db.transaction(
     [STORES.catalog, STORES.syncMeta, STORES.details, STORES.notes],
@@ -299,7 +299,7 @@ export async function replaceCatalogTools(
     deleteByUserIndex(tx.objectStore(STORES.notes), userId, keep),
   ]);
 
-  if (!accountGuard.canWriteToStorage(userId, opts?.epoch)) {
+  if (opts?.isCurrent?.() === false || !accountGuard.canWriteToStorage(userId, opts?.epoch)) {
     try {
       tx.abort();
     } catch {
@@ -328,7 +328,10 @@ export async function replaceCatalogTools(
   metaStore.put(meta);
 
   await waitForTransaction(tx);
-  unmarkToolsRemoved(userId);
+  if (opts?.isCurrent?.() === false) return false;
+  // A newly saved membership supersedes its marker. Keep outstanding deletes
+  // until their draft and feed cleanup also succeeds.
+  unmarkToolsRemoved(userId, keep);
   return true;
 }
 

@@ -233,7 +233,12 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         if (err instanceof ApiError && err.status === 404) {
           // The bookmark is gone for this account (removed in another tab or
           // device). Its cached detail and private notes must not stay readable.
+          const previouslySaved = Boolean(cachedDetail || fallbackSummary);
           void forgetMissingTool(scope.accountId, toolId, scope.epoch);
+          if (previouslySaved) {
+            router.replace("/");
+            return;
+          }
         }
         if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
           setAccessError(
@@ -254,7 +259,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         }
       }
     },
-    [user, accountEpoch, toolId, isOnline, forgetMissingTool]
+    [user, accountEpoch, toolId, isOnline, forgetMissingTool, router]
   );
 
   React.useEffect(() => {

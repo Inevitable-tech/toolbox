@@ -168,3 +168,20 @@ test("a complete catalog snapshot drops cached details and notes of tools remove
     fx.restore();
   }
 });
+
+test("a catalog request started before removal cannot restore its old bookmark", async () => {
+  const fx = installFixtures();
+  try {
+    const { epoch } = accountGuard.activate("race-user");
+    const snapshot = [tool("keep"), tool("removed")];
+    await replaceCatalogTools("race-user", snapshot, "2026-11-27T10:00:00Z", { epoch });
+    await forgetTool("race-user", "removed", { epoch });
+    const wrote = await replaceCatalogTools("race-user", snapshot, "2026-11-27T10:00:01Z", {
+      epoch, isCurrent: () => false,
+    });
+    assert.equal(wrote, false);
+    assert.deepEqual((await readCatalogTools("race-user")).map(item => item.id), ["keep"]);
+  } finally {
+    fx.restore();
+  }
+});

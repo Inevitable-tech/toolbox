@@ -39,6 +39,7 @@ import {
   readSyncMeta,
   replaceCatalogTools,
   retryRemovedToolCleanup,
+  REMOVED_KEY_PREFIX,
   upsertCatalogTool,
   writeSyncMeta,
 } from "@/lib/offline/db";
@@ -233,6 +234,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const homeScrollRef = React.useRef<number>(0);
   const homeQueryRef = React.useRef<string>("");
   const activeUserIdRef = React.useRef<string | null>(null);
+  const catalogRevision = React.useRef(0);
   const catalogToolsRef = React.useRef<ToolSummary[]>([]);
   const pendingImportsRef = React.useRef<PendingImportItem[]>([]);
   const syncingPendingRef = React.useRef<boolean>(false);
@@ -370,6 +372,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
   const hydrateFromLocal = React.useCallback(
     async (userId: string, epoch: number) => {
+      const revision = catalogRevision.current;
       await retryRemovedToolCleanup(userId, { epoch }).catch(() => undefined);
       if (!accountGuard.isCurrent(userId, epoch)) return;
       const [cachedTools, meta, pending] = await Promise.all([
@@ -378,6 +381,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         listPendingImports(userId),
       ]);
       if (!accountGuard.isCurrent(userId, epoch)) return;
+      if (revision !== catalogRevision.current) return;
       commitCatalogAndPending(userId, epoch, cachedTools, pending);
       setSyncMeta(meta);
       setToolsLoading(false);
@@ -393,8 +397,10 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         : null;
       if (!scope) return;
 
+      const revision = ++catalogRevision.current;
+      const isCurrent = () => revision === catalogRevision.current && accountGuard.isCurrent(scope.accountId, scope.epoch);
       const existingMeta = await readSyncMeta(userId);
-      if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      if (!isCurrent()) return;
 
       const syncingMeta: SyncMeta = {
         userId,
@@ -412,16 +418,16 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           epoch: scope.epoch,
           signal: scope.signal,
         });
-        if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+        if (!isCurrent()) return;
 
         const syncedAt = new Date().toISOString();
         const wrote = await replaceCatalogTools(userId, freshTools, syncedAt, {
-          epoch: scope.epoch,
+          epoch: scope.epoch, isCurrent,
         });
-        if (!wrote || !accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+        if (!wrote || !isCurrent()) return;
 
         const pending = await listPendingImports(userId);
-        if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+        if (!isCurrent()) return;
 
         commitCatalogAndPending(userId, scope.epoch, freshTools, pending);
         setSyncMeta({
@@ -438,7 +444,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           isAbortLikeError(err) ||
           isAccountMismatchError(err) ||
           isUnauthorizedError(err) ||
-          !accountGuard.isCurrent(scope.accountId, scope.epoch)
+          !isCurrent()
         ) {
           return;
         }
@@ -459,11 +465,11 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
               lastError: message,
             };
         await writeSyncMeta(fallbackMeta, { epoch: scope.epoch });
-        if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+        if (isCurrent()) {
           setSyncMeta(fallbackMeta);
         }
       } finally {
-        if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+        if (isCurrent()) {
           setToolsLoading(false);
         }
       }
@@ -816,7 +822,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       if (now - lastFocusCheckRef.current < 1500) return;
       lastFocusCheckRef.current = now;
-      void reconcileSession();
+      void reconcileSession({ refreshOnSameUser: true });
     };
 
     window.addEventListener("focus", checkOnReturn);
@@ -1179,21 +1185,43 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
    * failures are recorded by forgetTool and retried on the next load, so the
    * in-memory catalog can drop the tool immediately either way.
    */
+  const hideRemovedTools = React.useCallback(
+    (accountId: string, epoch: number, ids: Set<string>) => {
+      if (!accountGuard.isCurrent(accountId, epoch)) return;
+      ++catalogRevision.current;
+      const nextCatalog = catalogToolsRef.current.filter(tool => !ids.has(tool.id));
+      commitCatalogAndPending(accountId, epoch, nextCatalog, pendingImportsRef.current);
+      setToolsLoading(false);
+    }, [commitCatalogAndPending]
+  );
+
+  React.useEffect(() => {
+    const onRemoval = (event: StorageEvent) => {
+      const accountId = activeUserIdRef.current;
+      if (!accountId || event.key !== REMOVED_KEY_PREFIX + accountId || !event.newValue) return;
+      let ids: unknown;
+      try { ids = JSON.parse(event.newValue); } catch { return; }
+      if (!Array.isArray(ids) || !ids.every(id => typeof id === "string")) return;
+      const epoch = accountGuard.getEpoch();
+      hideRemovedTools(accountId, epoch, new Set(ids));
+      void refreshCatalogForUser(accountId, epoch);
+    };
+    window.addEventListener("storage", onRemoval);
+    return () => window.removeEventListener("storage", onRemoval);
+  }, [hideRemovedTools, refreshCatalogForUser]);
+
   const dropToolLocally = React.useCallback(
     async (accountId: string, epoch: number, toolId: string) => {
-      await forgetTool(accountId, toolId, { epoch }).catch(() => undefined);
+      hideRemovedTools(accountId, epoch, new Set([toolId]));
+      const cleanup = forgetTool(accountId, toolId, { epoch }).catch(() => undefined);
       void syncToolShell(toolId, "forget");
       for (const [k, v] of syncedPendingOutcomesRef.current.entries()) {
-        if (v.toolId === toolId) {
-          syncedPendingOutcomesRef.current.delete(k);
-        }
+        if (v.toolId === toolId) syncedPendingOutcomesRef.current.delete(k);
       }
-      if (accountGuard.isCurrent(accountId, epoch)) {
-        const nextCatalog = catalogToolsRef.current.filter((t) => t.id !== toolId);
-        commitCatalogAndPending(accountId, epoch, nextCatalog, pendingImportsRef.current);
-      }
+      await cleanup;
+      if (accountGuard.isCurrent(accountId, epoch)) void refreshCatalogForUser(accountId, epoch);
     },
-    [commitCatalogAndPending]
+    [hideRemovedTools, refreshCatalogForUser]
   );
 
   const forgetMissingTool = React.useCallback(
