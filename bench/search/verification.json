@@ -1,0 +1,188 @@
+{
+  "cold": {
+    "n": 7,
+    "p50": 444.04249999206513,
+    "p95": 466.77808405365795
+  },
+  "warm": {
+    "n": 39,
+    "p50": 47.76225000387058,
+    "p95": 66.75183400511742
+  },
+  "cold_samples": [
+    465.21337499143556,
+    431.56258296221495,
+    442.4190829740837,
+    415.9357079770416,
+    444.04249999206513,
+    448.44083400676027,
+    466.77808405365795
+  ],
+  "queries": [
+    {
+      "query": "design inspiration gallery",
+      "ms": 33.940333989448845
+    },
+    {
+      "query": "UI 灵感库",
+      "ms": 33.5699170245789
+    },
+    {
+      "query": "browse curated interface examples",
+      "ms": 31.376500031910837
+    },
+    {
+      "query": "voice transcription",
+      "ms": 49.991541949566454
+    },
+    {
+      "query": "语音转文字",
+      "ms": 333.7765419855714
+    },
+    {
+      "query": "audio 转写",
+      "ms": 32.92833303567022
+    },
+    {
+      "query": "turn spoken words into written text",
+      "ms": 34.12299999035895
+    },
+    {
+      "query": "agent orchestration",
+      "ms": 66.75183400511742
+    },
+    {
+      "query": "多个智能体协作",
+      "ms": 50.33383402042091
+    },
+    {
+      "query": "agent 工作流",
+      "ms": 34.12224998464808
+    },
+    {
+      "query": "coordinate a team of AI agents",
+      "ms": 65.21241698646918
+    },
+    {
+      "query": "agent memory",
+      "ms": 64.92037500720471
+    },
+    {
+      "query": "智能体长期记忆",
+      "ms": 36.01220797281712
+    },
+    {
+      "query": "persistent memory for agents",
+      "ms": 32.76420902693644
+    },
+    {
+      "query": "给 agent 加记忆",
+      "ms": 33.095791994128376
+    },
+    {
+      "query": "screen recorder",
+      "ms": 40.03683303017169
+    },
+    {
+      "query": "录屏工具",
+      "ms": 45.92012503417209
+    },
+    {
+      "query": "record my Mac screen",
+      "ms": 47.43716702796519
+    },
+    {
+      "query": "屏幕 recording",
+      "ms": 50.21141702309251
+    },
+    {
+      "query": "URL shortener",
+      "ms": 51.08516599284485
+    },
+    {
+      "query": "短链接",
+      "ms": 51.00645899074152
+    },
+    {
+      "query": "shorten a long URL",
+      "ms": 32.042000035289675
+    },
+    {
+      "query": "链接缩短工具",
+      "ms": 50.71945901727304
+    },
+    {
+      "query": "儿童自行车维修预约",
+      "ms": 50.284541968721896
+    },
+    {
+      "query": "order a replacement dishwasher gasket",
+      "ms": 47.289749956689775
+    },
+    {
+      "query": "羊驼牧场门票",
+      "ms": 36.58054198604077
+    },
+    {
+      "query": "buy a violin bow",
+      "ms": 30.930500011891127
+    },
+    {
+      "query": "deepgram.com",
+      "ms": 51.41395900864154
+    },
+    {
+      "query": "Mobbin",
+      "ms": 54.917041037697345
+    },
+    {
+      "query": "mastra.ai",
+      "ms": 44.14908302715048
+    },
+    {
+      "query": "collectui.com",
+      "ms": 49.41583302570507
+    },
+    {
+      "query": "Where can I find examples of real app interfaces?",
+      "ms": 56.64637504378334
+    },
+    {
+      "query": "把说话的内容自动变成文字",
+      "ms": 60.317291994579136
+    },
+    {
+      "query": "run multiple cooperating AI workers",
+      "ms": 35.20041599404067
+    },
+    {
+      "query": "store context between agent sessions",
+      "ms": 49.61945797549561
+    },
+    {
+      "query": "capture video of my desktop",
+      "ms": 49.27308397600427
+    },
+    {
+      "query": "把网址变短方便分享",
+      "ms": 48.9623750327155
+    },
+    {
+      "query": "book a grand piano tuning appointment",
+      "ms": 36.01512499153614
+    },
+    {
+      "query": "设计集合站",
+      "ms": 47.76225000387058
+    }
+  ],
+  "gemma_cold_process_ms": [
+    15969.71770800883,
+    13871.398249990307,
+    13202.90400000522,
+    13756.046291033272,
+    15322.036291996483
+  ],
+  "application_commit": "cf2fba4f73bffc3e8b00dbc5867f4da95b0ee278",
+  "production_deployment": "51d82823-fd18-406d-879e-b24384e2603a"
+}
