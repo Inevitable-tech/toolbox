@@ -126,6 +126,17 @@
   background-size: 16px 16px;
 }
 
+/* Dotted landing paper behind the masthead plate only; fades to plain paper so
+   lower reading content never sits on texture. */
+.dither-canvas-top {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(to bottom, transparent 0, transparent 300px, var(--background) 520px),
+    radial-gradient(rgba(15, 23, 38, 0.075) 1px, transparent 0);
+  background-size: 100% 100%, 16px 16px;
+  background-repeat: no-repeat, repeat;
+}
+
 .dither-matrix-subtle {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%230f1726' fill-opacity='0.06'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%230f1726' fill-opacity='0.06'/%3E%3C/svg%3E");
   image-rendering: pixelated;

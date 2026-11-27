@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { ImportToast, type ImportToastData } from "@/components/import-toast";
 import { PillSearchBar, type InventoryScope } from "@/components/pill-search-bar";
-import { DitherRule, PixelEmptyShelf } from "@/components/pixel-art";
+import { PixelEmptyShelf } from "@/components/pixel-art";
+import { BayerDitherStrip, DitherPlateArt } from "@/components/dither-primitives";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolCard } from "@/components/tool-card";
 import { Badge } from "@/components/ui/badge";
@@ -916,8 +917,33 @@ export function HomeWorkspace() {
 
   return (
     <div className="space-y-5">
-      {/* Tactile Wide Pill Search + Elastic Circular Shortcuts + Single/Bulk URL Import */}
-      <section aria-label="搜索与收藏" className="pt-2 pb-1 space-y-3.5">
+      {/* Library title plate — same plate / editorial title / primary action as the sign-in page */}
+      <section
+        aria-labelledby="library-title"
+        className="field-plate overflow-hidden rounded-[12px] lg:grid lg:grid-cols-[minmax(0,248px)_minmax(0,1fr)]"
+      >
+        <DitherPlateArt
+          seed="toolbox-library"
+          cols={112}
+          rows={14}
+          framed={false}
+          className="h-[52px] sm:h-[64px] w-full border-b border-border lg:hidden"
+        />
+        <div className="relative hidden lg:block border-r border-border">
+          <DitherPlateArt seed="toolbox-library" className="absolute inset-0 h-full w-full" />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6 lg:px-8 lg:py-7">
+          <div className="space-y-2.5">
+            <h1
+              id="library-title"
+              className="font-editorial text-[28px] sm:text-[34px] font-medium leading-[1.06] tracking-[-0.025em] text-foreground"
+            >
+              工具库
+            </h1>
+            <BayerDitherStrip cols={52} rows={3} direction="ltr" className="h-[5px] max-w-[300px]" />
+          </div>
+          {/* Tactile Wide Pill Search + Elastic Circular Shortcuts + Single/Bulk URL Import */}
+          <div className="space-y-3.5 [&>*]:mx-0">
         <PillSearchBar
           inputRef={inputRef}
           value={homeQuery}
@@ -941,7 +967,7 @@ export function HomeWorkspace() {
 
         {/* Single URL canonical confirmation bar */}
         {analysis.mode === "single-url" && analysis.singleUrl && (
-          <div className="mx-auto flex max-w-[740px] flex-wrap items-center justify-between gap-2 rounded-[10px] border border-border bg-card px-4 py-2.5 text-[12px] shadow-[0_1px_0_rgba(19,18,16,0.05)]">
+          <div className="mx-auto flex max-w-[740px] flex-wrap items-center justify-between gap-2 rounded-[10px] bg-[var(--surface-tint)] px-4 py-2.5 text-[12px]">
             <div className="flex items-center gap-2 min-w-0">
               <Badge variant="outline" className="font-mono text-[10.5px]">
                 {analysis.singleUrl.existingToolId ? "已收藏" : "识别到网址"}
@@ -962,7 +988,7 @@ export function HomeWorkspace() {
 
         {/* Bulk URL Panel per PRD 39 */}
         {analysis.mode === "bulk-url" && analysis.bulk && (
-          <div className="field-plate mx-auto max-w-[740px] rounded-[11px] p-4 space-y-3">
+          <div className="mx-auto max-w-[740px] rounded-[10px] bg-[var(--surface-tint)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
                 <span className="font-semibold text-foreground">批量识别结果</span>
@@ -1140,6 +1166,8 @@ export function HomeWorkspace() {
             </button>
           </div>
         )}
+          </div>
+        </div>
       </section>
 
       {/* Offline Pending Queue Banner */}
@@ -1240,7 +1268,6 @@ export function HomeWorkspace() {
       )}
 
       {/* Compact Library Ledger: Scope Tabs + Match Meta + Sort Select + Dither Rule */}
-      <h1 className="sr-only">工具库</h1>
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -1335,7 +1362,6 @@ export function HomeWorkspace() {
             </Select>
           </div>
         </div>
-        <DitherRule />
       </div>
       {/* Tool Card Grid */}
       {toolsLoading ? (
@@ -1343,9 +1369,12 @@ export function HomeWorkspace() {
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="linear-card overflow-hidden rounded-[10px]">
               <Skeleton className="aspect-[15/8] w-full rounded-none" />
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-4 w-16" />
+              <div className="space-y-2.5 px-4 pt-3.5 pb-3.5">
+                <Skeleton className="h-5 w-32" />
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
               </div>
             </div>
           ))}
@@ -1387,7 +1416,7 @@ export function HomeWorkspace() {
           )}
         </>
       ) : emptyState ? (
-        <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
+        <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center">
           <PixelEmptyShelf className="h-12 w-20 mb-4" />
           {emptyState === "search" || emptyState === "scope" ? (
             <>

@@ -182,10 +182,100 @@ export function DitherAuthPlate({ className }: { className?: string }) {
   );
 }
 
+type DitherCell = { x: number; y: number; fill: string; opacity: number };
+
 /**
- * Deterministic Bayer 4x4 ordered-dither fallback specimen banner for ToolBanner.
- * Uses strictly the Cyanotype Field Guide palette (mineral paper, Prussian ink,
- * single Risograph ultramarine cobalt) with deterministic composition per domain.
+ * Seeded variant of the landing plate composition: Prussian ink ridge with
+ * horizontal print bands, plus one Risograph cobalt aperture and halo.
+ * The landing plate is the fixed reference; every fallback cover and
+ * masthead plate is a sibling of it rather than a different texture.
+ */
+function plateCells(cols: number, rows: number, seed: string | null): DitherCell[] {
+  const hash = seed ? hashString(seed) : 0;
+  const cx = seed ? 0.56 + ((hash >> 2) % 26) / 100 : 0.68;
+  const cy = seed ? 0.36 + ((hash >> 7) % 14) / 100 : 0.42;
+  const radius = seed ? 0.19 + ((hash >> 11) % 6) / 100 : 0.23;
+  const halo = radius + 0.13;
+  const phase = seed ? -0.6 + ((hash >> 14) % 7) * 0.45 : -0.6;
+  const ridgeBase = seed ? 0.64 + ((hash >> 17) % 8) / 100 : 0.62;
+  const bands = seed ? [0.71, 0.8, 0.89].map((v) => v + ((hash >> 20) % 3) / 100) : [45 / 63, 51 / 63, 57 / 63];
+  const bandRows = new Set(bands.map((v) => Math.round(v * (rows - 1))));
+  const aspect = (cols / rows) / (80 / 64);
+  // Wide cover crops (15:8) keep the aperture clear of the top edge and let
+  // the ink ridge sit lower so a grid of fallbacks stays light.
+  const wide = seed !== null && aspect > 1.3;
+  // Banner strips (mobile masthead) need a larger, centred aperture to read at 56px tall.
+  const band = seed !== null && aspect > 4;
+
+  const out: DitherCell[] = [];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const nx = x / (cols - 1);
+      const ny = y / (rows - 1);
+      const t = bayerThreshold(x, y);
+      const dist = band
+        ? Math.hypot((nx - cx) * 1.18 * aspect, ny - 0.5) * 0.42
+        : Math.hypot((nx - cx) * 1.18 * aspect, ny - cy);
+
+      if (dist < radius) {
+        if (0.92 - (dist / radius) * 0.45 > t) out.push({ x, y, fill: "#1d4ed8", opacity: 0.94 });
+        continue;
+      }
+      if (dist < halo && (1 - (dist - radius) / (halo - radius)) * 0.55 > t) {
+        out.push({ x, y, fill: "#1d4ed8", opacity: 0.56 });
+        continue;
+      }
+
+      const ridge = ridgeBase + (wide ? 0.1 : 0) + 0.12 * Math.sin(nx * Math.PI * 2.1 + phase) - nx * 0.12;
+      let inkDensity =
+        ny > ridge
+          ? 0.28 + Math.min((ny - ridge) * 1.9, 0.58)
+          : Math.max(0, (1 - nx) * 0.24 * (1 - ny * 0.7));
+      if (bandRows.has(y) && !(wide && ny < ridgeBase + 0.1)) inkDensity = Math.max(inkDensity, 0.78 * (1 - nx * 0.35));
+      if (inkDensity > t) out.push({ x, y, fill: "#0f1726", opacity: ny > ridge ? 0.84 : 0.3 });
+    }
+  }
+  return out;
+}
+
+/**
+ * Landing-family plate artwork for any surface: fallback covers, the library
+ * masthead and shared dossiers. Same palette, matrix and inset frame as the
+ * sign-in plate, with the composition seeded by domain.
+ */
+export function DitherPlateArt({
+  seed,
+  cols = 80,
+  rows = 64,
+  framed = true,
+  className,
+}: {
+  seed: string;
+  cols?: number;
+  rows?: number;
+  framed?: boolean;
+  className?: string;
+}) {
+  const rects = React.useMemo(() => plateCells(cols, rows, seed || "toolbox"), [cols, rows, seed]);
+  return (
+    <div aria-hidden="true" className={cn("relative overflow-hidden bg-[#e7edf6] select-none", className)}>
+      <svg
+        viewBox={`0 0 ${cols} ${rows}`}
+        preserveAspectRatio="xMidYMid slice"
+        className="pixel-crisp block h-full w-full"
+      >
+        {rects.map((r, i) => (
+          <rect key={i} x={r.x} y={r.y} width="1" height="1" fill={r.fill} fillOpacity={r.opacity} />
+        ))}
+      </svg>
+      {framed && <div className="pointer-events-none absolute inset-2.5 sm:inset-3 border border-[#0f1726]/14" />}
+    </div>
+  );
+}
+
+/**
+ * Fallback cover for ToolBanner when no website capture is available.
+ * Exact 15:8 grid matching snapshot proportions.
  */
 export function DitherSpecimenCanvas({
   seed,
@@ -196,80 +286,13 @@ export function DitherSpecimenCanvas({
   size?: "card" | "detail";
   className?: string;
 }) {
-  // Exact 15:8 grid (1.875) matching ToolBanner's 720x384 snapshot proportion with zero slice distortion
-  const cols = size === "detail" ? 120 : 75;
-  const rows = size === "detail" ? 64 : 40;
-
-  const rects = React.useMemo(() => {
-    const hash = hashString(seed || "toolbox");
-    const variant = hash % 4;
-    const focusX = 0.58 + ((hash >> 3) % 26) / 100;
-    const focusY = 0.24 + ((hash >> 8) % 28) / 100;
-
-    const out: Array<{ x: number; y: number; fill: string; opacity: number }> = [];
-
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const nx = x / (cols - 1);
-        const ny = y / (rows - 1);
-        const t = bayerThreshold(x, y);
-
-        let inkDensity = 0;
-        let accentDensity = 0;
-
-        if (variant === 0) {
-          const d = Math.hypot((nx - focusX) * 1.65, ny - focusY);
-          accentDensity = d < 0.28 ? (1 - d / 0.28) * 0.72 : 0;
-          inkDensity = Math.max(0, nx * 0.42 + (1 - ny) * 0.14 - 0.1);
-        } else if (variant === 1) {
-          const diag = nx * 0.78 + (1 - ny) * 0.45;
-          inkDensity = Math.max(0, (diag - 0.35) * 0.68);
-          if (Math.abs(nx - focusX) < 0.11 && ny < 0.65) {
-            accentDensity = (1 - ny / 0.65) * 0.78;
-          }
-        } else if (variant === 2) {
-          const wave = 0.42 + 0.18 * Math.sin(nx * Math.PI * 2.4 + (hash % 5));
-          inkDensity = ny < wave ? (wave - ny) * 0.85 : (ny - wave) * 0.22;
-          const d = Math.hypot((nx - focusX) * 1.7, ny - 0.34);
-          if (d < 0.22) accentDensity = (1 - d / 0.22) * 0.82;
-        } else {
-          const corner = Math.max(0, nx - 0.28) * Math.max(0, 1 - ny * 0.85);
-          inkDensity = corner * 0.74;
-          if (nx > focusX - 0.08 && nx < focusX + 0.12 && ny > 0.12 && ny < 0.56) {
-            accentDensity = 0.66 * (1 - Math.abs(ny - 0.34) / 0.26);
-          }
-        }
-
-        if (accentDensity > t) {
-          out.push({ x, y, fill: "#1d4ed8", opacity: 0.78 });
-        } else if (inkDensity > t) {
-          out.push({ x, y, fill: "#0f1726", opacity: 0.22 });
-        }
-      }
-    }
-
-    return out;
-  }, [seed, cols, rows]);
-
   return (
-    <svg
-      viewBox={`0 0 ${cols} ${rows}`}
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-      className={cn("pixel-crisp block h-full w-full", className)}
-    >
-      {rects.map((r, idx) => (
-        <rect
-          key={idx}
-          x={r.x}
-          y={r.y}
-          width="1"
-          height="1"
-          fill={r.fill}
-          fillOpacity={r.opacity}
-        />
-      ))}
-    </svg>
+    <DitherPlateArt
+      seed={seed}
+      cols={size === "detail" ? 120 : 75}
+      rows={size === "detail" ? 64 : 40}
+      className={className}
+    />
   );
 }
 
@@ -302,7 +325,7 @@ export function FieldSectionHeader({
       <div className="flex flex-wrap items-baseline gap-2">
         <h2
           id={id}
-          className="text-[15px] font-semibold tracking-[-0.018em] text-foreground"
+          className="font-editorial text-[19px] font-medium leading-tight tracking-[-0.02em] text-foreground"
         >
           {title}
         </h2>
