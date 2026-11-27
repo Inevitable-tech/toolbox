@@ -165,7 +165,7 @@ export function ImportToast({
                 onClick={onUndo}
                 disabled={undoing}
                 className={cn(
-                  "motion-pop inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1",
+                  "motion-pop inline-flex h-7 pointer-coarse:h-11 items-center gap-1 rounded-md border px-2.5 pointer-coarse:px-3.5 text-[12px] font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-1",
                   view.tone === "ok"
                     ? "border-[var(--positive-border)] bg-white/90 text-[var(--positive)] hover:bg-white"
                     : view.tone === "warning"
@@ -186,7 +186,7 @@ export function ImportToast({
               type="button"
               onClick={onDismiss}
               aria-label="关闭提示"
-              className="flex h-7 w-7 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="flex h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-md opacity-70 transition-opacity hover:opacity-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>

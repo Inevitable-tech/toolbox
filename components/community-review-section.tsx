@@ -257,7 +257,7 @@ function PointGroup({
                     onClick={() => onToggle(key)}
                     aria-expanded={expanded}
                     aria-controls={`${prefix}-evidence-${idx}`}
-                    className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-transparent px-1.5 py-0.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-secondary/70 hover:text-foreground cursor-pointer"
+                    className="touch-hit mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-transparent px-1.5 py-0.5 text-[11.5px] font-medium text-muted-foreground transition-colors hover:border-border hover:bg-secondary/70 hover:text-foreground cursor-pointer"
                   >
                     <span>{expanded ? "收起" : `依据 (${point.evidence.length})`}</span>
                     {/* One chevron that rotates, so the control reads as the same object changing state */}
@@ -306,7 +306,7 @@ function PointGroup({
                             href={ev.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-[var(--brand-ink)]"
+                            className="touch-hit inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-[var(--brand-ink)]"
                           >
                             <span>原帖</span>
                             <ExternalLink className="h-3 w-3" />

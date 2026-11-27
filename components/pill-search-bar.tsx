@@ -73,6 +73,21 @@ export function PillSearchBar({
     scope !== "all" ||
     bulkModeHint;
 
+  // The reveal stagger exists only while the rail is entering. Once settled, delays drop to 0
+  // so press release, hover and re-hide never lag behind the pointer.
+  // Derived during render (not in an effect) so the first revealed frame already carries delays.
+  const [prevContracted, setPrevContracted] = React.useState(isContracted);
+  const [staggering, setStaggering] = React.useState(false);
+  if (prevContracted !== isContracted) {
+    setPrevContracted(isContracted);
+    setStaggering(isContracted);
+  }
+  React.useEffect(() => {
+    if (!staggering) return;
+    const timer = window.setTimeout(() => setStaggering(false), 360);
+    return () => window.clearTimeout(timer);
+  }, [staggering]);
+
   // Collapse back to wide resting pill when clicking outside and input is empty & default scope
   React.useEffect(() => {
     const handlePointerDown = (event: PointerEvent) => {
@@ -274,7 +289,7 @@ export function PillSearchBar({
             label="高口碑工具（好评率 ≥ 60%）"
             active={scope === "top-rated" && !bulkModeHint}
             revealed={isContracted}
-            delayMs={35}
+            delayMs={staggering ? 35 : 0}
             onClick={() => {
               setEngaged(true);
               if (bulkModeHint) onToggleBulkMode();
@@ -288,7 +303,7 @@ export function PillSearchBar({
           <ShortcutOrb
             label="查看产品更新动态流"
             revealed={isContracted}
-            delayMs={65}
+            delayMs={staggering ? 65 : 0}
             onClick={() => {
               onNavigateFeed();
             }}
@@ -300,7 +315,7 @@ export function PillSearchBar({
             label={bulkModeHint ? "退出批量粘贴模式" : "批量粘贴导入网址"}
             active={bulkModeHint || analysis.mode === "bulk-url"}
             revealed={isContracted}
-            delayMs={90}
+            delayMs={staggering ? 90 : 0}
             onClick={() => {
               setEngaged(true);
               onToggleBulkMode();
@@ -372,7 +387,7 @@ function ShortcutOrb({
       data-active={active ? "true" : "false"}
       data-revealed={revealed ? "true" : "false"}
       onClick={onClick}
-      // Stagger only on reveal; hiding collapses together so the rail never lingers
+      // Stagger only while the rail is entering; hide, hover and press release are never delayed
       style={{ "--orb-delay": revealed ? `${delayMs}ms` : "0ms" } as React.CSSProperties}
       className="search-orb-btn flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full cursor-pointer"
     >

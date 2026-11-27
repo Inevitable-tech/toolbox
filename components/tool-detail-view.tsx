@@ -27,11 +27,7 @@ import {
   isUnauthorizedError,
   updateTool,
 } from "@/lib/api/client";
-import {
-  TOOL_HERO_ATTR,
-  TOOL_HERO_TRANSITION_NAME,
-  isHeroTransitionActive,
-} from "@/lib/motion/view-transition";
+import { isHeroTransitionActive } from "@/lib/motion/view-transition";
 import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
 import {
   forgetTool,
@@ -436,30 +432,26 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       </div>
 
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
-      <article className="field-plate overflow-hidden rounded-[12px]">
-        <div
-          {...{ [TOOL_HERO_ATTR]: detail.id }}
-          style={{ viewTransitionName: TOOL_HERO_TRANSITION_NAME }}
-        >
-          <ToolBanner
-            name={detail.name}
-            domain={detail.domain}
-            screenshotUrl={detail.screenshotUrl}
-            aspectClassName="aspect-[16/8.5] sm:aspect-[16/7]"
-            size="detail"
-            showTitleOverlay={false}
-            statusBadge={
-              detail.enrichmentStatus === "pending" ||
-              detail.enrichmentStatus === "enriching" ? (
-                <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
-                  补全中
-                </Badge>
-              ) : detail.enrichmentStatus === "failed" ? (
-                <Badge variant="warning">补全失败</Badge>
-              ) : null
-            }
-          />
-        </div>
+      <article className="field-plate overflow-hidden rounded-[12px] [--hero-radius:11px]">
+        <ToolBanner
+          name={detail.name}
+          domain={detail.domain}
+          screenshotUrl={detail.screenshotUrl}
+          aspectClassName="aspect-[16/8.5] sm:aspect-[16/7]"
+          size="detail"
+          showTitleOverlay={false}
+          heroTransitionId={detail.id}
+          statusBadge={
+            detail.enrichmentStatus === "pending" ||
+            detail.enrichmentStatus === "enriching" ? (
+              <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
+                补全中
+              </Badge>
+            ) : detail.enrichmentStatus === "failed" ? (
+              <Badge variant="warning">补全失败</Badge>
+            ) : null
+          }
+        />
 
         {/* Identity & Links Header */}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between px-5 py-4 sm:px-6 bg-[var(--surface-tint)]/75 border-b border-border/80">

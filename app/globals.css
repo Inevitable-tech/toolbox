@@ -292,6 +292,22 @@
     opacity var(--dur-base) ease;
 }
 
+/* Touch: expand hit areas of small text controls to 44px without moving layout */
+@media (pointer: coarse) {
+  .touch-hit {
+    position: relative;
+  }
+  .touch-hit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Small inline status chips that appear in place (importing, row status) */
 .motion-pop {
   animation: motion-pop var(--dur-fast) var(--ease-out);
@@ -387,16 +403,33 @@
   transform: rotate(90deg);
 }
 
-/* Card -> detail shared-element morph (View Transitions API, same-document) */
+/* Card -> detail shared-element morph (View Transitions API, same-document).
+   Only the artwork layer flies. The group clips to the plate's rounded top corners so the
+   flight never shows square edges, and the art keeps its aspect (cover) instead of stretching. */
+.tool-hero-art {
+  border-top-left-radius: var(--hero-radius, 9px);
+  border-top-right-radius: var(--hero-radius, 9px);
+  overflow: hidden;
+}
 ::view-transition-group(tool-hero) {
   animation-duration: 280ms;
   animation-timing-function: var(--ease-out);
+  border-radius: 10px 10px 0 0;
+  overflow: clip;
 }
 ::view-transition-old(tool-hero),
 ::view-transition-new(tool-hero) {
   height: 100%;
   object-fit: cover;
   object-position: top;
+}
+/* No crossfade: two dither scales double-exposed read as ghosting. The incoming plate is opaque
+   from the first frame and covers the outgoing one. The outgoing snapshot keeps the UA fade-out
+   (never restyle its animation: WebKit then drops the whole pair), which is also the graceful
+   fallback when the detail hero was not ready in time. */
+::view-transition-new(tool-hero) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {

@@ -117,6 +117,7 @@ export function HomeWorkspace() {
     latestPasteOpIdRef.current = null;
     undoingRef.current = false;
     setBulkStates({});
+    setBulkRunItemIds([]);
     setBulkSubmitting(false);
     setSingleSubmitting(false);
     setPasteImporting(false);
@@ -210,6 +211,7 @@ export function HomeWorkspace() {
   React.useEffect(() => {
     bulkRunIdRef.current += 1;
     setBulkStates({});
+    setBulkRunItemIds([]);
   }, [homeQuery]);
 
   // Apply scope filter before indexing
