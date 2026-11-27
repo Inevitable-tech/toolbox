@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Check,
   CloudOff,
   CornerDownLeft,
@@ -53,6 +54,7 @@ import {
 } from "@/lib/paste-import";
 import { catalogUrlKey, isUrlEntry, libraryEmptyState } from "@/lib/library-view";
 import { buildSearchIndex, searchIndexedTools } from "@/lib/search";
+import { deriveLibraryCapacity } from "@/lib/share-ui";
 import type { ToolSummary } from "@/lib/types";
 import { analyzeInput, type BulkParsedItem } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
@@ -71,6 +73,7 @@ export function HomeWorkspace() {
   const router = useRouter();
   const {
     user,
+    saveLimit,
     accountEpoch,
     isOnline,
     tools,
@@ -238,6 +241,16 @@ export function HomeWorkspace() {
   const failedCount = React.useMemo(
     () => tools.filter((t) => t.enrichmentStatus === "failed").length,
     [tools]
+  );
+
+  const savedToolCount = React.useMemo(
+    () => tools.filter((t) => !t.offlinePending).length,
+    [tools]
+  );
+
+  const capacity = React.useMemo(
+    () => deriveLibraryCapacity(saveLimit, savedToolCount),
+    [saveLimit, savedToolCount]
   );
 
   // Apply scope filter before indexing
@@ -938,8 +951,11 @@ export function HomeWorkspace() {
               </span>
             </div>
             <span className="text-[11.5px] text-muted-foreground">
-              按 Enter{" "}
-              {analysis.singleUrl.existingToolId ? "查看已收藏工具" : "立即收藏"}
+              {analysis.singleUrl.existingToolId
+                ? "按 Enter 查看已收藏工具"
+                : capacity?.level === "limit"
+                  ? `免费账号已达 ${capacity.limit} 个工具上限，请先移除一个工具`
+                  : "按 Enter 立即收藏"}
             </span>
           </div>
         )}
@@ -1205,6 +1221,24 @@ export function HomeWorkspace() {
         </section>
       )}
 
+      {/* Free-account 50-saves limit notice (shown only when free account reaches 50/50) */}
+      {capacity?.level === "limit" && (
+        <div
+          role="status"
+          data-testid="free-limit-banner"
+          className="flex items-start gap-2.5 rounded-[10px] border border-[var(--warning-border)] bg-[var(--warning-soft)]/80 px-3.5 py-2.5 text-[12.5px] text-[var(--warning)]"
+        >
+          <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="leading-relaxed">
+            免费账号收藏已达上限（
+            <span className="font-mono font-medium tabular-nums">
+              {capacity.used} / {capacity.limit}
+            </span>
+            ）。如需收藏新工具，请先打开任意工具移除后再添加。
+          </p>
+        </div>
+      )}
+
       {/* Compact Library Ledger: Scope Tabs + Match Meta + Sort Select + Dither Rule */}
       <h1 className="sr-only">工具库</h1>
       <div className="space-y-2.5">
@@ -1262,6 +1296,12 @@ export function HomeWorkspace() {
               <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
                 {filteredTools.length} / {tools.length}
               </span>
+            )}
+
+            {capacity && capacity.level === "warning" && (
+              <Badge variant="warning" className="font-mono tabular-nums">
+                已用 {capacity.used} / {capacity.limit}
+              </Badge>
             )}
 
             {!urlEntry && analysis.mode === "search" && filteredTools.length > 0 && (

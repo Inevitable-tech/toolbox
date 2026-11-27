@@ -1,81 +1,297 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { AlertCircle, Check, Clipboard, Loader2, X } from "lucide-react";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { Button } from "@/components/ui/button";
+import { catalogUrlKey } from "@/lib/library-view";
 import { canonicalizeUrl } from "@/lib/url-parser";
+import { cn } from "@/lib/utils";
 
-export function ClipboardOffer({ ref }: { ref: React.Ref<{ readClipboard(): void }> }) {
-  const { user, accountEpoch, tools, pendingImports, addToolByUrl } = useToolbox();
+type OfferNoticeTone = "info" | "ok" | "warning" | "error";
+
+export function ClipboardOffer({
+  ref,
+}: {
+  ref: React.Ref<{ readClipboard(): void }>;
+}) {
+  const { user, saveLimit, accountEpoch, tools, pendingImports, addToolByUrl } =
+    useToolbox();
   const [url, setUrl] = React.useState("");
-  const [notice, setNotice] = React.useState("");
+  const [notice, setNotice] = React.useState<{
+    tone: OfferNoticeTone;
+    text: string;
+  } | null>(null);
   const [paste, setPaste] = React.useState(false);
+  const [pasteValue, setPasteValue] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const dismissed = React.useRef("");
   const sequence = React.useRef(0);
   const lock = React.useRef(false);
   const manualRead = React.useRef(false);
-  const saved = React.useMemo(() => new Set([...tools, ...pendingImports].map(t => canonicalizeUrl(t.canonicalUrl).canonicalUrl)), [tools, pendingImports]);
+
+  const saved = React.useMemo(
+    () =>
+      new Set(
+        [...tools, ...pendingImports]
+          .map((t) => catalogUrlKey(t.canonicalUrl))
+          .filter(Boolean)
+      ),
+    [tools, pendingImports]
+  );
   const savedRef = React.useRef(saved);
   savedRef.current = saved;
 
+  const savedCount = React.useMemo(
+    () => tools.filter((t) => !t.offlinePending).length,
+    [tools]
+  );
+  const atFreeLimit = saveLimit !== null && savedCount >= saveLimit;
+
   const offer = React.useCallback((text: string, manual: boolean) => {
     const candidate = canonicalizeUrl(text).canonicalUrl;
-    const exists = candidate && savedRef.current.has(candidate);
+    const exists = Boolean(candidate && savedRef.current.has(candidate));
     if (!manual && (lock.current || candidate === dismissed.current)) return;
     setUrl(candidate && !exists ? candidate : "");
-    setNotice(manual && !candidate ? "剪贴板里没有可收藏的网址" : manual && exists ? "已收藏这个网址" : "");
     setPaste(false);
+    setPasteValue("");
+    if (manual && !candidate) {
+      setNotice({ tone: "info", text: "剪贴板里没有可收藏的公开网址" });
+    } else if (manual && exists) {
+      setNotice({ tone: "ok", text: "工具库中已收藏这个网址" });
+    } else {
+      setNotice(null);
+    }
   }, []);
 
-  const read = React.useCallback(async (manual: boolean) => {
-    if (lock.current || manualRead.current || document.hidden || (!manual && !document.hasFocus())) return;
-    if (manual) manualRead.current = true;
-    const ticket = ++sequence.current;
-    try {
-      if (!manual) {
-        const permission = await navigator.permissions.query({ name: "clipboard-read" as PermissionName });
-        if (permission.state !== "granted" || ticket !== sequence.current) return;
+  const read = React.useCallback(
+    async (manual: boolean) => {
+      if (
+        lock.current ||
+        manualRead.current ||
+        document.hidden ||
+        (!manual && !document.hasFocus())
+      ) {
+        return;
       }
-      const text = await navigator.clipboard.readText();
-      if (ticket === sequence.current && !document.hidden) offer(text, manual);
-    } catch {
-      if (manual && ticket === sequence.current) { setUrl(""); setNotice(""); setPaste(true); }
-    } finally { if (manual) manualRead.current = false; }
-  }, [offer]);
+      if (manual) manualRead.current = true;
+      const ticket = ++sequence.current;
+      try {
+        if (!manual) {
+          const permission = await navigator.permissions.query({
+            name: "clipboard-read" as PermissionName,
+          });
+          if (permission.state !== "granted" || ticket !== sequence.current) return;
+        }
+        const text = await navigator.clipboard.readText();
+        if (ticket === sequence.current && !document.hidden) offer(text, manual);
+      } catch {
+        if (manual && ticket === sequence.current) {
+          setUrl("");
+          setNotice(null);
+          setPaste(true);
+          setPasteValue("");
+        }
+      } finally {
+        if (manual) manualRead.current = false;
+      }
+    },
+    [offer]
+  );
 
   React.useEffect(() => {
-    const resume = () => { if (document.hidden) { sequence.current++; setUrl(""); } else void read(false); };
+    const resume = () => {
+      if (document.hidden) {
+        sequence.current++;
+        setUrl("");
+      } else {
+        void read(false);
+      }
+    };
     resume();
     window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", resume);
-    return () => { sequence.current++; window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); };
+    return () => {
+      sequence.current++;
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [read]);
 
-  React.useImperativeHandle(ref, () => ({ readClipboard: () => { void read(true); } }), [read]);
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      readClipboard: () => {
+        void read(true);
+      },
+    }),
+    [read]
+  );
 
-  function close() { sequence.current++; dismissed.current = url; setUrl(""); setNotice(""); setPaste(false); }
+  const close = React.useCallback(() => {
+    sequence.current++;
+    if (url) dismissed.current = url;
+    setUrl("");
+    setNotice(null);
+    setPaste(false);
+    setPasteValue("");
+  }, [url]);
+
   async function save() {
     if (!user || lock.current || !url) return;
+    if (atFreeLimit && saveLimit !== null) {
+      setNotice({
+        tone: "warning",
+        text: `免费账号收藏已达上限（${savedCount} / ${saveLimit}），请先移除一个工具。`,
+      });
+      return;
+    }
     lock.current = true;
     setSaving(true);
     try {
-      const result = await addToolByUrl(url, { accountId: user.id, epoch: accountEpoch });
-      if (result.ok) { dismissed.current = url; setUrl(""); setNotice(result.alreadySaved ? "已收藏这个网址" : result.offlineQueued ? "已暂存，联网后同步" : "已添加到工具库"); }
-      else if (!result.aborted) setNotice(result.error || "收藏失败，请重试");
-    } catch { setNotice("收藏失败，请重试"); }
-    finally { lock.current = false; setSaving(false); }
+      const result = await addToolByUrl(url, {
+        accountId: user.id,
+        epoch: accountEpoch,
+      });
+      if (result.ok) {
+        dismissed.current = url;
+        setUrl("");
+        setNotice({
+          tone: "ok",
+          text: result.alreadySaved
+            ? "工具库中已收藏这个网址"
+            : result.offlineQueued
+              ? "已暂存，联网后自动同步"
+              : "已添加到工具库",
+        });
+      } else if (!result.aborted) {
+        setNotice({
+          tone: result.limitReached ? "warning" : "error",
+          text: result.error || "收藏失败，请重试",
+        });
+      }
+    } catch {
+      setNotice({ tone: "error", text: "收藏失败，请重试" });
+    } finally {
+      lock.current = false;
+      setSaving(false);
+    }
   }
 
-  if ((!url || saved.has(url)) && !paste && !notice) return null;
-  return <aside aria-label="剪贴板网址" className="fixed inset-x-3 top-[62px] z-40 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-lg">
-    <div className="min-w-0 flex-1 text-sm">
-      <p role="status" className="font-medium">{notice || (paste ? "粘贴要收藏的网址" : "收藏复制的网址？")}</p>
-      {paste && <input autoFocus aria-label="粘贴网址" placeholder="粘贴网址…" className="mt-1 w-full rounded border bg-background px-2 py-1" onPaste={e => { e.preventDefault(); offer(e.clipboardData.getData("text/plain"), true); }} />}
-      {url && <p className="truncate text-muted-foreground" title={url}>{url.replace(/^https?:\/\//, "")}</p>}
-    </div>
-    {url && <Button size="sm" variant="brand" disabled={saving} onClick={save}>{saving ? "收藏中" : "收藏"}</Button>}
-    <Button size="icon" variant="ghost" aria-label="关闭剪贴板提示" onClick={close} disabled={saving}><X className="h-4 w-4" /></Button>
-  </aside>;
+  const visibleUrl = url && !saved.has(url) ? url : "";
+  if (!visibleUrl && !paste && !notice) return null;
+
+  const tone: OfferNoticeTone = notice?.tone ?? (visibleUrl && atFreeLimit ? "warning" : "info");
+
+  return (
+    <aside
+      aria-label="剪贴板网址"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !saving) {
+          e.stopPropagation();
+          close();
+        }
+      }}
+      className={cn(
+        "sticky top-[54px] z-20 border-b backdrop-blur-md transition-colors",
+        tone === "ok"
+          ? "border-[var(--positive-border)] bg-[var(--positive-soft)]/95 text-[var(--positive)]"
+          : tone === "warning"
+            ? "border-[var(--warning-border)] bg-[var(--warning-soft)]/95 text-[var(--warning)]"
+            : tone === "error"
+              ? "border-[var(--negative-border)] bg-[var(--negative-soft)]/95 text-[var(--negative)]"
+              : "border-[var(--brand-border)]/85 bg-[var(--brand-soft)]/95 text-foreground"
+      )}
+    >
+      <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:px-6">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5 text-[13px]">
+          <span className="mt-0.5 shrink-0" aria-hidden="true">
+            {tone === "ok" ? (
+              <Check className="h-4 w-4 text-[var(--positive)]" />
+            ) : tone === "warning" || tone === "error" ? (
+              <AlertCircle className="h-4 w-4" />
+            ) : (
+              <Clipboard className="h-4 w-4 text-[var(--brand)]" />
+            )}
+          </span>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <p role="status" aria-live="polite" className="font-medium leading-snug">
+                {notice?.text ||
+                  (paste
+                    ? "粘贴要收藏的网址"
+                    : atFreeLimit && saveLimit !== null
+                      ? `识别到复制的网址（已达 ${saveLimit} 个免费上限）`
+                      : "收藏复制的网址？")}
+              </p>
+              {visibleUrl && (
+                <p
+                  className="max-w-full truncate font-mono text-[12px] text-muted-foreground"
+                  title={visibleUrl}
+                >
+                  {visibleUrl.replace(/^https?:\/\//, "")}
+                </p>
+              )}
+            </div>
+
+            {paste && (
+              <input
+                autoFocus
+                type="url"
+                value={pasteValue}
+                onChange={(e) => setPasteValue(e.target.value)}
+                aria-label="粘贴网址"
+                placeholder="粘贴网址后自动识别，或按 Enter 确认…"
+                className="h-9 w-full max-w-[440px] rounded-[7px] border border-border bg-card px-2.5 font-mono text-[12.5px] text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:border-[var(--brand)] focus:outline-none"
+                onPaste={(e) => {
+                  e.preventDefault();
+                  offer(e.clipboardData.getData("text/plain"), true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    offer(pasteValue, true);
+                  }
+                }}
+              />
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 ml-auto">
+          {visibleUrl && !atFreeLimit && (
+            <Button
+              type="button"
+              size="sm"
+              variant="brand"
+              disabled={saving}
+              onClick={save}
+              className="touch-hit h-8 px-3"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>收藏中</span>
+                </>
+              ) : (
+                <span>收藏</span>
+              )}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="关闭剪贴板提示"
+            onClick={close}
+            disabled={saving}
+            className="touch-hit h-8 w-8 text-current opacity-75 hover:opacity-100"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    </aside>
+  );
 }

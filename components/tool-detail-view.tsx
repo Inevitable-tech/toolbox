@@ -9,6 +9,8 @@ import {
   CloudOff,
   ExternalLink,
   RefreshCw,
+  Share2,
+  X,
 } from "lucide-react";
 import { CommunityReviewSection } from "@/components/community-review-section";
 import { FieldSectionHeader } from "@/components/dither-primitives";
@@ -16,6 +18,7 @@ import { ProductEventRow } from "@/components/product-event-row";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolBanner } from "@/components/tool-banner";
 import { ToolNotesSection } from "@/components/tool-notes-section";
+import { ToolShareSheet } from "@/components/tool-share-sheet";
 import { ToolTrafficSection } from "@/components/tool-traffic-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -104,8 +107,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const [hasFullDetail, setHasFullDetail] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
-  const [shareLink,setShareLink] = React.useState("");
-  React.useEffect(() => setShareLink(""), [toolId,user?.id]);
+  const [shareOpen, setShareOpen] = React.useState(false);
+  React.useEffect(() => setShareOpen(false), [toolId, user?.id, accountEpoch]);
   const [actionError, setActionError] = React.useState("");
   const [accessError, setAccessError] = React.useState<string | null>(null);
 
@@ -466,22 +469,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           <span>工具库</span>
         </Link>
 
-        <div className="flex items-center gap-2.5 text-[12px] text-muted-foreground">
-          {isOnline && <Button variant="ghost" size="sm" onClick={async () => {
-            try {
-              const res = await fetch("/api/tools/"+toolId+"/share", {method:"POST", headers:{"X-Toolbox-Account":user?.id || ""}});
-              if (!res.ok) throw Error();
-              const link = new URL((await res.json()).path, location.origin).href;
-              setShareLink(link);
-              if (navigator.share) await navigator.share({title:detail.name,url:link});
-              else await navigator.clipboard?.writeText(link);
-            } catch (err) { if (!(err instanceof DOMException && err.name==="AbortError")) setActionError("请复制下方链接，或重新分享"); }
-          }}>分享</Button>}
-          {actionError && (
-            <span role="alert" className="text-[var(--negative)]">
-              {actionError}
-            </span>
-          )}
+        <div className="flex items-center gap-1.5 sm:gap-2 text-[12px] text-muted-foreground">
           {!isOnline && cachedAt && (
             <Badge variant="outline" className="gap-1">
               <CloudOff className="h-3 w-3" />
@@ -496,7 +484,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 size="sm"
                 disabled={refreshing}
                 onClick={() => changeTool("remove")}
-                className="touch-hit h-7 px-2.5 text-[12px] hover:text-destructive"
+                className="touch-hit h-7 px-2 sm:px-2.5 text-[12px] hover:text-destructive"
               >
                 移除
               </Button>
@@ -511,12 +499,52 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
                 <span>刷新</span>
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShareOpen(true)}
+                className="touch-hit h-7 px-2.5 text-[12px] border-[var(--brand-border)] bg-[var(--brand-soft)]/75 text-[var(--brand-ink)] hover:bg-[var(--brand-soft)] hover:border-[var(--brand)] hover:text-[var(--brand-ink)]"
+              >
+                <Share2 className="h-3 w-3" />
+                <span>分享</span>
+              </Button>
             </>
           )}
         </div>
       </div>
 
-      {shareLink && <label className="block text-sm">持链接可查看工具资料 · 私人笔记仅自己可见<input readOnly value={shareLink} onFocus={e=>e.target.select()} className="mt-1 w-full rounded border p-2"/></label>}
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-[9px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3.5 py-2 text-[12.5px] text-[var(--negative)]"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span className="break-words">{actionError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setActionError("")}
+            aria-label="关闭错误提示"
+            className="touch-hit shrink-0 rounded p-0.5 opacity-75 transition-opacity hover:opacity-100 cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {user && isOnline && (
+        <ToolShareSheet
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          toolId={toolId}
+          toolName={detail.name}
+          toolDomain={detail.domain}
+          userId={user.id}
+          accountEpoch={accountEpoch}
+        />
+      )}
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
       <article className="field-plate overflow-hidden rounded-[12px]">
         <ToolBanner

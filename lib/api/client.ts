@@ -40,6 +40,7 @@ export interface PrivateRequestOptions {
 
 export interface SessionWithOwnerResponse extends SessionResponse {
   owner: string | null;
+  saveLimit?: number | null;
 }
 
 export class ApiError extends Error {
@@ -1013,6 +1014,8 @@ export async function fetchSession(
   const u = asRecord(r.user);
   const id = owner ?? asString(u.id ?? u.sub);
   if (!id) return { user: null, owner: null };
+  const rawLimit = asNumber(r.saveLimit);
+  const saveLimit = rawLimit !== null && rawLimit > 0 ? Math.floor(rawLimit) : null;
   return {
     user: {
       id,
@@ -1021,6 +1024,7 @@ export async function fetchSession(
       image: asString(u.image ?? u.avatar),
     },
     owner: id,
+    saveLimit,
   };
 }
 
@@ -1227,6 +1231,26 @@ export async function signOutAccount(): Promise<void> {
     // Fallback to navigating directly to NextAuth signout route
   }
   window.location.href = "/api/auth/signout";
+}
+
+export async function createToolShareLink(
+  id: string,
+  options?: PrivateRequestOptions
+): Promise<{ path: string }> {
+  const data = await requestJson<unknown>(
+    `/api/tools/${encodeURIComponent(id)}/share`,
+    {
+      method: "POST",
+      signal: options?.signal,
+    },
+    { private: true, accountId: options?.accountId, epoch: options?.epoch }
+  );
+  const r = asRecord(data);
+  const path = asString(r.path);
+  if (!path) {
+    throw new ApiError("未能生成分享链接，请重试。", 500, data);
+  }
+  return { path };
 }
 
 export function updateTool(

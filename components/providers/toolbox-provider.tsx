@@ -50,6 +50,7 @@ import type {
   SyncMeta,
   ToolSummary,
 } from "@/lib/types";
+import { isLibraryLimitError } from "@/lib/share-ui";
 import { canonicalizeUrl } from "@/lib/url-parser";
 
 interface HomeViewState {
@@ -67,6 +68,8 @@ export interface AddToolOutcome {
   pendingCreatedAt?: string;
   tool?: ToolSummary;
   error?: string;
+  status?: number;
+  limitReached?: boolean;
 }
 
 export interface RemoveSavedToolOutcome {
@@ -79,6 +82,7 @@ export interface RemoveSavedToolOutcome {
 
 interface ToolboxContextValue {
   user: SessionUser | null;
+  saveLimit: number | null;
   accountEpoch: number;
   authLoading: boolean;
   isOnline: boolean;
@@ -221,6 +225,7 @@ function isAbortLikeError(err: unknown): boolean {
 
 export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<SessionUser | null>(null);
+  const [saveLimit, setSaveLimit] = React.useState<number | null>(null);
   const [accountEpoch, setAccountEpoch] = React.useState<number>(0);
   const [authLoading, setAuthLoading] = React.useState(true);
   const [isOnline, setIsOnline] = React.useState(true);
@@ -498,6 +503,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
       setAccountEpoch(nextState.epoch);
       setUser(null);
+      setSaveLimit(null);
       setTools([]);
       setPendingImports([]);
       setSyncMeta(null);
@@ -532,7 +538,12 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const transitionToAccount = React.useCallback(
     async (
       nextUser: SessionUser,
-      opts: { broadcast: boolean; clearOldThumbs: boolean; refreshOnline: boolean }
+      opts: {
+        broadcast: boolean;
+        clearOldThumbs: boolean;
+        refreshOnline: boolean;
+        saveLimit?: number | null;
+      }
     ) => {
       const prevUserId = activeUserIdRef.current;
       const nextState = accountGuard.invalidate(nextUser.id, "account-switch");
@@ -544,6 +555,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
       setAccountEpoch(nextState.epoch);
       setUser(nextUser);
+      setSaveLimit(opts.saveLimit ?? null);
       setTools([]);
       setPendingImports([]);
       setSyncMeta(null);
@@ -608,12 +620,14 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
               broadcast: true,
               clearOldThumbs: Boolean(currentUid || (storedUid && storedUid !== session.user.id)),
               refreshOnline: true,
+              saveLimit: session.saveLimit ?? null,
             });
             return;
           }
 
           writeStoredUser(session.user);
           setUser(session.user);
+          setSaveLimit(session.saveLimit ?? null);
           if (opts?.refreshOnSameUser) {
             await refreshCatalogForUser(session.user.id, accountGuard.getEpoch());
           }
@@ -764,6 +778,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
             broadcast: switchedFromDifferentStored,
             clearOldThumbs: switchedFromDifferentStored,
             refreshOnline: true,
+            saveLimit: session.saveLimit ?? null,
           });
         } else {
           await transitionToSignedOut(storedUser?.id ?? null, {
@@ -975,7 +990,12 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         if (!(err instanceof ApiError)) {
           return enqueueLocally("网络中断，已暂存本机");
         }
-        return { ok: false, error: toolSaveError(err) };
+        return {
+          ok: false,
+          error: toolSaveError(err),
+          status: err.status,
+          limitReached: isLibraryLimitError(err.status, err.message),
+        };
       }
     },
     [commitCatalogAndPending, isOnline]
@@ -1445,6 +1465,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<ToolboxContextValue>(
     () => ({
       user,
+      saveLimit,
       accountEpoch,
       authLoading,
       isOnline,
@@ -1472,6 +1493,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       user,
+      saveLimit,
       accountEpoch,
       authLoading,
       isOnline,

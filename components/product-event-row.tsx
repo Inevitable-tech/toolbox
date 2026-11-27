@@ -79,12 +79,14 @@ export function ProductEventRow({
   highlighted = false,
   headingLevel = 3,
   variant = "default",
+  trackOpen = true,
 }: {
   event: ProductEvent;
   showToolName?: boolean;
   highlighted?: boolean;
   headingLevel?: 2 | 3;
   variant?: "default" | "detail";
+  trackOpen?: boolean;
 }) {
   const { user } = useToolbox();
   const sources = (event.sources || []).filter((src) => safeUrl(src?.url));
@@ -107,7 +109,7 @@ export function ProductEventRow({
   const HeadingTag = headingLevel === 2 ? "h2" : "h3";
 
   function recordOpen() {
-    if (user) {
+    if (trackOpen && user) {
       void fetch(`/api/feed/${encodeURIComponent(event.id)}/open`, {
         method: "POST",
         headers: { "X-Toolbox-Account": user.id },

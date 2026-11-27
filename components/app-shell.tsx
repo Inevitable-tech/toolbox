@@ -26,12 +26,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { deriveLibraryCapacity } from "@/lib/share-ui";
 import { cn, formatRelativeZhTime } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
     user,
+    saveLimit,
     accountEpoch,
     authLoading,
     isOnline,
@@ -148,6 +150,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const userInitial = (user.name || user.email || "U").slice(0, 1).toUpperCase();
+  const savedToolCount = tools.filter((t) => !t.offlinePending).length;
+  const capacity = deriveLibraryCapacity(saveLimit, savedToolCount);
   const showHeaderStatus =
     !isOnline ||
     syncMeta?.status === "syncing" ||
@@ -307,7 +311,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </span>
                   )}
                 </div>
-                <DropdownMenuItem onSelect={() => clipboard.current?.readClipboard()}>读取剪贴板网址</DropdownMenuItem>
+                {capacity && (
+                  <div className="px-2.5 py-1.5 space-y-1.5 border-t border-border/60">
+                    <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                      <span className="text-muted-foreground">免费账号收藏容量</span>
+                      <span
+                        className={cn(
+                          "font-mono text-[11px] font-medium tabular-nums",
+                          capacity.level === "limit"
+                            ? "text-[var(--negative)]"
+                            : capacity.level === "warning"
+                              ? "text-[var(--warning)]"
+                              : "text-foreground/85"
+                        )}
+                      >
+                        {capacity.used} / {capacity.limit}
+                      </span>
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="h-[3px] w-full overflow-hidden rounded-full bg-foreground/[0.08]"
+                    >
+                      <div
+                        className={cn(
+                          "h-full transition-all",
+                          capacity.level === "limit"
+                            ? "bg-[var(--negative)]"
+                            : capacity.level === "warning"
+                              ? "bg-[var(--warning)]"
+                              : "bg-[var(--brand)]"
+                        )}
+                        style={{ width: `${Math.round(capacity.ratio * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+                <DropdownMenuItem onSelect={() => clipboard.current?.readClipboard()}>
+                  <Clipboard className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>读取剪贴板网址</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={handleManualRefresh}
                   disabled={!isOnline}
