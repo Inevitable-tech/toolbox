@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { catalogUrlKey } from "@/lib/library-view";
 import { syncPendingImportsQueue } from "@/lib/api/bulk-import";
 import {
   ApiError,
@@ -310,7 +311,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
   const mergeWithPendingCards = React.useCallback(
     (catalogTools: ToolSummary[], pending: PendingImportItem[]): ToolSummary[] => {
-      const existingCanonicals = new Set(catalogTools.map((t) => t.canonicalUrl));
+      const existingCanonicals = new Set(catalogTools.map((t) => catalogUrlKey(t.canonicalUrl)));
       const pendingCards: ToolSummary[] = pending
         .filter((p) => !existingCanonicals.has(p.canonicalUrl))
         .map((p) => ({
@@ -873,7 +874,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         }
         if (
           catalogToolsRef.current.some(
-            (t) => t.canonicalUrl === parsed.canonicalUrl && !t.offlinePending
+            (t) => !t.offlinePending && catalogUrlKey(t.canonicalUrl) === parsed.canonicalUrl
           )
         ) {
           return {

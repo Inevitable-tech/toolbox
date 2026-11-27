@@ -41,7 +41,7 @@ import {
   type SavedToolUndoCheck,
   type UndoableImportItem,
 } from "@/lib/paste-import";
-import { isUrlEntry, libraryEmptyState } from "@/lib/library-view";
+import { catalogUrlKey, isUrlEntry, libraryEmptyState } from "@/lib/library-view";
 import { buildSearchIndex, searchIndexedTools } from "@/lib/search";
 import type { ToolSummary } from "@/lib/types";
 import { analyzeInput, type BulkParsedItem } from "@/lib/url-parser";
@@ -171,7 +171,7 @@ export function HomeWorkspace() {
     const map = new Map<string, { id: string; name: string }>();
     for (const tool of tools) {
       if (tool.canonicalUrl) {
-        map.set(tool.canonicalUrl, { id: tool.id, name: tool.name });
+        map.set(catalogUrlKey(tool.canonicalUrl), { id: tool.id, name: tool.name });
       }
     }
     return map;
@@ -181,7 +181,7 @@ export function HomeWorkspace() {
     const map = new Map<string, { id: string; name: string }>();
     for (const tool of tools) {
       if (!tool.offlinePending && tool.canonicalUrl) {
-        map.set(tool.canonicalUrl, { id: tool.id, name: tool.name });
+        map.set(catalogUrlKey(tool.canonicalUrl), { id: tool.id, name: tool.name });
       }
     }
     return map;

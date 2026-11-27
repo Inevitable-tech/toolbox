@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isTrustedOwnerRequest } from "../lib/server/request-origin.ts";
-import { isUrlEntry, libraryEmptyState } from "../lib/library-view.ts";
+import { catalogUrlKey, isUrlEntry, libraryEmptyState } from "../lib/library-view.ts";
+import { analyzeInput } from "../lib/url-parser.ts";
 import { ApiError, toolSaveError } from "../lib/api/client.ts";
 
 const canonical = "https://tool.inevitable.tech";
@@ -62,4 +63,12 @@ test("save errors explain the next action in Chinese", () => {
   assert.match(toolSaveError(new ApiError("Public URL required", 400)), /公开.*网址/);
   assert.match(toolSaveError(new ApiError("Service unavailable", 503)), /稍后重试/);
   assert.match(toolSaveError(new ApiError("Library limit reached", 429)), /移除/);
+});
+
+test("saved URLs with a trailing slash are recognized by typed and pasted inputs", () => {
+  const saved = new Map([
+    [catalogUrlKey("https://detail.design/"), { id: "saved", name: "Detail" }],
+  ]);
+  assert.equal(analyzeInput("https://detail.design", saved).singleUrl?.existingToolId, "saved");
+  assert.equal(analyzeInput("https://detail.design/\nhttps://example.com", saved).bulk?.existingCount, 1);
 });
