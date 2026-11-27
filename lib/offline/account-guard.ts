@@ -483,6 +483,21 @@ export async function clearPrivateCaches(
   }
 }
 
+/**
+ * Asks the Service Worker to keep (or drop) the document for one tool detail
+ * route. Client-side navigation never reaches the SW as a navigation request,
+ * so without this an already-read detail cannot be reopened offline.
+ */
+export async function syncToolShell(
+  toolId: string,
+  action: "cache" | "forget"
+): Promise<boolean> {
+  return postMessageToServiceWorker(
+    { type: "TOOL_SHELL", action, path: `/tools/${encodeURIComponent(toolId)}` },
+    action === "cache" ? 10000 : 1500
+  );
+}
+
 export async function notifyServiceWorkerAccountActive(
   accountId: string | null
 ): Promise<void> {

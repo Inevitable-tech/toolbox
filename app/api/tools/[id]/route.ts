@@ -1,6 +1,6 @@
 import { db, handle, json, owner } from "../../../../lib/server/base";
 import { member, notes, feed } from "../../../../lib/server/library";
-import { write, wakeMonitor } from "../../../../lib/server/write";
+import { write, wakeMonitor, retryFailedMetadata } from "../../../../lib/server/write";
 export function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const who = await owner(req),
@@ -35,8 +35,11 @@ export function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
     const who = await owner(req),
       { id } = await ctx.params;
     await member(who, id);
-    await write(who, async sql => sql`UPDATE jobs SET due=now() WHERE product_id=${id} AND lease IS NULL AND kind='feedback' AND due='infinity' AND
- NOT EXISTS(SELECT 1 FROM products WHERE id=${id} AND (feedback->>'checkedAt')::timestamptz > now()-interval '1 day')`);
-    return json({ requested: true }, 202);
+    const metadata = await write(who, async sql => {
+      await sql`UPDATE jobs SET due=now() WHERE product_id=${id} AND lease IS NULL AND kind='feedback' AND due='infinity' AND
+ NOT EXISTS(SELECT 1 FROM products WHERE id=${id} AND (feedback->>'checkedAt')::timestamptz > now()-interval '1 day')`;
+      return retryFailedMetadata(sql, id);
+    });
+    return json({ requested: true, metadata }, 202);
   });
 }

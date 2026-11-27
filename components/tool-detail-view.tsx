@@ -23,12 +23,17 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ApiError,
+  enrichmentRetryMessage,
   fetchToolDetail,
   isAccountMismatchError,
   isUnauthorizedError,
-  updateTool,
+  retryToolEnrichment,
 } from "@/lib/api/client";
-import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
+import {
+  accountGuard,
+  isAccountScopeError,
+  syncToolShell,
+} from "@/lib/offline/account-guard";
 import {
   readCachedDetail,
   readCachedNotes,
@@ -83,7 +88,15 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const searchParams = useSearchParams();
   const focusEventId = searchParams.get("event");
 
-  const { user, accountEpoch, isOnline, tools, refreshCatalog, removeSavedTool } = useToolbox();
+  const {
+    user,
+    accountEpoch,
+    isOnline,
+    tools,
+    refreshCatalog,
+    removeSavedTool,
+    forgetMissingTool,
+  } = useToolbox();
 
   const [detail, setDetail] = React.useState<ToolDetail | null>(null);
   const [notes, setNotes] = React.useState<ToolNote[]>([]);
@@ -195,6 +208,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         });
         if (savedTs && isStillCurrent()) {
           setCachedAt(savedTs);
+          // Keep this route's document so the detail reopens offline.
+          void syncToolShell(toolId, "cache");
         }
       } catch (err) {
         if (
@@ -209,6 +224,11 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           setNotes([]);
           setEvents([]);
           return;
+        }
+        if (err instanceof ApiError && err.status === 404) {
+          // The bookmark is gone for this account (removed in another tab or
+          // device). Its cached detail and private notes must not stay readable.
+          void forgetMissingTool(scope.accountId, toolId, scope.epoch);
         }
         if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
           setAccessError(
@@ -229,7 +249,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         }
       }
     },
-    [user, accountEpoch, toolId, isOnline]
+    [user, accountEpoch, toolId, isOnline, forgetMissingTool]
   );
 
   React.useEffect(() => {
@@ -278,12 +298,13 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         return;
       }
 
-      await updateTool(toolId, "POST", {
+      const retry = await retryToolEnrichment(toolId, {
         accountId: scope.accountId,
         epoch: scope.epoch,
         signal: scope.signal,
       });
       if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      if (retry.state !== "queued") setActionError(enrichmentRetryMessage(retry));
       await refreshCatalog();
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) await loadDetail(true);
     } catch (err) {

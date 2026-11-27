@@ -1210,3 +1210,43 @@ export function updateTool(
     { private: true, accountId: options?.accountId, epoch: options?.epoch }
   );
 }
+
+export interface EnrichmentRetryResult {
+  /**
+   * queued: due now, the worker picks it up within a minute or two.
+   * waiting: the data source asked to wait until retryAt.
+   * excluded: private or restricted URL that is never sent for enrichment.
+   * inactive: not failed any more (already running, queued or complete).
+   */
+  state: "queued" | "waiting" | "excluded" | "inactive";
+  retryAt: string | null;
+}
+
+/** Asks the server to retry failed enrichment for a saved tool. */
+export async function retryToolEnrichment(
+  id: string,
+  options?: PrivateRequestOptions
+): Promise<EnrichmentRetryResult> {
+  const metadata = asRecord(asRecord(await updateTool(id, "POST", options)).metadata);
+  const state = metadata.state;
+  return {
+    state:
+      state === "queued" || state === "waiting" || state === "excluded" ? state : "inactive",
+    retryAt: typeof metadata.retryAt === "string" ? metadata.retryAt : null,
+  };
+}
+
+export function enrichmentRetryMessage(result: EnrichmentRetryResult): string {
+  switch (result.state) {
+    case "queued":
+      return "已重新排队补全，通常一两分钟内完成。";
+    case "waiting":
+      return result.retryAt
+        ? `数据源要求稍后再试，将在 ${new Date(result.retryAt).toLocaleString("zh-CN", { hour12: false })} 后自动重试。`
+        : "数据源要求稍后再试，稍后会自动重试。";
+    case "excluded":
+      return "这个网页是私有或受限链接，不会发送去补全，重试不会改变结果。";
+    default:
+      return "补全已在进行或已完成。";
+  }
+}

@@ -58,6 +58,67 @@ export interface CachedFeedRecord {
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
+// ---------------------------------------------------------------------------
+// Removal records. A bookmark the server confirmed as removed must not come
+// back from IndexedDB when local cleanup fails (quota, blocked transaction,
+// closed connection). The record lives outside IndexedDB so it survives that
+// failure, hides the tool from cached reads, and is retried on the next load.
+// ---------------------------------------------------------------------------
+const REMOVED_KEY_PREFIX = "toolbox:removed-tools:";
+const memoryRemoved = new Map<string, Set<string>>();
+
+function removalStorage(): Pick<Storage, "getItem" | "setItem" | "removeItem"> | null {
+  try {
+    const candidate =
+      typeof window !== "undefined" ? window.localStorage : globalThis.localStorage;
+    return candidate ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function readRemovedToolIds(userId: string): Set<string> {
+  const ids = new Set(memoryRemoved.get(userId) ?? []);
+  try {
+    const raw = removalStorage()?.getItem(REMOVED_KEY_PREFIX + userId);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed)) {
+      for (const id of parsed) if (typeof id === "string") ids.add(id);
+    }
+  } catch {
+    // Unreadable storage falls back to this session's memory.
+  }
+  return ids;
+}
+
+function writeRemovedToolIds(userId: string, ids: Set<string>) {
+  if (ids.size) memoryRemoved.set(userId, new Set(ids));
+  else memoryRemoved.delete(userId);
+  try {
+    const storage = removalStorage();
+    if (ids.size) storage?.setItem(REMOVED_KEY_PREFIX + userId, JSON.stringify([...ids]));
+    else storage?.removeItem(REMOVED_KEY_PREFIX + userId);
+  } catch {
+    // Memory copy still applies for this session.
+  }
+}
+
+function markToolRemoved(userId: string, toolId: string) {
+  const ids = readRemovedToolIds(userId);
+  ids.add(toolId);
+  writeRemovedToolIds(userId, ids);
+}
+
+function unmarkToolsRemoved(userId: string, toolIds?: Iterable<string>) {
+  if (!toolIds) {
+    writeRemovedToolIds(userId, new Set());
+    return;
+  }
+  const ids = readRemovedToolIds(userId);
+  for (const id of toolIds) ids.delete(id);
+  writeRemovedToolIds(userId, ids);
+}
+
 function getIndexedDb(): IDBFactory | null {
   if (typeof window !== "undefined" && typeof window.indexedDB !== "undefined") {
     return window.indexedDB;
@@ -150,14 +211,21 @@ function waitForTransaction(tx: IDBTransaction): Promise<void> {
   });
 }
 
-function deleteByUserIndex(store: IDBObjectStore, userId: string): Promise<void> {
+function deleteByUserIndex(
+  store: IDBObjectStore,
+  userId: string,
+  keepToolIds?: ReadonlySet<string>
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const index = store.index("by_user");
     const request = index.openCursor(getKeyRange().only(userId));
     request.onsuccess = () => {
       const cursor = request.result;
       if (cursor) {
-        cursor.delete();
+        const toolId = (cursor.value as { toolId?: unknown } | undefined)?.toolId;
+        if (!keepToolIds || typeof toolId !== "string" || !keepToolIds.has(toolId)) {
+          cursor.delete();
+        }
         cursor.continue();
       } else {
         resolve();
@@ -195,8 +263,10 @@ export async function readCatalogTools(userId: string): Promise<ToolSummary[]> {
   const records = (await promisifyRequest(
     index.getAll(getKeyRange().only(userId))
   )) as CatalogRecord[];
+  const removed = readRemovedToolIds(userId);
   return records
     .map((r) => r.tool)
+    .filter((tool) => !removed.has(tool.id))
     .sort((a, b) => Date.parse(b.collectedAt || "") - Date.parse(a.collectedAt || ""));
 }
 
@@ -213,11 +283,21 @@ export async function replaceCatalogTools(
   const db = await openDbForAccountWrite(userId, opts);
   if (!db) return false;
 
-  const tx = db.transaction([STORES.catalog, STORES.syncMeta], "readwrite");
+  const tx = db.transaction(
+    [STORES.catalog, STORES.syncMeta, STORES.details, STORES.notes],
+    "readwrite"
+  );
   const catalogStore = tx.objectStore(STORES.catalog);
   const metaStore = tx.objectStore(STORES.syncMeta);
+  const keep = new Set(tools.map((tool) => tool.id));
 
-  await deleteByUserIndex(catalogStore, userId);
+  // A complete snapshot is authoritative: details and private notes of tools
+  // that are no longer saved (removed elsewhere) leave the device with it.
+  await Promise.all([
+    deleteByUserIndex(catalogStore, userId),
+    deleteByUserIndex(tx.objectStore(STORES.details), userId, keep),
+    deleteByUserIndex(tx.objectStore(STORES.notes), userId, keep),
+  ]);
 
   if (!accountGuard.canWriteToStorage(userId, opts?.epoch)) {
     try {
@@ -248,6 +328,7 @@ export async function replaceCatalogTools(
   metaStore.put(meta);
 
   await waitForTransaction(tx);
+  unmarkToolsRemoved(userId);
   return true;
 }
 
@@ -265,6 +346,8 @@ export async function upsertCatalogTool(
     tool,
   } satisfies CatalogRecord);
   await waitForTransaction(tx);
+  // Saved again (here or on another device): stop hiding it.
+  unmarkToolsRemoved(userId, [tool.id]);
   return true;
 }
 
@@ -294,6 +377,7 @@ export async function readCachedDetail(
   userId: string,
   toolId: string
 ): Promise<CachedDetailRecord | null> {
+  if (readRemovedToolIds(userId).has(toolId)) return null;
   const db = await openDb();
   if (!db) return null;
   const tx = db.transaction(STORES.details, "readonly");
@@ -330,6 +414,7 @@ export async function readCachedNotes(
   userId: string,
   toolId: string
 ): Promise<CachedNotesRecord | null> {
+  if (readRemovedToolIds(userId).has(toolId)) return null;
   const db = await openDb();
   if (!db) return null;
   const tx = db.transaction(STORES.notes, "readonly");
@@ -509,13 +594,21 @@ export async function clearUserOfflineData(userId: string): Promise<void> {
   tx.objectStore(STORES.syncMeta).delete(userId);
 
   await waitForTransaction(tx);
+  unmarkToolsRemoved(userId);
 }
 
+/**
+ * Drops every cached trace of one tool for this account. The removal record is
+ * written first and cleared only after IndexedDB confirms the delete, so a
+ * failed cleanup can never bring a removed bookmark back.
+ */
 export async function forgetTool(
   userId: string,
   toolId: string,
   opts?: DbWriteOptions
 ): Promise<boolean> {
+  if (!accountGuard.canWriteToStorage(userId, opts?.epoch)) return false;
+  markToolRemoved(userId, toolId);
   const db = await openDbForAccountWrite(userId, opts);
   if (!db) return false;
   const stores = [STORES.catalog, STORES.details, STORES.notes];
@@ -527,5 +620,16 @@ export async function forgetTool(
   );
   tx.objectStore(STORES.feed).delete(userId);
   await waitForTransaction(tx);
+  unmarkToolsRemoved(userId, [toolId]);
   return true;
+}
+
+/** Retries cleanup for removals whose local delete failed earlier. */
+export async function retryRemovedToolCleanup(
+  userId: string,
+  opts?: DbWriteOptions
+): Promise<void> {
+  for (const toolId of readRemovedToolIds(userId)) {
+    await forgetTool(userId, toolId, opts).catch(() => false);
+  }
 }

@@ -24,10 +24,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_BULK_CONCURRENCY, runBoundedImport } from "@/lib/api/bulk-import";
 import {
   ApiError,
+  enrichmentRetryMessage,
   fetchSession,
   fetchToolDetail,
   isAccountMismatchError,
   isUnauthorizedError,
+  retryToolEnrichment,
 } from "@/lib/api/client";
 import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
 import { listNoteDrafts } from "@/lib/offline/db";
@@ -79,6 +81,7 @@ export function HomeWorkspace() {
     resolvePendingSyncForUndo,
     removeSavedTool,
     syncAllPendingImports,
+    refreshCatalog,
   } = useToolbox();
 
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
@@ -803,9 +806,42 @@ export function HomeWorkspace() {
     reconcileSession,
   ]);
 
+  // Re-saving the URL is a no-op for an existing bookmark, so the retry asks the
+  // server to make the failed enrichment job due again and reports the outcome.
   const handleRetryEnrichment = async (tool: ToolSummary) => {
-    if (!isOnline) return;
-    await addToolByUrl(tool.canonicalUrl);
+    if (!isOnline || !user) return;
+    let scope;
+    try {
+      scope = accountGuard.captureScope(user.id, accountEpoch);
+    } catch {
+      return;
+    }
+    try {
+      const result = await retryToolEnrichment(tool.id, {
+        accountId: scope.accountId,
+        epoch: scope.epoch,
+        signal: scope.signal,
+      });
+      if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      setSingleFeedback({
+        tone: result.state === "queued" || result.state === "inactive" ? "ok" : "error",
+        text: `${tool.name}：${enrichmentRetryMessage(result)}`,
+      });
+      await refreshCatalog();
+    } catch (err) {
+      if (
+        isAccountScopeError(err) ||
+        isAccountMismatchError(err) ||
+        isUnauthorizedError(err) ||
+        !accountGuard.isCurrent(scope.accountId, scope.epoch)
+      ) {
+        return;
+      }
+      setSingleFeedback({
+        tone: "error",
+        text: err instanceof ApiError ? err.message : "重试失败，请检查网络后再试。",
+      });
+    }
   };
 
   const visibleTools = filteredTools.slice(0, visibleCount);

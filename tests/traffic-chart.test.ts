@@ -8,6 +8,7 @@ import {
   formatVisitCompact,
   formatVisitExact,
   trafficLabel,
+  trafficMetric,
   trafficScore,
   type TrafficReport,
 } from "../lib/traffic.ts";
@@ -248,4 +249,20 @@ test("traffic sorts rank known values ahead of missing and ignore incomplete mon
   }
   assert.equal(trafficScore(high, "visits", NOV_27_UTC), 93123);
   assert.equal(trafficScore({...high, snapshotMonth: "2026-11"}, "pages", NOV_27_UTC), -1);
+});
+
+test("zero-visit snapshot months do not rank as the best bounce or page depth", () => {
+  const idle: TrafficReport = {
+    ...REPORT_DAYFLOW_ZERO,
+    trend: [{ month: "2026-09", value: 0 }, { month: "2026-10", value: 0 }],
+    pages: 0,
+    bounce: 0,
+  };
+  const measured = { ...REPORT_DAYFLOW_ZERO, pages: 1.4, bounce: 0.62 };
+  assert.equal(trafficMetric(idle, "bounce", NOV_27_UTC), null);
+  assert.equal(trafficMetric(idle, "pages", NOV_27_UTC), null);
+  // Zero visits stay a real, rankable measurement for the visits sort.
+  assert.equal(trafficMetric(idle, "visits", NOV_27_UTC), 0);
+  const order = [idle, measured].sort((a, b) => trafficScore(b, "bounce", NOV_27_UTC) - trafficScore(a, "bounce", NOV_27_UTC));
+  assert.deepEqual(order, [measured, idle]);
 });
