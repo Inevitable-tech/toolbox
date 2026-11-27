@@ -262,35 +262,37 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
           </div>
 
           {/* Semantic Screen-Reader Table with Exact UTC Months and Visit Values */}
-          <table className="sr-only">
-            <caption>
-              {traffic?.domain ?? "网站"} 月度预估访问量明细（UTC 完整月份，单位：次访问）
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">月份 (UTC)</th>
-                <th scope="col">预估访问量（次访问）</th>
-                <th scope="col">状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              {model.slots.map((slot) => (
-                <tr key={slot.key}>
-                  <td>{slot.month ?? "缺失月份区间"}</td>
-                  <td>{slot.missing ? "暂无数据" : formatVisitExact(slot.value ?? 0)}</td>
-                  <td>
-                    {slot.missing
-                      ? "缺失（未插值）"
-                      : slot.isLatest
-                        ? model.isStale
-                          ? "最新完整月份（数据滞后）"
-                          : "最新完整月份"
-                        : "完整月份"}
-                  </td>
+          <div className="sr-only">
+            <table>
+              <caption>
+                {traffic?.domain ?? "网站"} 月度预估访问量明细（UTC 完整月份，单位：次访问）
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">月份 (UTC)</th>
+                  <th scope="col">预估访问量（次访问）</th>
+                  <th scope="col">状态</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {model.slots.map((slot) => (
+                  <tr key={slot.key}>
+                    <td>{slot.month ?? "缺失月份区间"}</td>
+                    <td>{slot.missing ? "暂无数据" : formatVisitExact(slot.value ?? 0)}</td>
+                    <td>
+                      {slot.missing
+                        ? "缺失（未插值）"
+                        : slot.isLatest
+                          ? model.isStale
+                            ? "最新完整月份（数据滞后）"
+                            : "最新完整月份"
+                          : "完整月份"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -364,7 +366,7 @@ function TrafficSeriesCanvas({
   }, [model.scale.ticks, isNarrow]);
 
   const padRight = isNarrow ? 20 : 28;
-  const padTop = 26;
+  const padTop = 30;
   const padBottom = 36;
 
   const innerW = Math.max(120, plotWidth - padLeft - padRight);
