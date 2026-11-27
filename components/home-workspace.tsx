@@ -933,7 +933,7 @@ export function HomeWorkspace() {
           <DitherPlateArt seed="toolbox-library" className="absolute inset-0 h-full w-full" />
         </div>
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6 lg:px-8 lg:py-7">
-          <div className="space-y-2.5">
+          <div className="sr-only space-y-2.5 sm:not-sr-only">
             <h1
               id="library-title"
               className="font-editorial text-[28px] sm:text-[34px] font-medium leading-[1.06] tracking-[-0.025em] text-foreground"

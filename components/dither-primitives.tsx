@@ -231,7 +231,7 @@ function plateCells(cols: number, rows: number, seed: string | null): DitherCell
         ny > ridge
           ? 0.28 + Math.min((ny - ridge) * 1.9, 0.58)
           : Math.max(0, (1 - nx) * 0.24 * (1 - ny * 0.7));
-      if (bandRows.has(y) && !(wide && ny < ridgeBase + 0.1)) inkDensity = Math.max(inkDensity, 0.78 * (1 - nx * 0.35));
+      if (bandRows.has(y) && (seed === null || ny > ridge)) inkDensity = Math.max(inkDensity, 0.78 * (1 - nx * 0.35));
       if (inkDensity > t) out.push({ x, y, fill: "#0f1726", opacity: ny > ridge ? 0.84 : 0.3 });
     }
   }

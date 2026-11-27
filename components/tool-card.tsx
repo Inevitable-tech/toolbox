@@ -21,7 +21,7 @@ interface ToolCardProps {
 function isDomainRedundantWithName(name: string, domain: string): boolean {
   const n = name.trim().toLowerCase().replace(/^www\./, "");
   const d = domain.trim().toLowerCase().replace(/^www\./, "");
-  return !d || n === d || n.includes(d) || n.includes(d.split(".")[0]);
+  return !d || n === d || n.includes(d);
 }
 
 export function ToolCard({
@@ -124,7 +124,7 @@ export function ToolCard({
       )}
 
       {/* Title plate: editorial name on paper, like the sign-in plate */}
-      <div className="flex flex-1 flex-col gap-1.5 px-4 pt-3 pb-3 text-[12px]">
+      <div className="flex flex-1 flex-col gap-1.5 px-4 py-2.5 text-[12px]">
         <div className="flex min-w-0 items-baseline justify-between gap-3">
           <h2
             title={tool.name}

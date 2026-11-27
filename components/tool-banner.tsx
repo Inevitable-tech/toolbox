@@ -14,7 +14,6 @@ export interface ToolBannerProps {
   showTitleOverlay?: boolean;
   headingAs?: "h2" | "h3";
   /** "start" keeps the capture's top-left (logo, hero copy) when a taller frame crops it. */
-  cropAnchor?: "default" | "start";
   className?: string;
 }
 
@@ -48,7 +47,6 @@ export function ToolBanner({
   size = "card",
   showTitleOverlay = true,
   headingAs = "h2",
-  cropAnchor = "default",
   className,
 }: ToolBannerProps) {
   const imgRef = React.useRef<HTMLImageElement>(null);
@@ -115,9 +113,7 @@ export function ToolBanner({
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
             screenshotUrl.startsWith("https://opengraph.githubassets.com/") ? "object-contain bg-white" : "object-cover",
-            cropAnchor === "start"
-              ? "object-left-top"
-              : screenshotUrl.startsWith("https://image.thum.io/") ? "object-top" : "object-center",
+            screenshotUrl.startsWith("https://image.thum.io/") ? "object-top" : "object-center",
             imgState === "loaded" ? "opacity-100" : "opacity-0"
           )}
         />

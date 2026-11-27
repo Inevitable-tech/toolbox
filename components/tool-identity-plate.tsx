@@ -37,7 +37,7 @@ export function ToolIdentityPlate({
 
   return (
     <div className="md:grid md:grid-cols-12">
-      <div className="relative md:col-span-7 md:min-h-[260px] md:border-r md:border-border">
+      <div className="md:col-span-7 md:border-r md:border-border md:bg-[var(--surface-well)]">
         <ToolBanner
           name={name}
           domain={domain}
@@ -45,8 +45,6 @@ export function ToolIdentityPlate({
           size="detail"
           showTitleOverlay={false}
           statusBadge={statusBadge}
-          cropAnchor="start"
-          className="md:absolute md:inset-0 md:h-full md:aspect-auto md:border-b-0"
         />
       </div>
 
