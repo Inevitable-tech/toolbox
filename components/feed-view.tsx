@@ -1,5 +1,6 @@
 "use client";
 
+import { isTrafficSort, trafficScore, trafficSortLabels, type TrafficSort } from "@/lib/traffic";
 import * as React from "react";
 import { CloudOff, Loader2, RefreshCw } from "lucide-react";
 import { BayerDitherStrip } from "@/components/dither-primitives";
@@ -42,7 +43,8 @@ export function FeedView() {
   const [typeFilter, setTypeFilter] = React.useState<FeedTypeFilter>("all");
   const [toolFilter, setToolFilter] = React.useState<string>("all");
 
-  const [sort, setSort] = React.useState<"latest" | "popular">("latest");
+  const [sort, setSort] = React.useState<"latest" | "popular" | TrafficSort>("latest");
+  const offlineTools = isOnline ? null : tools;
   const [events, setEvents] = React.useState<ProductEvent[]>([]);
   const [nextCursor, setNextCursor] = React.useState<string | null>(null);
   const [cachedAt, setCachedAt] = React.useState<string | null>(null);
@@ -122,7 +124,7 @@ export function FeedView() {
         setNextCursor(null);
         setLoading(true);
         setLoadingMore(false);
-        const cached = sort === "latest" ? await readCachedFeed(scope.accountId) : null;
+        const cached = (sort === "latest" || (!isOnline && isTrafficSort(sort))) ? await readCachedFeed(scope.accountId) : null;
         if (!isStillCurrent()) return;
 
         if (cached) {
@@ -133,6 +135,11 @@ export function FeedView() {
               if (toolFilter !== "all" && ev.toolId !== toolFilter) return false;
               return true;
             });
+            if (offlineTools && isTrafficSort(sort)) {
+              const now = new Date();
+              const scores = new Map(offlineTools.map(t => [t.id, trafficScore(t.traffic, sort, now)]));
+              filtered.sort((a, b) => (scores.get(b.toolId) ?? -1) - (scores.get(a.toolId) ?? -1));
+            }
             eventsRef.current = filtered;
             setEvents(filtered);
             setNextCursor(null);
@@ -209,7 +216,7 @@ export function FeedView() {
         }
       }
     },
-    [user, accountEpoch, isOnline, typeFilter, toolFilter, sort]
+    [user, accountEpoch, isOnline, typeFilter, toolFilter, sort, offlineTools]
   );
 
   React.useEffect(() => {
@@ -313,6 +320,7 @@ export function FeedView() {
 
           <select aria-label="动态排序" className="rounded-md border border-border bg-card p-1.5 text-sm" value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
             <option value="latest">最新</option><option value="popular">近期热门</option>
+            {Object.entries(trafficSortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
           <div className="w-full sm:w-[220px]">
             <Select value={toolFilter} onValueChange={setToolFilter}>

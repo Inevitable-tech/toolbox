@@ -8,6 +8,7 @@ import {
   formatVisitCompact,
   formatVisitExact,
   trafficLabel,
+  trafficScore,
   type TrafficReport,
 } from "../lib/traffic.ts";
 
@@ -236,4 +237,15 @@ test("unsorted, duplicate, malformed, and wide-gap series are sanitized without 
     ]
   );
   assert.deepEqual(model.segments, []);
+});
+
+test("traffic sorts rank known values ahead of missing and ignore incomplete months", () => {
+  const high = {...REPORT_404S, trend: [...REPORT_404S.trend, {month: "2026-11", value: 1}], pages: 7, bounce: 0};
+  const low = {...REPORT_DAYFLOW_ZERO, pages: 0, bounce: 1};
+  for (const sort of ["visits", "pages", "bounce"] as const) {
+    const order = [null, low, high].sort((a, b) => trafficScore(b, sort, NOV_27_UTC) - trafficScore(a, sort, NOV_27_UTC));
+    assert.deepEqual(order, [high, low, null]);
+  }
+  assert.equal(trafficScore(high, "visits", NOV_27_UTC), 93123);
+  assert.equal(trafficScore({...high, snapshotMonth: "2026-11"}, "pages", NOV_27_UTC), -1);
 });

@@ -1,3 +1,4 @@
+import type { TrafficSort } from "@/lib/traffic";
 import type {
   CommunityEvidence,
   CommunityPoint,
@@ -1137,7 +1138,7 @@ export async function fetchFeed(
   params: {
     cursor?: string | null;
     toolId?: string | null;
-    sort?: "latest" | "popular";
+    sort?: "latest" | "popular" | TrafficSort;
     type?: ProductEventType | "all";
     limit?: number;
   },

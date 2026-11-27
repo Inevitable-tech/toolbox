@@ -47,6 +47,8 @@ import type { ToolSummary } from "@/lib/types";
 import { analyzeInput, type BulkParsedItem } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
 
+import { trafficScore, trafficSortLabels, type TrafficSort } from "@/lib/traffic";
+
 const PAGE_BATCH_SIZE = 24;
 
 interface BulkItemRuntimeState {
@@ -87,6 +89,7 @@ export function HomeWorkspace() {
   const latestPasteOpIdRef = React.useRef<string | null>(null);
   const undoingRef = React.useRef<boolean>(false);
 
+  const [sort, setSort] = React.useState<TrafficSort | "default">("default");
   const [scope, setScope] = React.useState<InventoryScope>("all");
   const [bulkModeHint, setBulkModeHint] = React.useState(false);
   const [visibleCount, setVisibleCount] = React.useState(PAGE_BATCH_SIZE);
@@ -237,8 +240,14 @@ export function HomeWorkspace() {
 
   const urlEntry = (bulkModeHint && analysis.mode === "empty") || isUrlEntry(analysis.mode);
   const filteredTools = React.useMemo(
-    () => searchIndexedTools(searchIndex, urlEntry ? "" : homeQuery),
-    [urlEntry, searchIndex, homeQuery]
+    () => {
+      const hits = searchIndexedTools(searchIndex, urlEntry ? "" : homeQuery);
+      if (sort === "default") return hits;
+      const now = new Date();
+      return hits.map(tool => ({tool, score: trafficScore(tool.traffic, sort, now)}))
+        .sort((a, b) => b.score - a.score).map(item => item.tool);
+    },
+    [urlEntry, searchIndex, homeQuery, sort]
   );
   const emptyState = urlEntry
     ? null
@@ -247,7 +256,7 @@ export function HomeWorkspace() {
   // Reset visible pagination window on query or scope change
   React.useEffect(() => {
     setVisibleCount(PAGE_BATCH_SIZE);
-  }, [homeQuery, scope]);
+  }, [homeQuery, scope, sort]);
 
   // Incremental infinite scroll
   React.useEffect(() => {
@@ -1148,6 +1157,13 @@ export function HomeWorkspace() {
         <DitherRule />
       )}
 
+      <div className="flex justify-end">
+        <select aria-label="工具排序" className="rounded-md border border-border bg-card p-1.5 text-sm"
+          value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
+          <option value="default">{analysis.mode === "search" ? "按相关性" : "最近收藏"}</option>
+          {Object.entries(trafficSortLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </div>
       {/* Tool Card Grid */}
       {toolsLoading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -1166,6 +1182,7 @@ export function HomeWorkspace() {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visibleTools.map((tool) => (
               <ToolCard
+                sort={sort}
                 key={tool.id}
                 tool={tool}
                 onBeforeNavigate={rememberScroll}

@@ -103,6 +103,33 @@ export function getPreviousUtcMonth(now = new Date()): string {
     .slice(0, 7);
 }
 
+export const trafficSortLabels = {
+  visits: "近一月访问量（高到低）",
+  pages: "每次访问页数（多到少）",
+  bounce: "跳出率（低到高）",
+} as const;
+
+export type TrafficSort = keyof typeof trafficSortLabels;
+
+export function isTrafficSort(value: string | null): value is TrafficSort {
+  return value !== null && Object.hasOwn(trafficSortLabels, value);
+}
+
+export function trafficMetric(report: TrafficReport | null | undefined, sort: TrafficSort, now = new Date()) {
+  if (!report) return null;
+  const current = getCurrentUtcMonth(now);
+  if (sort === "visits") {
+    return report.trend.filter(p => p.month < current).at(-1)?.value ?? null;
+  }
+  return report.snapshotMonth && report.snapshotMonth < current ? report[sort] : null;
+}
+
+// A larger score always comes first. All measured scores are nonnegative.
+export function trafficScore(report: TrafficReport | null | undefined, sort: TrafficSort, now = new Date()) {
+  const value = trafficMetric(report, sort, now);
+  return value === null ? -1 : sort === "bounce" ? 1 - value : value;
+}
+
 export function trafficLabel(report?: TrafficReport | null, now = new Date()) {
   const current = getCurrentUtcMonth(now);
   const point = report?.trend.filter((p) => p.month < current).at(-1);

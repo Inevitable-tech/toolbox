@@ -6,16 +6,18 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { ToolBanner } from "@/components/tool-banner";
 import { Badge } from "@/components/ui/badge";
 import type { ToolSummary } from "@/lib/types";
-import { trafficLabel } from "@/lib/traffic";
+import { trafficLabel, trafficMetric, type TrafficSort } from "@/lib/traffic";
 
 interface ToolCardProps {
   tool: ToolSummary;
+  sort?: TrafficSort | "default";
   onBeforeNavigate?: () => void;
   onRetryEnrichment?: (tool: ToolSummary) => void;
 }
 
 export function ToolCard({
   tool,
+  sort,
   onBeforeNavigate,
   onRetryEnrichment,
 }: ToolCardProps) {
@@ -56,6 +58,15 @@ export function ToolCard({
     verifiedLinks.push({ label: "X", href: tool.links.x });
   }
 
+  let metricLabel = trafficLabel(tool.traffic);
+  if (sort === "pages" || sort === "bounce") {
+    const value = trafficMetric(tool.traffic, sort);
+    const label = sort === "pages" ? "每次访问页数" : "跳出率";
+    metricLabel = value === null ? label + "暂无数据" :
+      tool.traffic?.snapshotMonth + " " + label + " " +
+      (sort === "pages" ? value.toFixed(2) : (value * 100).toFixed(1) + "%");
+  }
+
   const showRetry = tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment);
 
   return (
@@ -90,7 +101,7 @@ export function ToolCard({
       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-[11.5px] text-muted-foreground">
-            {tool.offlinePending ? "联网后同步" : trafficLabel(tool.traffic)}
+            {tool.offlinePending ? "联网后同步" : metricLabel}
           </span>
 
           {showRetry && onRetryEnrichment && (
