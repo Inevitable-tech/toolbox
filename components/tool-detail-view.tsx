@@ -426,7 +426,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           name={detail.name}
           domain={detail.domain}
           screenshotUrl={detail.screenshotUrl}
-          aspectClassName="aspect-[16/8.5] sm:aspect-[16/7]"
           size="detail"
           showTitleOverlay={false}
           statusBadge={

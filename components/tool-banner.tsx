@@ -9,7 +9,6 @@ export interface ToolBannerProps {
   domain: string;
   screenshotUrl?: string | null;
   statusBadge?: React.ReactNode;
-  aspectClassName?: string;
   size?: "card" | "detail";
   showTitleOverlay?: boolean;
   className?: string;
@@ -27,7 +26,6 @@ export function ToolBanner({
   domain,
   screenshotUrl,
   statusBadge,
-  aspectClassName = "aspect-[16/9]",
   size = "card",
   showTitleOverlay = true,
   className,
@@ -60,7 +58,7 @@ export function ToolBanner({
     <div
       className={cn(
         "relative w-full overflow-hidden select-none border-b border-border bg-[#e7edf6]",
-        aspectClassName,
+        "aspect-[15/8]",
         className
       )}
     >
