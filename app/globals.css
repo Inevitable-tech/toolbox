@@ -403,40 +403,6 @@
   transform: rotate(90deg);
 }
 
-/* Card -> detail shared-element morph (View Transitions API, same-document).
-   Only the artwork layer flies. The group clips to the plate's rounded top corners so the
-   flight never shows square edges, and the art keeps its aspect (cover) instead of stretching. */
-.tool-hero-art {
-  border-top-left-radius: var(--hero-radius, 9px);
-  border-top-right-radius: var(--hero-radius, 9px);
-  overflow: hidden;
-}
-::view-transition-group(tool-hero) {
-  animation-duration: 280ms;
-  animation-timing-function: var(--ease-out);
-  border-radius: 10px 10px 0 0;
-  overflow: clip;
-}
-::view-transition-old(tool-hero),
-::view-transition-new(tool-hero) {
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
-}
-/* No crossfade: two dither scales double-exposed read as ghosting. The incoming plate is opaque
-   from the first frame and covers the outgoing one. The outgoing snapshot keeps the UA fade-out
-   (never restyle its animation: WebKit then drops the whole pair), which is also the graceful
-   fallback when the detail hero was not ready in time. */
-::view-transition-new(tool-hero) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: ease;
-}
-
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
@@ -513,12 +479,6 @@
   .disclosure-chevron,
   .progress-fill {
     transition: none !important;
-  }
-
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 
   .animate-pulse,

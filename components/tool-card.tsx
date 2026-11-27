@@ -2,11 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { ToolBanner } from "@/components/tool-banner";
 import { Badge } from "@/components/ui/badge";
-import { morphToDetail, shouldMorphToDetail } from "@/lib/motion/view-transition";
 import type { ToolSummary } from "@/lib/types";
 import { cn, formatPercent } from "@/lib/utils";
 
@@ -21,7 +19,6 @@ export function ToolCard({
   onBeforeNavigate,
   onRetryEnrichment,
 }: ToolCardProps) {
-  const router = useRouter();
   const detailHref = tool.offlinePending ? "#" : `/tools/${encodeURIComponent(tool.id)}`;
 
   const renderStatusChip = () => {
@@ -170,12 +167,7 @@ export function ToolCard({
       ) : (
         <Link
           href={detailHref}
-          onClick={(event) => {
-            onBeforeNavigate?.();
-            if (!shouldMorphToDetail(event)) return;
-            event.preventDefault();
-            morphToDetail(() => router.push(detailHref), event.currentTarget, tool.id);
-          }}
+          onClick={onBeforeNavigate}
           aria-label={`查看 ${tool.name} 详情`}
           className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand)]"
         >

@@ -27,7 +27,6 @@ import {
   isUnauthorizedError,
   updateTool,
 } from "@/lib/api/client";
-import { isHeroTransitionActive } from "@/lib/motion/view-transition";
 import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
 import {
   forgetTool,
@@ -96,7 +95,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const [actionError, setActionError] = React.useState("");
   const [accessError, setAccessError] = React.useState<string | null>(null);
 
-  const settleClassRef = React.useRef<string | null>(null);
   const requestSeqRef = React.useRef<number>(0);
   const abortControllerRef = React.useRef<AbortController | null>(null);
 
@@ -306,14 +304,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }
 
-  // Decide once per load whether settled content should ease in over the skeleton.
-  // Skipped when the card->detail morph is already carrying the eye.
-  if (loading) {
-    settleClassRef.current = null;
-  } else if (settleClassRef.current === null) {
-    settleClassRef.current = isHeroTransitionActive() ? "" : "motion-settle";
-  }
-
   if (loading) {
     return (
       <div className="mx-auto max-w-[840px] space-y-5">
@@ -380,7 +370,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   );
 
   return (
-    <div className={cn("mx-auto max-w-[840px] space-y-5 pb-12", settleClassRef.current)}>
+    <div className="mx-auto max-w-[840px] space-y-5 pb-12">
       {/* Compact Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
@@ -432,7 +422,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       </div>
 
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
-      <article className="field-plate overflow-hidden rounded-[12px] [--hero-radius:11px]">
+      <article className="field-plate overflow-hidden rounded-[12px]">
         <ToolBanner
           name={detail.name}
           domain={detail.domain}
@@ -440,7 +430,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           aspectClassName="aspect-[16/8.5] sm:aspect-[16/7]"
           size="detail"
           showTitleOverlay={false}
-          heroTransitionId={detail.id}
           statusBadge={
             detail.enrichmentStatus === "pending" ||
             detail.enrichmentStatus === "enriching" ? (

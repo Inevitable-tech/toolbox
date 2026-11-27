@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { DitherSpecimenCanvas } from "@/components/dither-primitives";
-import { TOOL_HERO_ART_ATTR, TOOL_HERO_TRANSITION_NAME } from "@/lib/motion/view-transition";
 import { cn } from "@/lib/utils";
 
 export interface ToolBannerProps {
@@ -14,8 +13,6 @@ export interface ToolBannerProps {
   size?: "card" | "detail";
   showTitleOverlay?: boolean;
   className?: string;
-  /** Detail hero only: names the artwork layer as the card -> detail morph target. */
-  heroTransitionId?: string;
 }
 
 function isDomainRedundantWithName(name: string, domain: string): boolean {
@@ -34,7 +31,6 @@ export function ToolBanner({
   size = "card",
   showTitleOverlay = true,
   className,
-  heroTransitionId,
 }: ToolBannerProps) {
   const imgRef = React.useRef<HTMLImageElement>(null);
   const [imgState, setImgState] = React.useState<"loading" | "loaded" | "error">(
@@ -68,37 +64,12 @@ export function ToolBanner({
         className
       )}
     >
-      {/* Artwork layer only (dither plate + screenshot). Overlays stay outside so the
-          card -> detail morph never stretches or ghosts text. */}
-      <div
-        {...{ [TOOL_HERO_ART_ATTR]: heroTransitionId ?? "" }}
-        className="tool-hero-art absolute inset-0"
-        style={heroTransitionId ? { viewTransitionName: TOOL_HERO_TRANSITION_NAME } : undefined}
-      >
-        {/* Real 4x4 Bayer ordered-dither fallback specimen plate (Prussian ink + Risograph Cobalt) */}
-        <DitherSpecimenCanvas
-          seed={domain || name}
-          size={size}
-          className="absolute inset-0 h-full w-full"
-        />
-        {/* Website first-screen screenshot */}
-        {screenshotUrl && imgState !== "error" && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            ref={imgRef}
-            src={screenshotUrl}
-            alt={`${name} 官网首屏`}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setImgState("loaded")}
-            onError={() => setImgState("error")}
-            className={cn(
-              "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200",
-              imgState === "loaded" ? "opacity-100" : "opacity-0"
-            )}
-          />
-        )}
-      </div>
+      {/* Real 4x4 Bayer ordered-dither fallback specimen plate (Prussian ink + Risograph Cobalt) */}
+      <DitherSpecimenCanvas
+        seed={domain || name}
+        size={size}
+        className="absolute inset-0 h-full w-full"
+      />
 
       {/* Quiet domain label only when distinct from card title */}
       {showFallbackDomainChip && (
@@ -107,6 +78,24 @@ export function ToolBanner({
             {domain}
           </span>
         </div>
+      )}
+
+      {/* Website first-screen screenshot */}
+      {screenshotUrl && imgState !== "error" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          ref={imgRef}
+          src={screenshotUrl}
+          alt={`${name} 官网首屏`}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setImgState("loaded")}
+          onError={() => setImgState("error")}
+          className={cn(
+            "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-200",
+            imgState === "loaded" ? "opacity-100" : "opacity-0"
+          )}
+        />
       )}
 
       {/* Subtle status chip (top-right, only for active enrichment / offline pending states) */}
