@@ -308,7 +308,13 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     return (
       <div className="mx-auto max-w-[840px] space-y-5">
         <Skeleton className="h-7 w-24" />
-        <Skeleton className="h-[340px] w-full rounded-[12px]" />
+        <div className="field-plate overflow-hidden rounded-[12px]">
+          <Skeleton className="aspect-[15/8] w-full rounded-none" />
+          <div className="px-5 py-4 sm:px-6 space-y-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </div>
         <Skeleton className="h-36 w-full rounded-[11px]" />
       </div>
     );

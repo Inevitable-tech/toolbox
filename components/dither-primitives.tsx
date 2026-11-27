@@ -196,8 +196,9 @@ export function DitherSpecimenCanvas({
   size?: "card" | "detail";
   className?: string;
 }) {
-  const cols = size === "detail" ? 112 : 76;
-  const rows = size === "detail" ? 52 : 42;
+  // Exact 15:8 grid (1.875) matching ToolBanner's 720x384 snapshot proportion with zero slice distortion
+  const cols = size === "detail" ? 120 : 75;
+  const rows = size === "detail" ? 64 : 40;
 
   const rects = React.useMemo(() => {
     const hash = hashString(seed || "toolbox");

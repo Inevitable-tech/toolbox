@@ -91,7 +91,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Skeleton className="mx-auto h-[52px] max-w-[740px] rounded-full" />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-[244px] rounded-[10px]" />
+              <div key={i} className="linear-card overflow-hidden rounded-[10px]">
+                <Skeleton className="aspect-[15/8] w-full rounded-none" />
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+              </div>
             ))}
           </div>
         </main>

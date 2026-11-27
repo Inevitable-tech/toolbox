@@ -85,7 +85,7 @@ export function ToolBanner({
           ref={imgRef}
           src={screenshotUrl}
           alt={`${name} 官网首屏`}
-          loading="lazy"
+          loading={size === "detail" ? "eager" : "lazy"}
           decoding="async"
           onLoad={() => setImgState("loaded")}
           onError={() => setImgState("error")}
@@ -105,10 +105,10 @@ export function ToolBanner({
       {showTitleOverlay && (
         <div
           className={cn(
-            "absolute inset-x-0 bottom-0 z-[5] flex items-end px-4 pb-3 pt-12",
+            "absolute inset-x-0 bottom-0 z-[5] flex items-end px-3.5 pb-2.5 pt-5",
             hasVisibleImage
-              ? "bg-gradient-to-t from-[#0f1726]/86 via-[#0f1726]/42 to-transparent"
-              : "bg-gradient-to-t from-[#f1f4f8]/96 via-[#f1f4f8]/68 to-transparent"
+              ? "bg-gradient-to-t from-[#0f1726]/90 via-[#0f1726]/55 via-[55%] to-transparent"
+              : "bg-gradient-to-t from-[#f1f4f8]/96 via-[#f1f4f8]/72 via-[55%] to-transparent"
           )}
         >
           <div className="min-w-0 flex-1">
@@ -119,7 +119,7 @@ export function ToolBanner({
                   ? "font-editorial text-[24px] sm:text-[28px] font-medium tracking-[-0.02em]"
                   : "text-[15px] font-semibold tracking-[-0.018em]",
                 hasVisibleImage
-                  ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]"
+                  ? "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)]"
                   : "text-foreground"
               )}
             >
