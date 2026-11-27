@@ -2,7 +2,8 @@ import type { TransactionSql } from "postgres";
 import { canonical, db } from "./base";
 
 import { research, reviewPosts, useWorkflow } from "./research-workflow";
-import { repository, githubThreads } from "./community";
+import { getDomain } from "tldts";
+import { repository, githubThreads, organizationIssues, originalDevPost } from "./community";
 import { brief, briefSummary, review, reviewSummary, screenshot } from "./enrichment";
 
 export type Page = {
@@ -117,7 +118,9 @@ export async function feedback(p: Product, lease: string) {
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
   const workflow = useWorkflow();
   const repo = repository(p.domain === "github.com" ? p.url : p.repo_url);
-  const shortName = p.name.split(/ [·|–—] /)[0];
+  const brand = getDomain(p.domain)?.split(".")[0] || "";
+  const standalone = new URL(p.url).pathname === "/" && p.domain.replace(/^www\./,"") === getDomain(p.domain) && getDomain(p.domain) === getDomain(p.domain, {allowPrivateDomains:true});
+  const shortName = standalone && brand ? brand : p.name.split(/ [·|–—] /)[0];
   const unavailableSources: string[] = [];
   async function search(query: string) {
     const {results} = await exa<{results: Page[]}>("/search", {
@@ -126,7 +129,7 @@ export async function feedback(p: Product, lease: string) {
     });
     return results.filter(page => {
       const u = safe(page.url);
-      return u && !official(p, u) && page.author && page.publishedDate && page.text &&
+      return u && !official(p, u) && (page.author && page.publishedDate && page.text || workflow && u.hostname === "dev.to") &&
         (u.hostname !== "github.com" || /\/(issues|discussions)\/\d+$/i.test(u.pathname));
     }).slice(0, 4);
   }
@@ -141,6 +144,7 @@ export async function feedback(p: Product, lease: string) {
       "Chinese community search": search(shortName + " " + p.domain + " 用户实测 使用体验 遇到的问题"),
       "Community search": search(shortName + " " + p.domain + " community firsthand usage experience problems"),
     };
+    if (!repo && standalone && workflow) sources["GitHub SDK issues"] = organizationIssues(brand,p.domain,since);
     if (repo) {
       sources["GitHub Issues"] = threads("issues");
       sources["GitHub Discussions"] = threads("discussions");
@@ -156,7 +160,14 @@ export async function feedback(p: Product, lease: string) {
   }
   const found = await read();
   const candidates = [...new Map(found.map(page => [safe(page.url)?.href, page])).values()];
-  const pages = workflow ? await reviewPosts({name: shortName, url: p.url}, candidates) : candidates;
+  const hydrated = await Promise.all(candidates.map(async page => {
+    if (!workflow || !page.url.startsWith("https://dev.to/")) return page;
+    try { return await originalDevPost(page,brand); }
+    catch { return null; }
+  }));
+  if (hydrated.some(p => !p)) unavailableSources.push("DEV original posts");
+  const originals = hydrated.filter((p): p is Page => Boolean(p));
+  const pages = workflow ? await reviewPosts({name: shortName, url: p.url}, originals) : originals;
   const observations: Array<NonNullable<ReturnType<typeof review>> & { platform: string; author: string; date: string; url: string }> = [];
   const seen = new Set<string>();
   for (const page of pages) {
@@ -177,7 +188,7 @@ export async function feedback(p: Product, lease: string) {
       if (!unavailableSources.includes(platform)) unavailableSources.push(platform);
       continue;
     }
-    const observation = review(page.text, page.summary, [p.domain, shortName, ...(repo && u.hostname === "github.com" && u.pathname.toLowerCase().startsWith("/" + repo.toLowerCase() + "/") ? [page.title || ""] : [])]);
+    const observation = review(page.text, page.summary, [p.domain, shortName, p.name, ...(repo && u.hostname === "github.com" && u.pathname.toLowerCase().startsWith("/" + repo.toLowerCase() + "/") ? [page.title || ""] : [])]);
     if (!observation) continue;
     observations.push({
       ...observation,
