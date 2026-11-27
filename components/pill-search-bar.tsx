@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import type { InputAnalysis } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
 
-export type InventoryScope = "all" | "top-rated";
+export type InventoryScope = "all" | "top-rated" | "failed";
 
 interface PillSearchBarProps {
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -119,7 +119,7 @@ export function PillSearchBar({
     ? "粘贴多个网址，换行或逗号分隔…"
     : scope === "top-rated"
       ? "筛选高口碑工具…"
-      : "搜索工具或粘贴网址…";
+      : scope === "failed" ? "搜索补全失败的网页…" : "搜索工具或粘贴网址…";
 
   return (
     <div

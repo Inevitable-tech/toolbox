@@ -221,6 +221,7 @@ export function HomeWorkspace() {
 
   // Apply scope filter before indexing
   const scopedTools = React.useMemo(() => {
+    if (scope === "failed") return tools.filter(t => t.enrichmentStatus === "failed");
     if (scope === "top-rated") {
       return tools.filter(
         (t) =>
@@ -1137,7 +1138,7 @@ export function HomeWorkspace() {
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
             <div className="flex items-baseline gap-2">
               <span className="text-[13px] font-semibold text-foreground">
-                {analysis.mode === "search" ? "搜索结果" : "高口碑"}
+                {analysis.mode === "search" ? "搜索结果" : scope === "failed" ? "补全失败" : "高口碑"}
               </span>
               <span className="font-mono text-[12px] tabular-nums">
                 {filteredTools.length} / {tools.length}
@@ -1157,7 +1158,13 @@ export function HomeWorkspace() {
         <DitherRule />
       )}
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        <select aria-label="工具筛选" className="rounded-md border border-border bg-card p-1.5 text-sm"
+          value={scope} onChange={e => setScope(e.target.value as InventoryScope)}>
+          <option value="all">全部工具</option>
+          <option value="top-rated">高口碑</option>
+          <option value="failed">补全失败</option>
+        </select>
         <select aria-label="工具排序" className="rounded-md border border-border bg-card p-1.5 text-sm"
           value={sort} onChange={e => setSort(e.target.value as typeof sort)}>
           <option value="default">{analysis.mode === "search" ? "按相关性" : "最近收藏"}</option>
@@ -1219,7 +1226,7 @@ export function HomeWorkspace() {
               <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 {emptyState === "search"
                   ? `未找到「${homeQuery}」`
-                  : "暂无高口碑工具"}
+                  : scope === "failed" ? "没有补全失败的网页" : "暂无高口碑工具"}
               </h2>
               <Button
                 type="button"
