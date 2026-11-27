@@ -75,6 +75,35 @@ function scoreSingleToken(item: IndexedTool, token: string): number {
   return 0;
 }
 
+// Match a complete capability query before expanding it. Extra qualifiers keep
+// the original keyword semantics (for example, "voice transcription pricing").
+const capabilities = [
+  {
+    query: /^(?=.*(?:inspiration|gallery|collection|examples|合集|集合|灵感|案例|图库|库))(?:(?:ui|web|website|interface|design|设计|界面|网页|网站|灵感|案例|合集|集合|集合站|参考|图库|库|inspiration|gallery|collection|examples|curated|browse)\s*)+$/i,
+    evidence: [/curated gallery|design inspiration|设计灵感|案例合集/, /searchable library of real|hand-picked websites|interface patterns/],
+  },
+  {
+    query: /^(?=.*(?:transcri|dictation|to.text|转文字|转写|听写))(?:(?:voice|speech|audio|recording|transcription|transcribe|to|text|dictation|语音|音频|转文字|转写|听写)\s*)+$/i,
+    evidence: [/transcri(?:be|pt)|speech.to.text|语音转文字|音频转写/, /speech converted to text|voice dictation|spoken words into text/],
+  },
+  {
+    query: /^(?=.*(?:agent|智能体))(?=.*(?:orchestrat|workflow|编排|协作|工作流))(?:(?:multi|ai|agents?|team|orchestration|workflows?|多个|多|智能体|编排|协作|工作流)[\s-]*)+$/i,
+    evidence: [/multi.agent|teams of agents|agent orchestration|智能体编排/, /agents? and workflows?|workflows? and agents?|agent workflows?/],
+  },
+  {
+    query: /^(?=.*(?:agent|智能体))(?=.*(?:memory|记忆))(?:(?:agents?|memory|persistent|long.term|for|智能体|长期|记忆|给|加)\s*)+$/i,
+    evidence: [/memory (?:for|infrastructure)|agent memory|long.term memory|memory layer/],
+  },
+  {
+    query: /^(?:screen record(?:er|ing)|屏幕录制|录屏(?:工具)?|屏幕\s*recording)$/i,
+    evidence: [/screen record|record (?:your |the )?screen|屏幕录制|录屏/],
+  },
+  {
+    query: /^(?:url shortener|short links?|短链(?:接)?|链接缩短(?:工具)?)$/i,
+    evidence: [/url shortener|short links?|link shortening|短链接/],
+  },
+];
+
 export function searchIndexedTools(
   index: IndexedTool[],
   rawQuery: string
@@ -87,6 +116,7 @@ export function searchIndexedTools(
       .map((entry) => entry.tool);
   }
 
+  const expansion = capabilities.find(({ query: pattern }) => pattern.test(query));
   const tokens = query.split(/\s+/).filter(Boolean);
   const matched: Array<{ tool: ToolSummary; score: number; collectedTs: number }> = [];
 
@@ -100,7 +130,7 @@ export function searchIndexedTools(
       entry.domainLower === query ||
       entry.domainStem === query
     ) {
-      totalScore = 1500;
+      totalScore = Number.MAX_SAFE_INTEGER;
     } else {
       let allMatched = true;
       for (let t = 0; t < tokens.length; t++) {
@@ -111,7 +141,14 @@ export function searchIndexedTools(
         }
         totalScore += tokenScore;
       }
-      if (!allMatched) continue;
+      if (!allMatched) totalScore = 0;
+      if (expansion) {
+        const text = entry.nameLower + " " + entry.bodyLower;
+        for (const pattern of expansion.evidence) {
+          if (pattern.test(text)) totalScore += 500;
+        }
+      }
+      if (!totalScore) continue;
     }
 
     matched.push({

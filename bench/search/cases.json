@@ -1,0 +1,442 @@
+[
+  {
+    "family": "design",
+    "query": "设计集合站",
+    "split": "development",
+    "strong": [
+      "https://www.404s.design/",
+      "https://mobbin.com/",
+      "https://collectui.com/"
+    ],
+    "partial": [
+      "https://animate-ui.com/",
+      "https://www.reactbits.dev/",
+      "https://21st.dev/home",
+      "https://ui.bazza.dev/",
+      "https://canvasui.dev/"
+    ]
+  },
+  {
+    "family": "design",
+    "query": "design inspiration gallery",
+    "split": "holdout",
+    "strong": [
+      "https://www.404s.design/",
+      "https://mobbin.com/",
+      "https://collectui.com/"
+    ],
+    "partial": [
+      "https://animate-ui.com/",
+      "https://www.reactbits.dev/",
+      "https://21st.dev/home",
+      "https://ui.bazza.dev/",
+      "https://canvasui.dev/"
+    ]
+  },
+  {
+    "family": "design",
+    "query": "UI 灵感库",
+    "split": "holdout",
+    "strong": [
+      "https://www.404s.design/",
+      "https://mobbin.com/",
+      "https://collectui.com/"
+    ],
+    "partial": [
+      "https://animate-ui.com/",
+      "https://www.reactbits.dev/",
+      "https://21st.dev/home",
+      "https://ui.bazza.dev/",
+      "https://canvasui.dev/"
+    ]
+  },
+  {
+    "family": "design",
+    "query": "browse curated interface examples",
+    "split": "holdout",
+    "strong": [
+      "https://www.404s.design/",
+      "https://mobbin.com/",
+      "https://collectui.com/"
+    ],
+    "partial": [
+      "https://animate-ui.com/",
+      "https://www.reactbits.dev/",
+      "https://21st.dev/home",
+      "https://ui.bazza.dev/",
+      "https://canvasui.dev/"
+    ]
+  },
+  {
+    "family": "voice",
+    "query": "voice transcription",
+    "split": "development",
+    "strong": [
+      "https://github.com/alesaccoia/voicestreamai",
+      "https://deepgram.com/",
+      "https://www.typeless.com/",
+      "https://www.assemblyai.com/",
+      "https://www.recall.ai/"
+    ],
+    "partial": [
+      "https://github.com/mli/autocut"
+    ]
+  },
+  {
+    "family": "voice",
+    "query": "语音转文字",
+    "split": "holdout",
+    "strong": [
+      "https://github.com/alesaccoia/voicestreamai",
+      "https://deepgram.com/",
+      "https://www.typeless.com/",
+      "https://www.assemblyai.com/",
+      "https://www.recall.ai/"
+    ],
+    "partial": [
+      "https://github.com/mli/autocut"
+    ]
+  },
+  {
+    "family": "voice",
+    "query": "audio 转写",
+    "split": "holdout",
+    "strong": [
+      "https://github.com/alesaccoia/voicestreamai",
+      "https://deepgram.com/",
+      "https://www.typeless.com/",
+      "https://www.assemblyai.com/",
+      "https://www.recall.ai/"
+    ],
+    "partial": [
+      "https://github.com/mli/autocut"
+    ]
+  },
+  {
+    "family": "voice",
+    "query": "turn spoken words into written text",
+    "split": "holdout",
+    "strong": [
+      "https://github.com/alesaccoia/voicestreamai",
+      "https://deepgram.com/",
+      "https://www.typeless.com/",
+      "https://www.assemblyai.com/",
+      "https://www.recall.ai/"
+    ],
+    "partial": [
+      "https://github.com/mli/autocut"
+    ]
+  },
+  {
+    "family": "agents",
+    "query": "agent orchestration",
+    "split": "development",
+    "strong": [
+      "https://www.restate.dev/",
+      "https://trigger.dev/",
+      "https://sim.io/",
+      "https://github.com/agno-agi/agno",
+      "https://dify.ai/",
+      "https://github.com/camel-ai/camel",
+      "https://voltagent.dev/",
+      "https://mastra.ai/",
+      "https://github.com/sentient-agi/roma",
+      "https://crewai.com/"
+    ],
+    "partial": [
+      "https://kestra.io/",
+      "https://temporal.io/",
+      "https://www.inngest.com/"
+    ]
+  },
+  {
+    "family": "agents",
+    "query": "多个智能体协作",
+    "split": "holdout",
+    "strong": [
+      "https://www.restate.dev/",
+      "https://trigger.dev/",
+      "https://sim.io/",
+      "https://github.com/agno-agi/agno",
+      "https://dify.ai/",
+      "https://github.com/camel-ai/camel",
+      "https://voltagent.dev/",
+      "https://mastra.ai/",
+      "https://github.com/sentient-agi/roma",
+      "https://crewai.com/"
+    ],
+    "partial": [
+      "https://kestra.io/",
+      "https://temporal.io/",
+      "https://www.inngest.com/"
+    ]
+  },
+  {
+    "family": "agents",
+    "query": "agent 工作流",
+    "split": "holdout",
+    "strong": [
+      "https://www.restate.dev/",
+      "https://trigger.dev/",
+      "https://sim.io/",
+      "https://github.com/agno-agi/agno",
+      "https://dify.ai/",
+      "https://github.com/camel-ai/camel",
+      "https://voltagent.dev/",
+      "https://mastra.ai/",
+      "https://github.com/sentient-agi/roma",
+      "https://crewai.com/"
+    ],
+    "partial": [
+      "https://kestra.io/",
+      "https://temporal.io/",
+      "https://www.inngest.com/"
+    ]
+  },
+  {
+    "family": "agents",
+    "query": "coordinate a team of AI agents",
+    "split": "holdout",
+    "strong": [
+      "https://www.restate.dev/",
+      "https://trigger.dev/",
+      "https://sim.io/",
+      "https://github.com/agno-agi/agno",
+      "https://dify.ai/",
+      "https://github.com/camel-ai/camel",
+      "https://voltagent.dev/",
+      "https://mastra.ai/",
+      "https://github.com/sentient-agi/roma",
+      "https://crewai.com/"
+    ],
+    "partial": [
+      "https://kestra.io/",
+      "https://temporal.io/",
+      "https://www.inngest.com/"
+    ]
+  },
+  {
+    "family": "memory",
+    "query": "agent memory",
+    "split": "development",
+    "strong": [
+      "https://github.com/mem0ai/mem0",
+      "https://www.getzep.com/",
+      "https://hindsight.vectorize.io/",
+      "https://github.com/getzep/graphiti",
+      "https://www.cognee.ai/",
+      "https://supermemory.ai/"
+    ],
+    "partial": [
+      "https://memories.ai/",
+      "https://www.letta.com/"
+    ]
+  },
+  {
+    "family": "memory",
+    "query": "智能体长期记忆",
+    "split": "holdout",
+    "strong": [
+      "https://github.com/mem0ai/mem0",
+      "https://www.getzep.com/",
+      "https://hindsight.vectorize.io/",
+      "https://github.com/getzep/graphiti",
+      "https://www.cognee.ai/",
+      "https://supermemory.ai/"
+    ],
+    "partial": [
+      "https://memories.ai/",
+      "https://www.letta.com/"
+    ]
+  },
+  {
+    "family": "memory",
+    "query": "persistent memory for agents",
+    "split": "holdout",
+    "strong": [
+      "https://github.com/mem0ai/mem0",
+      "https://www.getzep.com/",
+      "https://hindsight.vectorize.io/",
+      "https://github.com/getzep/graphiti",
+      "https://www.cognee.ai/",
+      "https://supermemory.ai/"
+    ],
+    "partial": [
+      "https://memories.ai/",
+      "https://www.letta.com/"
+    ]
+  },
+  {
+    "family": "memory",
+    "query": "给 agent 加记忆",
+    "split": "holdout",
+    "strong": [
+      "https://github.com/mem0ai/mem0",
+      "https://www.getzep.com/",
+      "https://hindsight.vectorize.io/",
+      "https://github.com/getzep/graphiti",
+      "https://www.cognee.ai/",
+      "https://supermemory.ai/"
+    ],
+    "partial": [
+      "https://memories.ai/",
+      "https://www.letta.com/"
+    ]
+  },
+  {
+    "family": "screen",
+    "query": "screen recorder",
+    "split": "development",
+    "strong": [
+      "https://screensage.pro/",
+      "https://screen.studio/",
+      "https://www.awesomemacapp.com/app/capso"
+    ],
+    "partial": [
+      "https://shottr.cc/"
+    ]
+  },
+  {
+    "family": "screen",
+    "query": "录屏工具",
+    "split": "holdout",
+    "strong": [
+      "https://screensage.pro/",
+      "https://screen.studio/",
+      "https://www.awesomemacapp.com/app/capso"
+    ],
+    "partial": [
+      "https://shottr.cc/"
+    ]
+  },
+  {
+    "family": "screen",
+    "query": "record my Mac screen",
+    "split": "holdout",
+    "strong": [
+      "https://screensage.pro/",
+      "https://screen.studio/",
+      "https://www.awesomemacapp.com/app/capso"
+    ],
+    "partial": [
+      "https://shottr.cc/"
+    ]
+  },
+  {
+    "family": "screen",
+    "query": "屏幕 recording",
+    "split": "holdout",
+    "strong": [
+      "https://screensage.pro/",
+      "https://screen.studio/",
+      "https://www.awesomemacapp.com/app/capso"
+    ],
+    "partial": [
+      "https://shottr.cc/"
+    ]
+  },
+  {
+    "family": "shortlinks",
+    "query": "URL shortener",
+    "split": "development",
+    "strong": [
+      "https://dub.co/",
+      "https://shlink.io/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "shortlinks",
+    "query": "短链接",
+    "split": "holdout",
+    "strong": [
+      "https://dub.co/",
+      "https://shlink.io/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "shortlinks",
+    "query": "shorten a long URL",
+    "split": "holdout",
+    "strong": [
+      "https://dub.co/",
+      "https://shlink.io/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "shortlinks",
+    "query": "链接缩短工具",
+    "split": "holdout",
+    "strong": [
+      "https://dub.co/",
+      "https://shlink.io/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "absent",
+    "query": "儿童自行车维修预约",
+    "split": "development",
+    "strong": [],
+    "partial": []
+  },
+  {
+    "family": "absent",
+    "query": "order a replacement dishwasher gasket",
+    "split": "holdout",
+    "strong": [],
+    "partial": []
+  },
+  {
+    "family": "absent",
+    "query": "羊驼牧场门票",
+    "split": "holdout",
+    "strong": [],
+    "partial": []
+  },
+  {
+    "family": "absent",
+    "query": "buy a violin bow",
+    "split": "holdout",
+    "strong": [],
+    "partial": []
+  },
+  {
+    "family": "exact",
+    "query": "deepgram.com",
+    "split": "holdout",
+    "strong": [
+      "https://deepgram.com/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "exact",
+    "query": "Mobbin",
+    "split": "holdout",
+    "strong": [
+      "https://mobbin.com/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "exact",
+    "query": "mastra.ai",
+    "split": "holdout",
+    "strong": [
+      "https://mastra.ai/"
+    ],
+    "partial": []
+  },
+  {
+    "family": "exact",
+    "query": "collectui.com",
+    "split": "holdout",
+    "strong": [
+      "https://collectui.com/"
+    ],
+    "partial": []
+  }
+]
