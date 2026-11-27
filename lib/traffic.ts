@@ -121,7 +121,11 @@ export function trafficMetric(report: TrafficReport | null | undefined, sort: Tr
   if (sort === "visits") {
     return report.trend.filter(p => p.month < current).at(-1)?.value ?? null;
   }
-  return report.snapshotMonth && report.snapshotMonth < current ? report[sort] : null;
+  if (!report.snapshotMonth || report.snapshotMonth >= current) return null;
+  // A month with zero measured visits reports placeholder engagement (0 pages,
+  // 0% bounce). Ranking that as the best bounce rate would be invented data.
+  const visits = report.trend.find(p => p.month === report.snapshotMonth)?.value;
+  return visits === 0 ? null : report[sort];
 }
 
 // A larger score always comes first. All measured scores are nonnegative.

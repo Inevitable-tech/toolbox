@@ -31,11 +31,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_BULK_CONCURRENCY, runBoundedImport } from "@/lib/api/bulk-import";
 import {
   ApiError,
+  enrichmentRetryMessage,
   fetchSession,
   fetchToolDetail,
   formatActionError,
   isAccountMismatchError,
   isUnauthorizedError,
+  retryToolEnrichment,
 } from "@/lib/api/client";
 import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
 import { listNoteDrafts } from "@/lib/offline/db";
@@ -822,28 +824,45 @@ export function HomeWorkspace() {
     reconcileSession,
   ]);
 
+  // Re-saving the URL is a no-op for an existing bookmark, so the retry asks the
+  // server to make the failed enrichment job due again and reports the outcome.
   const handleRetryEnrichment = async (tool: ToolSummary) => {
     if (!isOnline || !user || retryingToolIds[tool.id]) return;
-    const originAccountId = user.id;
-    const originEpoch = accountEpoch;
-    setRetryingToolIds((prev) => ({ ...prev, [tool.id]: true }));
+    let scope;
+    try {
+      scope = accountGuard.captureScope(user.id, accountEpoch);
+    } catch {
+      return;
+    }
+    setRetryingToolIds(prev => ({ ...prev, [tool.id]: true }));
     setSingleFeedback(null);
     try {
-      const res = await addToolByUrl(tool.canonicalUrl);
-      if (!accountGuard.isCurrent(originAccountId, originEpoch) || res.aborted) return;
-      if (res.ok) {
-        setSingleFeedback({
-          tone: "ok",
-          text: `已重新提交补全：${tool.name}`,
-        });
-      } else {
-        setSingleFeedback({
-          tone: "error",
-          text: res.error ?? `重试补全失败：${tool.name}`,
-        });
+      const result = await retryToolEnrichment(tool.id, {
+        accountId: scope.accountId,
+        epoch: scope.epoch,
+        signal: scope.signal,
+      });
+      if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      setSingleFeedback({
+        tone: result.state === "queued" || result.state === "inactive" ? "ok" : "error",
+        text: `${tool.name}：${enrichmentRetryMessage(result)}`,
+      });
+      await refreshCatalog();
+    } catch (err) {
+      if (
+        isAccountScopeError(err) ||
+        isAccountMismatchError(err) ||
+        isUnauthorizedError(err) ||
+        !accountGuard.isCurrent(scope.accountId, scope.epoch)
+      ) {
+        return;
       }
+      setSingleFeedback({
+        tone: "error",
+        text: formatActionError(err, "重试失败，请检查网络后再试。"),
+      });
     } finally {
-      if (accountGuard.isCurrent(originAccountId, originEpoch)) {
+      if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
         setRetryingToolIds((prev) => {
           const next = { ...prev };
           delete next[tool.id];

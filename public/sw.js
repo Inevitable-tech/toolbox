@@ -10,6 +10,18 @@ const SHELL_CACHE = "toolbox-shell-v1";
 const STATIC_CACHE = "toolbox-static-v1";
 const THUMB_CACHE = "toolbox-thumbs-v1";
 const MAX_THUMBS = 120;
+const TOOL_SHELL_PATH = /^\/tools\/[^/?#]+$/;
+
+function offlineToolPage() {
+  return new Response(
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>离线 · 工具库</title></head>' +
+      '<body style="font-family:system-ui,sans-serif;max-width:480px;margin:15vh auto;padding:0 16px;text-align:center;color:#1f2937">' +
+      '<h1 style="font-size:16px">离线模式：这个工具详情还没有保存在本机</h1>' +
+      '<p style="font-size:14px;color:#6b7280">联网后打开一次详情，之后离线也能查看。</p>' +
+      '<p><a href="/" style="color:#2563eb">返回工具库</a></p></body></html>',
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+  );
+}
 
 const SHELL_URLS = ["/", "/feed", "/manifest.webmanifest", "/icons/icon-192.svg"];
 
@@ -93,6 +105,46 @@ self.addEventListener("message", (event) => {
     const epoch = privateCacheEpoch;
     event.waitUntil(
       clearPrivateCachesInternal().then(() => reply({ ok: true, epoch }))
+    );
+    return;
+  }
+
+  if (data.type === "TOOL_SHELL") {
+    // Detail pages are normally opened by client-side navigation, which never
+    // produces a navigation request. The page asks for its own document to be
+    // cached once its detail has loaded so a later offline visit can open it.
+    const path = typeof data.path === "string" ? data.path : "";
+    if (!TOOL_SHELL_PATH.test(path)) {
+      reply({ ok: false });
+      return;
+    }
+    const target = new URL(path, self.location.origin).href;
+    const requestEpoch = privateCacheEpoch;
+    if (data.action === "forget") {
+      event.waitUntil(
+        caches
+          .open(SHELL_CACHE)
+          .then((cache) => cache.delete(target, { ignoreSearch: true }))
+          .catch(() => undefined)
+          .then(() => reply({ ok: true }))
+      );
+      return;
+    }
+    if (cachingSuspended) {
+      reply({ ok: false });
+      return;
+    }
+    event.waitUntil(
+      fetch(target, { credentials: "same-origin" })
+        .then(async (response) => {
+          if (!response.ok || requestEpoch !== privateCacheEpoch || cachingSuspended) return false;
+          const cache = await caches.open(SHELL_CACHE);
+          if (requestEpoch !== privateCacheEpoch || cachingSuspended) return false;
+          await cache.put(target, response);
+          return true;
+        })
+        .catch(() => false)
+        .then((ok) => reply({ ok }))
     );
     return;
   }
@@ -280,6 +332,15 @@ self.addEventListener("fetch", (event) => {
           if (!isPrivateToolRoute || !cachingSuspended) {
             const direct = await cache.match(request);
             if (direct) return direct;
+          }
+          if (isPrivateToolRoute) {
+            // The detail shell reads its id from the URL it was rendered for,
+            // so another page's document cannot stand in for this one.
+            if (!cachingSuspended) {
+              const shell = await cache.match(url.origin + url.pathname, { ignoreSearch: true });
+              if (shell) return shell;
+            }
+            return offlineToolPage();
           }
           if (url.pathname.startsWith("/feed")) {
             const feedShell = await cache.match("/feed");

@@ -23,13 +23,19 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ApiError,
+  enrichmentRetryMessage,
   fetchToolDetail,
   formatActionError,
   isAccountMismatchError,
   isUnauthorizedError,
+  retryToolEnrichment,
   updateTool,
 } from "@/lib/api/client";
-import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
+import {
+  accountGuard,
+  isAccountScopeError,
+  syncToolShell,
+} from "@/lib/offline/account-guard";
 import {
   readCachedDetail,
   readCachedNotes,
@@ -84,7 +90,15 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const searchParams = useSearchParams();
   const focusEventId = searchParams.get("event");
 
-  const { user, accountEpoch, isOnline, tools, refreshCatalog, removeSavedTool } = useToolbox();
+  const {
+    user,
+    accountEpoch,
+    isOnline,
+    tools,
+    refreshCatalog,
+    removeSavedTool,
+    forgetMissingTool,
+  } = useToolbox();
 
   const [detail, setDetail] = React.useState<ToolDetail | null>(null);
   const [notes, setNotes] = React.useState<ToolNote[]>([]);
@@ -196,6 +210,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         });
         if (savedTs && isStillCurrent()) {
           setCachedAt(savedTs);
+          // Keep this route's document so the detail reopens offline.
+          void syncToolShell(toolId, "cache");
         }
       } catch (err) {
         if (
@@ -210,6 +226,11 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           setNotes([]);
           setEvents([]);
           return;
+        }
+        if (err instanceof ApiError && err.status === 404) {
+          // The bookmark is gone for this account (removed in another tab or
+          // device). Its cached detail and private notes must not stay readable.
+          void forgetMissingTool(scope.accountId, toolId, scope.epoch);
         }
         if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
           setAccessError(
@@ -230,7 +251,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         }
       }
     },
-    [user, accountEpoch, toolId, isOnline]
+    [user, accountEpoch, toolId, isOnline, forgetMissingTool]
   );
 
   React.useEffect(() => {
@@ -258,7 +279,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }, [focusEventId, loading, events.length]);
 
-  async function changeTool(remove = false) {
+  async function changeTool(action: "remove" | "retry" | "refresh") {
+    const remove = action === "remove";
     if (!user || refreshing || (remove && !window.confirm("移除这个工具及其个人笔记？"))) return;
     let scope;
     try {
@@ -279,12 +301,15 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         return;
       }
 
-      await updateTool(toolId, "POST", {
-        accountId: scope.accountId,
-        epoch: scope.epoch,
-        signal: scope.signal,
-      });
-      if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      const options = { accountId: scope.accountId, epoch: scope.epoch, signal: scope.signal };
+      if (action === "retry") {
+        const retry = await retryToolEnrichment(toolId, options);
+        if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+        if (retry.state !== "queued") setActionError(enrichmentRetryMessage(retry));
+      } else {
+        await updateTool(toolId, "POST", options);
+        if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      }
       await refreshCatalog();
       if (accountGuard.isCurrent(scope.accountId, scope.epoch)) await loadDetail(true);
     } catch (err) {
@@ -412,7 +437,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 variant="ghost"
                 size="sm"
                 disabled={refreshing}
-                onClick={() => changeTool(true)}
+                onClick={() => changeTool("remove")}
                 className="touch-hit h-7 px-2.5 text-[12px] hover:text-destructive"
               >
                 移除
@@ -421,7 +446,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => changeTool()}
+                onClick={() => changeTool("refresh")}
                 disabled={refreshing}
                 className="touch-hit h-7 px-2.5 text-[12px]"
               >
@@ -490,7 +515,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
                 type="button"
                 variant="brand"
                 size="sm"
-                onClick={() => changeTool()}
+                onClick={() => changeTool("retry")}
                 disabled={refreshing}
               >
                 <RefreshCw

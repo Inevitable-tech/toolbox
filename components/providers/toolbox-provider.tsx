@@ -24,6 +24,7 @@ import {
   createAccountBroadcaster,
   isAccountScopeError,
   notifyServiceWorkerAccountActive,
+  syncToolShell,
   type AccountBroadcastEvent,
   type AccountBroadcaster,
 } from "@/lib/offline/account-guard";
@@ -37,6 +38,7 @@ import {
   readCatalogTools,
   readSyncMeta,
   replaceCatalogTools,
+  retryRemovedToolCleanup,
   upsertCatalogTool,
   writeSyncMeta,
 } from "@/lib/offline/db";
@@ -110,6 +112,7 @@ interface ToolboxContextValue {
     epoch: number,
     signal?: AbortSignal
   ) => Promise<RemoveSavedToolOutcome>;
+  forgetMissingTool: (userId: string, toolId: string, epoch: number) => Promise<void>;
   syncAllPendingImports: () => Promise<void>;
   upsertLocalTool: (tool: ToolSummary) => void;
   checkUnsyncedBeforeSignOut: () => Promise<{
@@ -367,6 +370,8 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
   const hydrateFromLocal = React.useCallback(
     async (userId: string, epoch: number) => {
+      await retryRemovedToolCleanup(userId, { epoch }).catch(() => undefined);
+      if (!accountGuard.isCurrent(userId, epoch)) return;
       const [cachedTools, meta, pending] = await Promise.all([
         readCatalogTools(userId),
         readSyncMeta(userId),
@@ -1169,6 +1174,36 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  /**
+   * Forgets a tool the server no longer lists for this account. IndexedDB
+   * failures are recorded by forgetTool and retried on the next load, so the
+   * in-memory catalog can drop the tool immediately either way.
+   */
+  const dropToolLocally = React.useCallback(
+    async (accountId: string, epoch: number, toolId: string) => {
+      await forgetTool(accountId, toolId, { epoch }).catch(() => undefined);
+      void syncToolShell(toolId, "forget");
+      for (const [k, v] of syncedPendingOutcomesRef.current.entries()) {
+        if (v.toolId === toolId) {
+          syncedPendingOutcomesRef.current.delete(k);
+        }
+      }
+      if (accountGuard.isCurrent(accountId, epoch)) {
+        const nextCatalog = catalogToolsRef.current.filter((t) => t.id !== toolId);
+        commitCatalogAndPending(accountId, epoch, nextCatalog, pendingImportsRef.current);
+      }
+    },
+    [commitCatalogAndPending]
+  );
+
+  const forgetMissingTool = React.useCallback(
+    async (userId: string, toolId: string, epoch: number) => {
+      if (!accountGuard.isCurrent(userId, epoch)) return;
+      await dropToolLocally(userId, epoch, toolId);
+    },
+    [dropToolLocally]
+  );
+
   const removeSavedTool = React.useCallback(
     async (
       userId: string,
@@ -1187,25 +1222,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, accountMismatch: true };
       }
 
-      const cleanLocal = async () => {
-        await forgetTool(scope.accountId, toolId, { epoch: scope.epoch }).catch(
-          () => undefined
-        );
-        for (const [k, v] of syncedPendingOutcomesRef.current.entries()) {
-          if (v.toolId === toolId) {
-            syncedPendingOutcomesRef.current.delete(k);
-          }
-        }
-        if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
-          const nextCatalog = catalogToolsRef.current.filter((t) => t.id !== toolId);
-          commitCatalogAndPending(
-            scope.accountId,
-            scope.epoch,
-            nextCatalog,
-            pendingImportsRef.current
-          );
-        }
-      };
+      const cleanLocal = () => dropToolLocally(scope.accountId, scope.epoch, toolId);
 
       try {
         await updateTool(toolId, "DELETE", {
@@ -1240,7 +1257,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         return { ok: false, error: err.message };
       }
     },
-    [commitCatalogAndPending]
+    [dropToolLocally]
   );
 
   const syncAllPendingImports = React.useCallback(async () => {
@@ -1419,6 +1436,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       removePendingImport,
       resolvePendingSyncForUndo,
       removeSavedTool,
+      forgetMissingTool,
       syncAllPendingImports,
       upsertLocalTool,
       checkUnsyncedBeforeSignOut,
@@ -1445,6 +1463,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       removePendingImport,
       resolvePendingSyncForUndo,
       removeSavedTool,
+      forgetMissingTool,
       syncAllPendingImports,
       upsertLocalTool,
       checkUnsyncedBeforeSignOut,
