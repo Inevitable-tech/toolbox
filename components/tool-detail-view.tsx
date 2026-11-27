@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
   CloudOff,
   ExternalLink,
   RefreshCw,
@@ -109,6 +108,12 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
   const [shareOpen, setShareOpen] = React.useState(false);
+  const shareTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const handleShareOpenChange = React.useCallback((next: boolean) => {
+    setShareOpen(next);
+    // The sheet has no Radix trigger, so hand focus back to the quiet share chip on close.
+    if (!next) window.requestAnimationFrame(() => shareTriggerRef.current?.focus());
+  }, []);
   React.useEffect(() => setShareOpen(false), [toolId, user?.id, accountEpoch]);
   const [actionError, setActionError] = React.useState("");
   const [accessError, setAccessError] = React.useState<string | null>(null);
@@ -528,7 +533,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       {user && isOnline && (
         <ToolShareSheet
           open={shareOpen}
-          onOpenChange={setShareOpen}
+          onOpenChange={handleShareOpenChange}
           toolId={toolId}
           toolName={detail.name}
           toolDomain={detail.domain}
@@ -554,33 +559,39 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           }
           links={verifiedLinks}
           linkActions={
-            isEnrichmentFailed && isOnline ? (
-              <Button
-                type="button"
-                variant="brand"
-                size="sm"
-                onClick={() => changeTool("retry")}
-                disabled={refreshing}
-              >
-                <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
-                <span>重试</span>
-              </Button>
-            ) : null
-          }
-          primaryAction={
-            user && isOnline ? (
-              <Button
-                type="button"
-                variant="default"
-                onClick={() => setShareOpen(true)}
-                className="h-10 w-full justify-between px-4 text-[13.5px]"
-              >
-                <span className="flex items-center gap-2">
-                  <Share2 className="h-4 w-4" />
-                  <span>分享</span>
-                </span>
-                <ArrowRight aria-hidden="true" className="h-4 w-4 opacity-80" />
-              </Button>
+            isOnline && (user || isEnrichmentFailed) ? (
+              <>
+                {isEnrichmentFailed && isOnline && (
+                  <Button
+                    type="button"
+                    variant="brand"
+                    size="sm"
+                    onClick={() => changeTool("retry")}
+                    disabled={refreshing}
+                  >
+                    <RefreshCw className={cn("h-3 w-3", refreshing && "animate-spin")} />
+                    <span>重试</span>
+                  </Button>
+                )}
+                {/* Quiet secondary action: sits with the outbound links instead of a full-width CTA. */}
+                {user && isOnline && (
+                  <button
+                    ref={shareTriggerRef}
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-expanded={shareOpen}
+                    onClick={() => setShareOpen(true)}
+                    className={cn(
+                      "touch-hit inline-flex items-center gap-1 rounded-[6px] border border-border bg-transparent px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground cursor-pointer",
+                      "transition-colors hover:border-[var(--brand)] hover:bg-card hover:text-[var(--brand-ink)]",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:ring-offset-1"
+                    )}
+                  >
+                    <Share2 aria-hidden="true" className="h-3 w-3" />
+                    <span>分享</span>
+                  </button>
+                )}
+              </>
             ) : null
           }
         />
