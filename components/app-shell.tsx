@@ -143,35 +143,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh flex flex-col bg-background">
       {/* Printed Software Field Guide Masthead */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-strong)]/80 bg-background/92 backdrop-blur-md">
-        <div className="mx-auto flex h-[56px] max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-[56px] max-w-[1160px] items-center justify-between gap-2 sm:gap-3 px-4 sm:px-6">
           {/* Left: Wordmark Stamp + Dual-Page Switcher */}
-          <div className="flex items-center gap-3.5 sm:gap-6 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-5 min-w-0">
             <Link
               href="/"
-              className="group flex items-center gap-2.5 text-foreground shrink-0"
+              className="group flex items-center gap-2 sm:gap-2.5 text-foreground shrink-0"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-foreground/20 bg-card shadow-[0_1px_0_rgba(19,18,16,0.08)] transition-colors group-hover:border-foreground">
                 <PixelToolboxMark className="h-4 w-4 text-foreground" />
               </span>
-              <span className="font-editorial text-[19px] font-medium leading-none tracking-[-0.02em]">
+              <span className="font-editorial text-[17px] sm:text-[19px] font-medium leading-none tracking-[-0.02em]">
                 Toolbox
               </span>
             </Link>
 
             <span
               aria-hidden="true"
-              className="hidden sm:block h-4 w-px bg-border-strong/70"
+              className="hidden sm:block h-4 w-px bg-[var(--border-strong)]/70"
             />
 
             <nav
               aria-label="主导航"
-              className="flex items-center gap-1 rounded-[8px] border border-border bg-[var(--surface-well)]/80 p-0.5"
+              className="flex items-center gap-0.5 sm:gap-1 rounded-[8px] border border-border bg-[var(--surface-well)]/80 p-0.5 shrink-0"
             >
               <Link
                 href="/"
                 aria-current={isHomeActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[12.5px] font-medium transition-all",
+                  "flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
                   isHomeActive
                     ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(19,18,16,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"
@@ -192,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href="/feed"
                 aria-current={isFeedActive ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[12.5px] font-medium transition-all",
+                  "flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] sm:text-[12.5px] font-medium transition-all",
                   isFeedActive
                     ? "bg-card text-foreground border border-border/90 shadow-[0_1px_0_rgba(19,18,16,0.06)]"
                     : "border border-transparent text-muted-foreground hover:text-foreground"

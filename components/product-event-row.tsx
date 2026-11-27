@@ -85,7 +85,7 @@ export function ProductEventRow({
           {showToolName ? (
             <Link
               href={targetHref}
-              className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-foreground/85 transition-colors group-hover:text-foreground"
+              className="basis-full sm:basis-auto min-w-0 sm:flex-1 text-[13.5px] leading-relaxed text-foreground/85 transition-colors group-hover:text-foreground"
             >
               {event.title && event.title !== event.summary ? (
                 <>
@@ -98,7 +98,7 @@ export function ProductEventRow({
               )}
             </Link>
           ) : (
-            <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-foreground">
+            <p className="basis-full sm:basis-auto min-w-0 sm:flex-1 text-[13.5px] leading-relaxed text-foreground">
               {event.title && event.title !== event.summary ? (
                 <>
                   <span className="font-medium">{event.title}</span>

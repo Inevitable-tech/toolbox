@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { CommunityReviewSection } from "@/components/community-review-section";
 import { FieldSectionHeader } from "@/components/dither-primitives";
-import { DitherRule } from "@/components/pixel-art";
 import { ProductEventRow } from "@/components/product-event-row";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolBanner } from "@/components/tool-banner";
@@ -766,8 +765,6 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
               : ""}
           </div>
         )}
-
-        <DitherRule />
 
         {!isOnline && !hasFullDetail ? (
           <p className="py-3 text-[13px] text-muted-foreground">

@@ -45,6 +45,21 @@ export interface ClassifyPasteParams {
 }
 
 /**
+ * Compares two ISO timestamp strings with fail-closed semantics:
+ * returns true only when both timestamps are present and represent the exact same instant.
+ */
+export function timestampsMatch(
+  a: string | null | undefined,
+  b: string | null | undefined
+): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const pa = Date.parse(a);
+  const pb = Date.parse(b);
+  return Number.isFinite(pa) && Number.isFinite(pb) && pa === pb;
+}
+
+/**
  * Determines whether a clipboard paste into the home search box is a deliberate
  * paste of one URL or a pure URL list (direct import) vs. ordinary text / partial editing.
  *
@@ -203,6 +218,8 @@ export type UndoableImportItem =
       toolId: string;
       canonicalUrl: string;
       name: string;
+      /** Exact library.saved_at timestamp returned when THIS operation created the bookmark. */
+      savedAt: string;
     }
   | {
       key: string;
@@ -210,6 +227,8 @@ export type UndoableImportItem =
       canonicalUrl: string;
       rawUrl: string;
       name: string;
+      /** Exact createdAt token of the PendingImportItem created by THIS operation. */
+      queuedAt: string;
     };
 
 export interface PasteAddOutcome {
@@ -217,12 +236,14 @@ export interface PasteAddOutcome {
   offlineQueued?: boolean;
   created?: boolean;
   alreadySaved?: boolean;
+  pendingCreatedAt?: string;
   aborted?: boolean;
   accountMismatch?: boolean;
   tool?: {
     id: string;
     name: string;
     canonicalUrl: string;
+    collectedAt: string;
   };
   error?: string;
 }
@@ -232,8 +253,8 @@ export interface PasteImportSummary {
   userId: string;
   epoch: number;
   isBulk: boolean;
-  newlySaved: Array<{ toolId: string; canonicalUrl: string; name: string }>;
-  newlyQueued: Array<{ canonicalUrl: string; rawUrl: string; name: string }>;
+  newlySaved: Array<{ toolId: string; canonicalUrl: string; name: string; savedAt: string }>;
+  newlyQueued: Array<{ canonicalUrl: string; rawUrl: string; name: string; queuedAt: string }>;
   alreadySaved: Array<{ canonicalUrl: string; id?: string; name: string }>;
   alreadyQueued: Array<{ canonicalUrl: string; name: string }>;
   duplicateInPasteCount: number;
@@ -246,14 +267,14 @@ export interface ExecutePasteImportDeps {
   isScopeCurrent: (userId: string, epoch: number) => boolean;
   addToolByUrl: (
     rawUrl: string,
-    opts?: { accountId?: string; epoch?: number }
+    opts?: { accountId?: string; epoch?: number; signal?: AbortSignal }
   ) => Promise<PasteAddOutcome>;
   concurrency?: number;
 }
 
 export async function executePasteImport(
   plan: PasteImportPlan,
-  scope: { operationId: string; userId: string; epoch: number },
+  scope: { operationId: string; userId: string; epoch: number; signal?: AbortSignal },
   deps: ExecutePasteImportDeps
 ): Promise<PasteImportSummary> {
   const summary: PasteImportSummary = {
@@ -271,7 +292,7 @@ export async function executePasteImport(
     abortedDueToAccountChange: false,
   };
 
-  if (!deps.isScopeCurrent(scope.userId, scope.epoch)) {
+  if (scope.signal?.aborted || !deps.isScopeCurrent(scope.userId, scope.epoch)) {
     summary.abortedDueToAccountChange = true;
     return summary;
   }
@@ -286,18 +307,25 @@ export async function executePasteImport(
       return deps.addToolByUrl(target.raw, {
         accountId: scope.userId,
         epoch: scope.epoch,
+        signal: scope.signal,
       });
     },
     {
       concurrency: deps.concurrency ?? 4,
-      shouldContinue: () => deps.isScopeCurrent(scope.userId, scope.epoch),
+      shouldContinue: () =>
+        !scope.signal?.aborted && deps.isScopeCurrent(scope.userId, scope.epoch),
       shouldStopAllOnResult: (res) =>
         Boolean(res.accountMismatch || res.aborted) ||
+        Boolean(scope.signal?.aborted) ||
         !deps.isScopeCurrent(scope.userId, scope.epoch),
     }
   );
 
-  if (runOutcome.stoppedEarly || !deps.isScopeCurrent(scope.userId, scope.epoch)) {
+  if (
+    runOutcome.stoppedEarly ||
+    scope.signal?.aborted ||
+    !deps.isScopeCurrent(scope.userId, scope.epoch)
+  ) {
     summary.abortedDueToAccountChange = true;
   }
 
@@ -335,11 +363,12 @@ export async function executePasteImport(
     }
 
     if (res.offlineQueued) {
-      if (res.created === true) {
+      if (res.created === true && res.pendingCreatedAt) {
         summary.newlyQueued.push({
           canonicalUrl: target.canonicalUrl,
           rawUrl: target.raw,
           name: target.displayName,
+          queuedAt: res.pendingCreatedAt,
         });
         summary.undoItems.push({
           key: target.canonicalUrl,
@@ -347,6 +376,7 @@ export async function executePasteImport(
           canonicalUrl: target.canonicalUrl,
           rawUrl: target.raw,
           name: target.displayName,
+          queuedAt: res.pendingCreatedAt,
         });
       } else if (res.alreadySaved) {
         summary.alreadySaved.push({
@@ -362,14 +392,16 @@ export async function executePasteImport(
       continue;
     }
 
-    // Online response: ONLY treat as undoable if the server explicitly confirmed created === true.
-    if (res.created === true && res.tool?.id) {
+    // Online response: ONLY treat as undoable if the server explicitly confirmed created === true
+    // and provided the tool id + savedAt timestamp for safe stale-undo verification.
+    if (res.created === true && res.tool?.id && res.tool.collectedAt) {
       const savedName = res.tool.name || target.displayName;
       const savedCanonical = res.tool.canonicalUrl || target.canonicalUrl;
       summary.newlySaved.push({
         toolId: res.tool.id,
         canonicalUrl: savedCanonical,
         name: savedName,
+        savedAt: res.tool.collectedAt,
       });
       summary.undoItems.push({
         key: savedCanonical,
@@ -377,6 +409,7 @@ export async function executePasteImport(
         toolId: res.tool.id,
         canonicalUrl: savedCanonical,
         name: savedName,
+        savedAt: res.tool.collectedAt,
       });
     } else {
       summary.alreadySaved.push({
@@ -392,37 +425,51 @@ export async function executePasteImport(
 
 export type PendingSyncSettlement =
   | { state: "pending" }
-  | { state: "synced"; toolId: string; created: boolean }
+  | { state: "synced"; toolId: string; created: boolean; savedAt: string }
+  | { state: "readded" }
   | { state: "absent" };
+
+export type SavedToolUndoCheck =
+  | { safe: true }
+  | {
+      safe: false;
+      reason:
+        | "notes"
+        | "readded"
+        | "not_found"
+        | "account_mismatch"
+        | "network_error"
+        | "error";
+      error?: string;
+    };
 
 export interface ExecutePasteUndoDeps {
   isScopeCurrent: (userId: string, epoch: number) => boolean;
   isOnline: () => boolean;
-  verifyServerSession: () => Promise<string | null>;
+  verifyServerSession: (signal?: AbortSignal) => Promise<string | null>;
   awaitPendingSyncSettlement: (
     userId: string,
-    canonicalUrl: string
+    canonicalUrl: string,
+    expectedQueuedAt: string
   ) => Promise<PendingSyncSettlement>;
   removePendingImport: (
     userId: string,
     canonicalUrl: string,
-    epoch: number
+    epoch: number,
+    expectedQueuedAt: string
   ) => Promise<boolean>;
-  hasToolNotes: (
+  verifySavedToolSafeToUndo: (
     userId: string,
     toolId: string,
-    epoch: number
-  ) => Promise<{
-    hasNotes: boolean;
-    notFound?: boolean;
-    accountMismatch?: boolean;
-    networkError?: boolean;
-    error?: string;
-  }>;
+    epoch: number,
+    expectedSavedAt: string,
+    signal?: AbortSignal
+  ) => Promise<SavedToolUndoCheck>;
   deleteSavedTool: (
     userId: string,
     toolId: string,
-    epoch: number
+    epoch: number,
+    signal?: AbortSignal
   ) => Promise<{
     ok: boolean;
     notFound?: boolean;
@@ -437,6 +484,7 @@ export interface PasteUndoResult {
   undoneQueuedCount: number;
   alreadyGoneCount: number;
   preservedExistingCount: number;
+  preservedReaddedCount: number;
   preservedWithNotesCount: number;
   offlineBlockedCount: number;
   failed: Array<{ item: UndoableImportItem; error: string }>;
@@ -449,6 +497,7 @@ export async function executePasteUndo(
     operationId: string;
     userId: string;
     epoch: number;
+    signal?: AbortSignal;
     undoItems: readonly UndoableImportItem[];
   },
   deps: ExecutePasteUndoDeps
@@ -458,6 +507,7 @@ export async function executePasteUndo(
     undoneQueuedCount: 0,
     alreadyGoneCount: 0,
     preservedExistingCount: 0,
+    preservedReaddedCount: 0,
     preservedWithNotesCount: 0,
     offlineBlockedCount: 0,
     failed: [],
@@ -469,16 +519,20 @@ export async function executePasteUndo(
     return result;
   }
 
-  if (!deps.isScopeCurrent(operation.userId, operation.epoch)) {
+  const stillCurrent = () =>
+    !operation.signal?.aborted &&
+    deps.isScopeCurrent(operation.userId, operation.epoch);
+
+  if (!stillCurrent()) {
     result.accountMismatch = true;
     return result;
   }
 
   const savedTargets: Array<Extract<UndoableImportItem, { kind: "saved" }>> = [];
 
-  // Phase 1: Resolve queued items first (handling queued -> syncing -> synced races)
+  // Phase 1: Resolve queued items first (handling queued -> syncing -> synced and re-queued races)
   for (const item of operation.undoItems) {
-    if (!deps.isScopeCurrent(operation.userId, operation.epoch)) {
+    if (!stillCurrent()) {
       result.accountMismatch = true;
       result.remainingUndoItems = [];
       return result;
@@ -491,10 +545,11 @@ export async function executePasteUndo(
 
     const settlement = await deps.awaitPendingSyncSettlement(
       operation.userId,
-      item.canonicalUrl
+      item.canonicalUrl,
+      item.queuedAt
     );
 
-    if (!deps.isScopeCurrent(operation.userId, operation.epoch)) {
+    if (!stillCurrent()) {
       result.accountMismatch = true;
       result.remainingUndoItems = [];
       return result;
@@ -505,9 +560,10 @@ export async function executePasteUndo(
         const removed = await deps.removePendingImport(
           operation.userId,
           item.canonicalUrl,
-          operation.epoch
+          operation.epoch,
+          item.queuedAt
         );
-        if (!deps.isScopeCurrent(operation.userId, operation.epoch)) {
+        if (!stillCurrent()) {
           result.accountMismatch = true;
           result.remainingUndoItems = [];
           return result;
@@ -515,8 +571,8 @@ export async function executePasteUndo(
         if (removed) {
           result.undoneQueuedCount += 1;
         } else {
-          result.failed.push({ item, error: "未能移除待同步项" });
-          result.remainingUndoItems.push(item);
+          // If the pending item was replaced/removed concurrently, do not fail destructively
+          result.preservedReaddedCount += 1;
         }
       } catch (err) {
         result.failed.push({
@@ -528,6 +584,11 @@ export async function executePasteUndo(
       continue;
     }
 
+    if (settlement.state === "readded") {
+      result.preservedReaddedCount += 1;
+      continue;
+    }
+
     if (settlement.state === "absent") {
       result.alreadyGoneCount += 1;
       continue;
@@ -535,7 +596,7 @@ export async function executePasteUndo(
 
     // settlement.state === "synced":
     // Only delete if syncing our queued item actually created a brand-new bookmark.
-    if (!settlement.created) {
+    if (!settlement.created || !settlement.savedAt) {
       result.preservedExistingCount += 1;
       continue;
     }
@@ -546,10 +607,12 @@ export async function executePasteUndo(
       toolId: settlement.toolId,
       canonicalUrl: item.canonicalUrl,
       name: item.name,
+      savedAt: settlement.savedAt,
     });
   }
 
-  // Phase 2: Undo server-saved items (requires online + verified matching server session + no notes)
+  // Phase 2: Undo server-saved items
+  // Requires: online + verified matching server session + matching savedAt (not re-added) + no notes
   if (savedTargets.length === 0) {
     return result;
   }
@@ -562,19 +625,20 @@ export async function executePasteUndo(
 
   let serverUserId: string | null = null;
   try {
-    serverUserId = await deps.verifyServerSession();
+    serverUserId = await deps.verifyServerSession(operation.signal);
   } catch {
+    if (!stillCurrent()) {
+      result.accountMismatch = true;
+      result.remainingUndoItems = [];
+      return result;
+    }
     // Network dropped while verifying session -> fail closed, keep items retryable
     result.offlineBlockedCount = savedTargets.length;
     result.remainingUndoItems.push(...savedTargets);
     return result;
   }
 
-  if (
-    !deps.isScopeCurrent(operation.userId, operation.epoch) ||
-    !serverUserId ||
-    serverUserId !== operation.userId
-  ) {
+  if (!stillCurrent() || !serverUserId || serverUserId !== operation.userId) {
     result.accountMismatch = true;
     result.remainingUndoItems = [];
     return result;
@@ -583,72 +647,84 @@ export async function executePasteUndo(
   for (let i = 0; i < savedTargets.length; i++) {
     const target = savedTargets[i];
 
-    if (!deps.isScopeCurrent(operation.userId, operation.epoch)) {
+    if (!stillCurrent()) {
       result.accountMismatch = true;
       result.remainingUndoItems = [];
       return result;
     }
 
-    // Never cascade-delete if the user created a note or draft on this tool before clicking Undo
-    const noteCheck = await deps.hasToolNotes(
+    // Verify bookmark still matches this operation's savedAt (not removed & re-added)
+    // and has no notes or local drafts before issuing DELETE.
+    const safetyCheck = await deps.verifySavedToolSafeToUndo(
       operation.userId,
       target.toolId,
-      operation.epoch
+      operation.epoch,
+      target.savedAt,
+      operation.signal
     );
 
-    if (
-      noteCheck.accountMismatch ||
-      !deps.isScopeCurrent(operation.userId, operation.epoch)
-    ) {
+    if (!stillCurrent()) {
       result.accountMismatch = true;
       result.remainingUndoItems = [];
       return result;
     }
 
-    if (noteCheck.notFound) {
-      // Tool no longer exists on server; ensure local cleanup and treat as undone
-      await deps
-        .deleteSavedTool(operation.userId, target.toolId, operation.epoch)
-        .catch(() => undefined);
-      result.undoneSavedCount += 1;
-      continue;
-    }
-
-    if (noteCheck.networkError) {
-      const remaining = savedTargets.slice(i);
-      result.offlineBlockedCount += remaining.length;
-      result.remainingUndoItems.push(...remaining);
-      return result;
-    }
-
-    if (noteCheck.error) {
-      result.failed.push({ item: target, error: noteCheck.error });
+    if (!safetyCheck.safe) {
+      if (safetyCheck.reason === "account_mismatch") {
+        result.accountMismatch = true;
+        result.remainingUndoItems = [];
+        return result;
+      }
+      if (safetyCheck.reason === "not_found") {
+        // Already deleted on server; clean local cache safely without failing
+        await deps
+          .deleteSavedTool(operation.userId, target.toolId, operation.epoch, operation.signal)
+          .catch(() => undefined);
+        result.alreadyGoneCount += 1;
+        continue;
+      }
+      if (safetyCheck.reason === "notes") {
+        result.preservedWithNotesCount += 1;
+        continue;
+      }
+      if (safetyCheck.reason === "readded") {
+        result.preservedReaddedCount += 1;
+        continue;
+      }
+      if (safetyCheck.reason === "network_error") {
+        const remaining = savedTargets.slice(i);
+        result.offlineBlockedCount += remaining.length;
+        result.remainingUndoItems.push(...remaining);
+        return result;
+      }
+      result.failed.push({
+        item: target,
+        error: safetyCheck.error ?? "撤销校验失败，请重试",
+      });
       result.remainingUndoItems.push(target);
-      continue;
-    }
-
-    if (noteCheck.hasNotes) {
-      result.preservedWithNotesCount += 1;
       continue;
     }
 
     const delRes = await deps.deleteSavedTool(
       operation.userId,
       target.toolId,
-      operation.epoch
+      operation.epoch,
+      operation.signal
     );
 
-    if (
-      delRes.accountMismatch ||
-      !deps.isScopeCurrent(operation.userId, operation.epoch)
-    ) {
+    if (delRes.accountMismatch || !stillCurrent()) {
       result.accountMismatch = true;
       result.remainingUndoItems = [];
       return result;
     }
 
-    if (delRes.ok || delRes.notFound) {
+    if (delRes.ok) {
       result.undoneSavedCount += 1;
+      continue;
+    }
+
+    if (delRes.notFound) {
+      result.alreadyGoneCount += 1;
       continue;
     }
 
@@ -834,13 +910,22 @@ export function formatUndoToast(result: PasteUndoResult): FormattedToastMessage 
         ? "已撤销本次暂存"
         : `已撤销本次暂存的 ${result.undoneQueuedCount} 个待同步项`
     );
-  } else if (result.alreadyGoneCount > 0 && remainingCount === 0) {
+  } else if (
+    result.alreadyGoneCount > 0 &&
+    remainingCount === 0 &&
+    result.preservedExistingCount === 0 &&
+    result.preservedReaddedCount === 0 &&
+    result.preservedWithNotesCount === 0
+  ) {
     parts.push("本次新增项已移除");
   }
 
   const notes: string[] = [];
   if (result.preservedExistingCount > 0) {
     notes.push(`已保留 ${result.preservedExistingCount} 个云端原有收藏`);
+  }
+  if (result.preservedReaddedCount > 0) {
+    notes.push(`已保留 ${result.preservedReaddedCount} 个重新收藏的工具`);
   }
   if (result.preservedWithNotesCount > 0) {
     notes.push(`已保留 ${result.preservedWithNotesCount} 个含个人笔记的工具`);

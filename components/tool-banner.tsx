@@ -23,12 +23,21 @@ export function ToolBanner({
   size = "card",
   className,
 }: ToolBannerProps) {
+  const imgRef = React.useRef<HTMLImageElement>(null);
   const [imgState, setImgState] = React.useState<"loading" | "loaded" | "error">(
     screenshotUrl ? "loading" : "error"
   );
 
   React.useEffect(() => {
-    setImgState(screenshotUrl ? "loading" : "error");
+    if (!screenshotUrl) {
+      setImgState("error");
+      return;
+    }
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setImgState("loaded");
+    } else {
+      setImgState("loading");
+    }
   }, [screenshotUrl]);
 
   const hasVisibleImage = Boolean(screenshotUrl) && imgState === "loaded";
@@ -44,6 +53,7 @@ export function ToolBanner({
       {/* Real 4x4 Bayer ordered-dither fallback specimen plate (monochrome ink + single vermilion) */}
       <DitherSpecimenCanvas
         seed={domain || name}
+        size={size}
         className="absolute inset-0 h-full w-full"
       />
 
@@ -60,6 +70,7 @@ export function ToolBanner({
       {screenshotUrl && imgState !== "error" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          ref={imgRef}
           src={screenshotUrl}
           alt={`${name} 官网首屏`}
           loading="lazy"

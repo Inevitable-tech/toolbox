@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { ImportToast, type ImportToastData } from "@/components/import-toast";
 import { PillSearchBar, type InventoryScope } from "@/components/pill-search-bar";
 import { DitherRule, PixelEmptyShelf } from "@/components/pixel-art";
 import { useToolbox } from "@/components/providers/toolbox-provider";
@@ -21,7 +22,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_BULK_CONCURRENCY, runBoundedImport } from "@/lib/api/bulk-import";
-import { accountGuard } from "@/lib/offline/account-guard";
+import {
+  ApiError,
+  fetchSession,
+  fetchToolDetail,
+  isAccountMismatchError,
+  isUnauthorizedError,
+} from "@/lib/api/client";
+import { accountGuard, isAccountScopeError } from "@/lib/offline/account-guard";
+import { listNoteDrafts } from "@/lib/offline/db";
+import {
+  classifyClipboardPaste,
+  executePasteImport,
+  executePasteUndo,
+  formatImportToast,
+  formatUndoToast,
+  timestampsMatch,
+  type SavedToolUndoCheck,
+  type UndoableImportItem,
+} from "@/lib/paste-import";
 import { buildSearchIndex, searchIndexedTools } from "@/lib/search";
 import type { ToolSummary } from "@/lib/types";
 import { analyzeInput, type BulkParsedItem } from "@/lib/url-parser";
@@ -49,9 +68,12 @@ export function HomeWorkspace() {
     setHomeQuery,
     saveHomeScrollY,
     consumeHomeScrollY,
+    reconcileSession,
     addToolByUrl,
     retryPendingImport,
     removePendingImport,
+    resolvePendingSyncForUndo,
+    removeSavedToolForUndo,
     syncAllPendingImports,
   } = useToolbox();
 
@@ -59,15 +81,27 @@ export function HomeWorkspace() {
   const sentinelRef = React.useRef<HTMLDivElement>(null);
   const bulkRunIdRef = React.useRef<number>(0);
   const bulkSubmittingRef = React.useRef<boolean>(false);
+  const pasteOpSeqRef = React.useRef<number>(0);
+  const latestPasteOpIdRef = React.useRef<string | null>(null);
+  const undoingRef = React.useRef<boolean>(false);
 
   const [scope, setScope] = React.useState<InventoryScope>("all");
   const [bulkModeHint, setBulkModeHint] = React.useState(false);
   const [visibleCount, setVisibleCount] = React.useState(PAGE_BATCH_SIZE);
   const [singleSubmitting, setSingleSubmitting] = React.useState(false);
+  const [pasteImporting, setPasteImporting] = React.useState(false);
   const [singleFeedback, setSingleFeedback] = React.useState<{
     tone: "ok" | "error";
     text: string;
   } | null>(null);
+  const [importToast, setImportToast] = React.useState<ImportToastData | null>(null);
+  const [undoContext, setUndoContext] = React.useState<{
+    operationId: string;
+    userId: string;
+    epoch: number;
+    undoItems: UndoableImportItem[];
+  } | null>(null);
+  const [undoing, setUndoing] = React.useState(false);
 
   const [bulkSubmitting, setBulkSubmitting] = React.useState(false);
   const [bulkStates, setBulkStates] = React.useState<
@@ -77,10 +111,17 @@ export function HomeWorkspace() {
   // Clear ephemeral per-account UI state immediately on sign-out or account switch
   React.useEffect(() => {
     bulkRunIdRef.current += 1;
+    bulkSubmittingRef.current = false;
+    latestPasteOpIdRef.current = null;
+    undoingRef.current = false;
     setBulkStates({});
     setBulkSubmitting(false);
     setSingleSubmitting(false);
+    setPasteImporting(false);
     setSingleFeedback(null);
+    setImportToast(null);
+    setUndoContext(null);
+    setUndoing(false);
     setBulkModeHint(false);
     setScope("all");
   }, [user?.id, accountEpoch]);
@@ -120,7 +161,7 @@ export function HomeWorkspace() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Build canonical URL map for instant duplicate / existing detection
+  // Build canonical URL maps for instant duplicate / existing detection
   const existingByCanonical = React.useMemo(() => {
     const map = new Map<string, { id: string; name: string }>();
     for (const tool of tools) {
@@ -130,6 +171,33 @@ export function HomeWorkspace() {
     }
     return map;
   }, [tools]);
+
+  const existingSavedByCanonical = React.useMemo(() => {
+    const map = new Map<string, { id: string; name: string }>();
+    for (const tool of tools) {
+      if (!tool.offlinePending && tool.canonicalUrl) {
+        map.set(tool.canonicalUrl, { id: tool.id, name: tool.name });
+      }
+    }
+    return map;
+  }, [tools]);
+
+  const existingPendingByCanonical = React.useMemo(() => {
+    const map = new Map<string, { canonicalUrl: string; domain: string; rawUrl: string }>();
+    for (const item of pendingImports) {
+      if (item.canonicalUrl) {
+        map.set(item.canonicalUrl, {
+          canonicalUrl: item.canonicalUrl,
+          domain: item.domain,
+          rawUrl: item.rawUrl,
+        });
+      }
+    }
+    return map;
+  }, [pendingImports]);
+
+  const toolsRef = React.useRef<ToolSummary[]>(tools);
+  toolsRef.current = tools;
 
   const analysis = React.useMemo(
     () => analyzeInput(homeQuery, existingByCanonical),
@@ -388,6 +456,310 @@ export function HomeWorkspace() {
     }
   };
 
+  const handleDismissImportToast = React.useCallback(() => {
+    setImportToast(null);
+    setUndoContext(null);
+  }, []);
+
+  const handleInputPaste = React.useCallback(
+    (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+      if (!user) return;
+      const pastedText = e.clipboardData.getData("text/plain");
+      if (!pastedText) return;
+
+      const el = e.currentTarget;
+      const selectionStart = el.selectionStart ?? homeQuery.length;
+      const selectionEnd = el.selectionEnd ?? homeQuery.length;
+
+      const classification = classifyClipboardPaste({
+        pastedText,
+        currentValue: homeQuery,
+        selectionStart,
+        selectionEnd,
+        existingSavedByCanonical,
+        existingPendingByCanonical,
+      });
+
+      // Preserve ordinary text paste/search, mid-text editing, and mixed invalid lists
+      if (classification.kind !== "import") {
+        return;
+      }
+
+      let scope;
+      try {
+        scope = accountGuard.captureScope(user.id, accountEpoch);
+      } catch {
+        return;
+      }
+
+      e.preventDefault();
+
+      if (homeQuery) {
+        setHomeQuery("");
+      }
+      setBulkModeHint(false);
+      setSingleFeedback(null);
+
+      pasteOpSeqRef.current += 1;
+      const operationId = `paste-${pasteOpSeqRef.current}`;
+      latestPasteOpIdRef.current = operationId;
+
+      if (classification.targets.length > 0) {
+        const onlineNow =
+          typeof navigator !== "undefined" ? navigator.onLine : isOnline;
+        setPasteImporting(true);
+        setUndoContext(null);
+        setImportToast({
+          id: `${operationId}-busy`,
+          tone: "info",
+          text: onlineNow
+            ? classification.targets.length === 1
+              ? "正在添加到 Toolbox…"
+              : `正在添加 ${classification.targets.length} 个工具…`
+            : classification.targets.length === 1
+              ? "正在暂存待同步…"
+              : `正在暂存 ${classification.targets.length} 个工具…`,
+          canUndo: false,
+          busy: true,
+        });
+      }
+
+      void (async () => {
+        try {
+          const summary = await executePasteImport(
+            classification,
+            {
+              operationId,
+              userId: scope.accountId,
+              epoch: scope.epoch,
+              signal: scope.signal,
+            },
+            {
+              isScopeCurrent: (uid, ep) => accountGuard.isCurrent(uid, ep),
+              addToolByUrl: (rawUrl, opts) => addToolByUrl(rawUrl, opts),
+              concurrency: DEFAULT_BULK_CONCURRENCY,
+            }
+          );
+
+          if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+            return;
+          }
+          if (latestPasteOpIdRef.current !== operationId) {
+            return;
+          }
+
+          const formatted = formatImportToast(summary);
+          setImportToast({
+            id: `${operationId}-done`,
+            tone: formatted.tone,
+            text: formatted.text,
+            detail: formatted.detail,
+            canUndo: formatted.canUndo,
+            undoLabel: formatted.undoLabel,
+          });
+          setUndoContext(
+            summary.undoItems.length > 0
+              ? {
+                  operationId,
+                  userId: scope.accountId,
+                  epoch: scope.epoch,
+                  undoItems: summary.undoItems,
+                }
+              : null
+          );
+          inputRef.current?.focus();
+        } finally {
+          if (latestPasteOpIdRef.current === operationId) {
+            setPasteImporting(false);
+          }
+        }
+      })();
+    },
+    [
+      user,
+      accountEpoch,
+      homeQuery,
+      existingSavedByCanonical,
+      existingPendingByCanonical,
+      setHomeQuery,
+      isOnline,
+      addToolByUrl,
+    ]
+  );
+
+  const handleUndoPasteImport = React.useCallback(async () => {
+    if (!undoContext || undoingRef.current) return;
+
+    const currentUndo = undoContext;
+    if (!accountGuard.isCurrent(currentUndo.userId, currentUndo.epoch)) {
+      setUndoContext(null);
+      setImportToast({
+        id: `${currentUndo.operationId}-mismatch`,
+        tone: "warning",
+        text: "当前登录账号已变更，已取消撤销操作",
+        canUndo: false,
+      });
+      return;
+    }
+
+    let scope;
+    try {
+      scope = accountGuard.captureScope(currentUndo.userId, currentUndo.epoch);
+    } catch {
+      setUndoContext(null);
+      return;
+    }
+
+    undoingRef.current = true;
+    setUndoing(true);
+
+    try {
+      const undoResult = await executePasteUndo(
+        {
+          operationId: currentUndo.operationId,
+          userId: scope.accountId,
+          epoch: scope.epoch,
+          signal: scope.signal,
+          undoItems: currentUndo.undoItems,
+        },
+        {
+          isScopeCurrent: (uid, ep) => accountGuard.isCurrent(uid, ep),
+          isOnline: () =>
+            typeof navigator !== "undefined" ? navigator.onLine : isOnline,
+          verifyServerSession: async (signal) => {
+            const session = await fetchSession({ signal });
+            return session.owner;
+          },
+          awaitPendingSyncSettlement: (uid, canonicalUrl, expectedQueuedAt) =>
+            resolvePendingSyncForUndo(uid, canonicalUrl, expectedQueuedAt),
+          removePendingImport: (uid, canonicalUrl, ep, expectedQueuedAt) =>
+            removePendingImport(canonicalUrl, {
+              userId: uid,
+              epoch: ep,
+              expectedCreatedAt: expectedQueuedAt,
+            }),
+          verifySavedToolSafeToUndo: async (
+            uid,
+            toolId,
+            ep,
+            expectedSavedAt,
+            signal
+          ): Promise<SavedToolUndoCheck> => {
+            // 1. Protect local unsaved note drafts
+            const localDrafts = await listNoteDrafts(uid, toolId).catch(() => []);
+            if (!accountGuard.isCurrent(uid, ep) || signal?.aborted) {
+              return { safe: false, reason: "account_mismatch" };
+            }
+            if (localDrafts.length > 0) {
+              return { safe: false, reason: "notes" };
+            }
+
+            // 2. Fast local check for re-added bookmark (newer collectedAt)
+            const localTool = toolsRef.current.find(
+              (t) => !t.offlinePending && t.id === toolId
+            );
+            if (localTool && !timestampsMatch(localTool.collectedAt, expectedSavedAt)) {
+              return { safe: false, reason: "readded" };
+            }
+
+            // 3. Authoritative server check: existence, ownership, notes, and savedAt match
+            try {
+              const detail = await fetchToolDetail(toolId, {
+                accountId: uid,
+                epoch: ep,
+                signal,
+              });
+              if (!accountGuard.isCurrent(uid, ep) || signal?.aborted) {
+                return { safe: false, reason: "account_mismatch" };
+              }
+              if (detail.notes.length > 0) {
+                return { safe: false, reason: "notes" };
+              }
+              if (!timestampsMatch(detail.tool.collectedAt, expectedSavedAt)) {
+                return { safe: false, reason: "readded" };
+              }
+              return { safe: true };
+            } catch (err) {
+              if (err instanceof ApiError && err.status === 404) {
+                return { safe: false, reason: "not_found" };
+              }
+              if (
+                isAccountScopeError(err) ||
+                isAccountMismatchError(err) ||
+                isUnauthorizedError(err) ||
+                signal?.aborted ||
+                !accountGuard.isCurrent(uid, ep)
+              ) {
+                return { safe: false, reason: "account_mismatch" };
+              }
+              if (!(err instanceof ApiError)) {
+                return { safe: false, reason: "network_error" };
+              }
+              return {
+                safe: false,
+                reason: "error",
+                error: err.message,
+              };
+            }
+          },
+          deleteSavedTool: (uid, toolId, ep, signal) =>
+            removeSavedToolForUndo(uid, toolId, ep, signal),
+        }
+      );
+
+      if (undoResult.accountMismatch) {
+        setUndoContext(null);
+        void reconcileSession();
+        if (accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+          const formatted = formatUndoToast(undoResult);
+          setImportToast({
+            id: `${currentUndo.operationId}-undo-mismatch-${Date.now()}`,
+            tone: formatted.tone,
+            text: formatted.text,
+            detail: formatted.detail,
+            canUndo: false,
+          });
+        }
+        return;
+      }
+
+      if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+        return;
+      }
+
+      const formatted = formatUndoToast(undoResult);
+      setImportToast({
+        id: `${currentUndo.operationId}-undo-${Date.now()}`,
+        tone: formatted.tone,
+        text: formatted.text,
+        detail: formatted.detail,
+        canUndo: formatted.canUndo,
+        undoLabel: formatted.undoLabel,
+      });
+      setUndoContext(
+        undoResult.remainingUndoItems.length > 0
+          ? {
+              operationId: currentUndo.operationId,
+              userId: scope.accountId,
+              epoch: scope.epoch,
+              undoItems: undoResult.remainingUndoItems,
+            }
+          : null
+      );
+      inputRef.current?.focus();
+    } finally {
+      undoingRef.current = false;
+      setUndoing(false);
+    }
+  }, [
+    undoContext,
+    isOnline,
+    resolvePendingSyncForUndo,
+    removePendingImport,
+    removeSavedToolForUndo,
+    reconcileSession,
+  ]);
+
   const handleRetryEnrichment = async (tool: ToolSummary) => {
     if (!isOnline) return;
     await addToolByUrl(tool.canonicalUrl);
@@ -412,6 +784,7 @@ export function HomeWorkspace() {
           value={homeQuery}
           onChange={(value) => { setSingleFeedback(null); setHomeQuery(value); }}
           onKeyDown={handleInputKeyDown}
+          onPaste={handleInputPaste}
           analysis={analysis}
           scope={scope}
           onScopeChange={setScope}
@@ -423,6 +796,7 @@ export function HomeWorkspace() {
           }}
           onSingleUrlAction={handleAddSingleUrl}
           singleSubmitting={singleSubmitting}
+          pasteImporting={pasteImporting}
           isOnline={isOnline}
         />
 
@@ -802,6 +1176,15 @@ export function HomeWorkspace() {
           )}
         </div>
       )}
+
+      <ImportToast
+        toast={importToast}
+        undoing={undoing}
+        onUndo={() => {
+          void handleUndoPasteImport();
+        }}
+        onDismiss={handleDismissImportToast}
+      />
     </div>
   );
 }

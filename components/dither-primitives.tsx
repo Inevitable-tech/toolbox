@@ -96,8 +96,8 @@ export function BayerDitherStrip({
  * ordered carbon-ink halftone topography, and a single vermilion signal band.
  */
 export function DitherAuthPlate({ className }: { className?: string }) {
-  const cols = 56;
-  const rows = 44;
+  const cols = 80;
+  const rows = 64;
 
   const rects = React.useMemo(() => {
     const out: Array<{ x: number; y: number; fill: string; opacity: number }> = [];
@@ -145,7 +145,7 @@ export function DitherAuthPlate({ className }: { className?: string }) {
         }
 
         // Crisp geometric index lines carved through lower half
-        if (y === 31 || y === 35 || y === 39) {
+        if (y === 45 || y === 51 || y === 57) {
           inkDensity = Math.max(inkDensity, 0.78 * (1 - nx * 0.35));
         }
 
@@ -196,13 +196,15 @@ export function DitherAuthPlate({ className }: { className?: string }) {
  */
 export function DitherSpecimenCanvas({
   seed,
+  size = "card",
   className,
 }: {
   seed: string;
+  size?: "card" | "detail";
   className?: string;
 }) {
-  const cols = 48;
-  const rows = 26;
+  const cols = size === "detail" ? 112 : 76;
+  const rows = size === "detail" ? 52 : 42;
 
   const rects = React.useMemo(() => {
     const hash = hashString(seed || "toolbox");
@@ -257,7 +259,7 @@ export function DitherSpecimenCanvas({
     }
 
     return out;
-  }, [seed]);
+  }, [seed, cols, rows]);
 
   return (
     <svg

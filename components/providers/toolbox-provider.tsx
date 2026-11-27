@@ -59,6 +59,7 @@ export interface AddToolOutcome {
   accountMismatch?: boolean;
   created?: boolean;
   alreadySaved?: boolean;
+  pendingCreatedAt?: string;
   tool?: ToolSummary;
   error?: string;
 }
@@ -89,21 +90,23 @@ interface ToolboxContextValue {
   reconcileSession: (opts?: { refreshOnSameUser?: boolean }) => Promise<void>;
   addToolByUrl: (
     rawUrl: string,
-    opts?: { accountId?: string; epoch?: number }
+    opts?: { accountId?: string; epoch?: number; signal?: AbortSignal }
   ) => Promise<AddToolOutcome>;
   retryPendingImport: (item: PendingImportItem) => Promise<void>;
   removePendingImport: (
     canonicalUrl: string,
-    opts?: { userId?: string; epoch?: number }
+    opts?: { userId?: string; epoch?: number; expectedCreatedAt?: string }
   ) => Promise<boolean>;
   resolvePendingSyncForUndo: (
     userId: string,
-    canonicalUrl: string
+    canonicalUrl: string,
+    expectedQueuedAt: string
   ) => Promise<PendingSyncSettlement>;
   removeSavedToolForUndo: (
     userId: string,
     toolId: string,
-    epoch: number
+    epoch: number,
+    signal?: AbortSignal
   ) => Promise<RemoveSavedToolUndoOutcome>;
   syncAllPendingImports: () => Promise<void>;
   upsertLocalTool: (tool: ToolSummary) => void;
@@ -230,7 +233,10 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const syncingPendingRef = React.useRef<boolean>(false);
   const pendingSyncInFlightRef = React.useRef<Map<string, Promise<void>>>(new Map());
   const syncedPendingOutcomesRef = React.useRef<
-    Map<string, { toolId: string; created: boolean }>
+    Map<
+      string,
+      { toolId: string; created: boolean; savedAt: string; pendingCreatedAt: string }
+    >
   >(new Map());
   const cancelledPendingKeysRef = React.useRef<Set<string>>(new Set());
   const reconcilePromiseRef = React.useRef<Promise<void> | null>(null);
@@ -837,10 +843,14 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const addToolByUrl = React.useCallback(
     async (
       rawUrl: string,
-      opts?: { accountId?: string; epoch?: number }
+      opts?: { accountId?: string; epoch?: number; signal?: AbortSignal }
     ): Promise<AddToolOutcome> => {
       const uid = opts?.accountId ?? activeUserIdRef.current;
       if (!uid) return { ok: false, error: "请先登录" };
+
+      if (opts?.signal?.aborted) {
+        return { ok: false, aborted: true };
+      }
 
       let scope;
       try {
@@ -857,7 +867,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       const onlineNow = typeof navigator !== "undefined" ? navigator.onLine : isOnline;
 
       const enqueueLocally = async (errorNote: string | null): Promise<AddToolOutcome> => {
-        if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+        if (opts?.signal?.aborted || !accountGuard.isCurrent(scope.accountId, scope.epoch)) {
           return { ok: false, aborted: true, accountMismatch: true };
         }
         if (
@@ -884,6 +894,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         cancelledPendingKeysRef.current.delete(pendingKey);
         syncedPendingOutcomesRef.current.delete(pendingKey);
 
+        const createdAt = new Date().toISOString();
         const pendingItem: PendingImportItem = {
           key: pendingKey,
           userId: scope.accountId,
@@ -892,7 +903,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           domain: parsed.domain!,
           status: "pending",
           error: errorNote,
-          createdAt: new Date().toISOString(),
+          createdAt,
         };
         const wrote = await putPendingImport(pendingItem, { epoch: scope.epoch });
         if (!wrote || !accountGuard.isCurrent(scope.accountId, scope.epoch)) {
@@ -905,7 +916,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           catalogToolsRef.current,
           updatedPending
         );
-        return { ok: true, offlineQueued: true, created: true };
+        return { ok: true, offlineQueued: true, created: true, pendingCreatedAt: createdAt };
       };
 
       if (!onlineNow) {
@@ -916,7 +927,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         const { tool, created } = await createTool(parsed.canonicalUrl, {
           accountId: scope.accountId,
           epoch: scope.epoch,
-          signal: scope.signal,
+          signal: opts?.signal ?? scope.signal,
         });
         if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) {
           return { ok: false, aborted: true, accountMismatch: true };
@@ -944,7 +955,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         ) {
           return { ok: false, aborted: true, accountMismatch: true };
         }
-        if (isAbortLikeError(err)) {
+        if (isAbortLikeError(err) || opts?.signal?.aborted) {
           return { ok: false, aborted: true };
         }
         // Genuine network failure during submit while still on same account -> fall back to offline pending queue
@@ -970,10 +981,10 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       }
 
       const key = `${scope.accountId}::${item.canonicalUrl}`;
-      if (
-        cancelledPendingKeysRef.current.has(key) ||
-        !pendingImportsRef.current.some((p) => p.canonicalUrl === item.canonicalUrl)
-      ) {
+      const currentPending = pendingImportsRef.current.find(
+        (p) => p.canonicalUrl === item.canonicalUrl && p.createdAt === item.createdAt
+      );
+      if (cancelledPendingKeysRef.current.has(key) || !currentPending) {
         return;
       }
 
@@ -987,7 +998,9 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
       if (
         cancelledPendingKeysRef.current.has(key) ||
-        !pendingImportsRef.current.some((p) => p.canonicalUrl === item.canonicalUrl)
+        !pendingImportsRef.current.some(
+          (p) => p.canonicalUrl === item.canonicalUrl && p.createdAt === item.createdAt
+        )
       ) {
         return;
       }
@@ -1013,7 +1026,12 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         });
         if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
 
-        syncedPendingOutcomesRef.current.set(key, { toolId: tool.id, created });
+        syncedPendingOutcomesRef.current.set(key, {
+          toolId: tool.id,
+          created,
+          savedAt: tool.collectedAt,
+          pendingCreatedAt: item.createdAt,
+        });
 
         await upsertCatalogTool(scope.accountId, tool, { epoch: scope.epoch });
         await deletePendingImport(scope.accountId, item.canonicalUrl, {
@@ -1058,12 +1076,22 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   const removePendingImport = React.useCallback(
     async (
       canonicalUrl: string,
-      opts?: { userId?: string; epoch?: number }
+      opts?: { userId?: string; epoch?: number; expectedCreatedAt?: string }
     ): Promise<boolean> => {
       const uid = opts?.userId ?? activeUserIdRef.current;
       if (!uid) return false;
       const epoch = opts?.epoch ?? accountGuard.getEpoch();
       if (!accountGuard.isCurrent(uid, epoch)) return false;
+
+      if (opts?.expectedCreatedAt) {
+        const matchInMem = pendingImportsRef.current.find(
+          (p) => p.userId === uid && p.canonicalUrl === canonicalUrl
+        );
+        if (matchInMem && matchInMem.createdAt !== opts.expectedCreatedAt) {
+          // A newer pending item replaced this URL; never remove it from a stale undo.
+          return false;
+        }
+      }
 
       const key = `${uid}::${canonicalUrl}`;
       cancelledPendingKeysRef.current.add(key);
@@ -1081,9 +1109,22 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resolvePendingSyncForUndo = React.useCallback(
-    async (userId: string, canonicalUrl: string): Promise<PendingSyncSettlement> => {
+    async (
+      userId: string,
+      canonicalUrl: string,
+      expectedQueuedAt: string
+    ): Promise<PendingSyncSettlement> => {
       const key = `${userId}::${canonicalUrl}`;
-      // Mark cancelled before waiting so unstarted queued syncs skip this item
+
+      const currentInMem = pendingImportsRef.current.find(
+        (p) => p.userId === userId && p.canonicalUrl === canonicalUrl
+      );
+      if (currentInMem && currentInMem.createdAt !== expectedQueuedAt) {
+        // Replaced by a later pending queue entry -> never cancel or delete it
+        return { state: "readded" };
+      }
+
+      // Mark cancelled before waiting so unstarted queued syncs skip this specific entry
       cancelledPendingKeysRef.current.add(key);
 
       const inFlight = pendingSyncInFlightRef.current.get(key);
@@ -1093,24 +1134,32 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
 
       const synced = syncedPendingOutcomesRef.current.get(key);
       if (synced) {
+        if (synced.pendingCreatedAt !== expectedQueuedAt) {
+          return { state: "readded" };
+        }
         return {
           state: "synced",
           toolId: synced.toolId,
           created: synced.created,
+          savedAt: synced.savedAt,
         };
       }
 
-      if (
-        pendingImportsRef.current.some(
-          (p) => p.userId === userId && p.canonicalUrl === canonicalUrl
-        )
-      ) {
-        return { state: "pending" };
+      const postInMem = pendingImportsRef.current.find(
+        (p) => p.userId === userId && p.canonicalUrl === canonicalUrl
+      );
+      if (postInMem) {
+        return postInMem.createdAt === expectedQueuedAt
+          ? { state: "pending" }
+          : { state: "readded" };
       }
 
       const idbPending = await listPendingImports(userId).catch(() => []);
-      if (idbPending.some((p) => p.canonicalUrl === canonicalUrl)) {
-        return { state: "pending" };
+      const postIdb = idbPending.find((p) => p.canonicalUrl === canonicalUrl);
+      if (postIdb) {
+        return postIdb.createdAt === expectedQueuedAt
+          ? { state: "pending" }
+          : { state: "readded" };
       }
 
       return { state: "absent" };
@@ -1122,9 +1171,10 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     async (
       userId: string,
       toolId: string,
-      epoch: number
+      epoch: number,
+      signal?: AbortSignal
     ): Promise<RemoveSavedToolUndoOutcome> => {
-      if (!accountGuard.isCurrent(userId, epoch)) {
+      if (signal?.aborted || !accountGuard.isCurrent(userId, epoch)) {
         return { ok: false, accountMismatch: true };
       }
 
@@ -1159,7 +1209,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
         await updateTool(toolId, "DELETE", {
           accountId: scope.accountId,
           epoch: scope.epoch,
-          signal: scope.signal,
+          signal: signal ?? scope.signal,
         });
         await cleanLocal();
         return { ok: true };
@@ -1173,6 +1223,7 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           isAbortLikeError(err) ||
           isAccountMismatchError(err) ||
           isUnauthorizedError(err) ||
+          signal?.aborted ||
           !accountGuard.isCurrent(scope.accountId, scope.epoch)
         ) {
           return { ok: false, accountMismatch: true };
@@ -1228,7 +1279,9 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           const key = `${scope.accountId}::${item.canonicalUrl}`;
           if (
             cancelledPendingKeysRef.current.has(key) ||
-            !pendingImportsRef.current.some((p) => p.canonicalUrl === item.canonicalUrl)
+            !pendingImportsRef.current.some(
+              (p) => p.canonicalUrl === item.canonicalUrl && p.createdAt === item.createdAt
+            )
           ) {
             return;
           }
@@ -1247,7 +1300,9 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
           const key = `${scope.accountId}::${item.canonicalUrl}`;
           if (
             cancelledPendingKeysRef.current.has(key) ||
-            !pendingImportsRef.current.some((p) => p.canonicalUrl === item.canonicalUrl)
+            !pendingImportsRef.current.some(
+              (p) => p.canonicalUrl === item.canonicalUrl && p.createdAt === item.createdAt
+            )
           ) {
             return { skipped: true as const };
           }
@@ -1266,6 +1321,8 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
               syncedPendingOutcomesRef.current.set(key, {
                 toolId: res.tool.id,
                 created: res.created,
+                savedAt: res.tool.collectedAt,
+                pendingCreatedAt: item.createdAt,
               });
             }
             return res;
