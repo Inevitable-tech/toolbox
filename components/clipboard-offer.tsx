@@ -8,6 +8,8 @@ import { catalogUrlKey } from "@/lib/library-view";
 import { canonicalizeUrl } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
 
+const CLIPBOARD_PROMPT_DISMISSED = "toolbox:clipboard-prompt-dismissed";
+
 type OfferNoticeTone = "info" | "ok" | "warning" | "error";
 
 export function ClipboardOffer({
@@ -17,6 +19,8 @@ export function ClipboardOffer({
 }) {
   const { user, saveLimit, accountEpoch, tools, pendingImports, addToolByUrl } =
     useToolbox();
+  const [showPermissionPrompt, setShowPermissionPrompt] = React.useState(false);
+  const permissionPromptDismissed = React.useRef(false);
   const [url, setUrl] = React.useState("");
   const [notice, setNotice] = React.useState<{
     tone: OfferNoticeTone;
@@ -74,14 +78,23 @@ export function ClipboardOffer({
       ) {
         return;
       }
-      if (manual) manualRead.current = true;
+      if (manual) {
+        manualRead.current = true;
+        setShowPermissionPrompt(false);
+      }
       const ticket = ++sequence.current;
       try {
         if (!manual) {
-          const permission = await navigator.permissions.query({
+          if (!navigator.clipboard?.readText) return;
+          const permission = await navigator.permissions?.query({
             name: "clipboard-read" as PermissionName,
-          });
-          if (permission.state !== "granted" || ticket !== sequence.current) return;
+          }).catch(() => undefined);
+          if (ticket !== sequence.current) return;
+          if (permission?.state !== "granted") {
+            setShowPermissionPrompt(permission?.state !== "denied" && !permissionPromptDismissed.current);
+            return;
+          }
+          setShowPermissionPrompt(false);
         }
         const text = await navigator.clipboard.readText();
         if (ticket === sequence.current && !document.hidden) offer(text, manual);
@@ -108,6 +121,9 @@ export function ClipboardOffer({
         void read(false);
       }
     };
+    try {
+      permissionPromptDismissed.current ||= localStorage.getItem(CLIPBOARD_PROMPT_DISMISSED) === "1";
+    } catch { /* Keep dismissal for this visit if storage is unavailable. */ }
     resume();
     window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", resume);
@@ -130,12 +146,17 @@ export function ClipboardOffer({
 
   const close = React.useCallback(() => {
     sequence.current++;
+    if (showPermissionPrompt) {
+      permissionPromptDismissed.current = true;
+      setShowPermissionPrompt(false);
+      try { localStorage.setItem(CLIPBOARD_PROMPT_DISMISSED, "1"); } catch { /* In-memory dismissal still applies. */ }
+    }
     if (url) dismissed.current = url;
     setUrl("");
     setNotice(null);
     setPaste(false);
     setPasteValue("");
-  }, [url]);
+  }, [showPermissionPrompt, url]);
 
   async function save() {
     if (!user || lock.current || !url) return;
@@ -179,7 +200,8 @@ export function ClipboardOffer({
   }
 
   const visibleUrl = url && !saved.has(url) ? url : "";
-  if (!visibleUrl && !paste && !notice) return null;
+  const showEnableAction = showPermissionPrompt && !visibleUrl && !paste && !notice;
+  if (!visibleUrl && !paste && !notice && !showEnableAction) return null;
 
   const tone: OfferNoticeTone = notice?.tone ?? (visibleUrl && atFreeLimit ? "warning" : "info");
 
@@ -219,7 +241,7 @@ export function ClipboardOffer({
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <p role="status" aria-live="polite" className="font-medium leading-snug">
                 {notice?.text ||
-                  (paste
+                  (showEnableAction ? "复制网址后，切回 Toolbox 即可收藏" : paste
                     ? "粘贴要收藏的网址"
                     : atFreeLimit && saveLimit !== null
                       ? `识别到复制的网址（已达 ${saveLimit} 个免费上限）`
@@ -260,6 +282,11 @@ export function ClipboardOffer({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 ml-auto">
+          {showEnableAction && (
+            <Button type="button" size="sm" variant="brand" className="touch-hit h-8 px-3" onClick={() => void read(true)}>
+              启用剪贴板识别
+            </Button>
+          )}
           {visibleUrl && !atFreeLimit && (
             <Button
               type="button"
