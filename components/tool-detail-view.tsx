@@ -104,6 +104,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const [hasFullDetail, setHasFullDetail] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [shareLink,setShareLink] = React.useState("");
+  React.useEffect(() => setShareLink(""), [toolId,user?.id]);
   const [actionError, setActionError] = React.useState("");
   const [accessError, setAccessError] = React.useState<string | null>(null);
 
@@ -465,6 +467,16 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         </Link>
 
         <div className="flex items-center gap-2.5 text-[12px] text-muted-foreground">
+          {isOnline && <Button variant="ghost" size="sm" onClick={async () => {
+            try {
+              const res = await fetch("/api/tools/"+toolId+"/share", {method:"POST", headers:{"X-Toolbox-Account":user?.id || ""}});
+              if (!res.ok) throw Error();
+              const link = new URL((await res.json()).path, location.origin).href;
+              setShareLink(link);
+              if (navigator.share) await navigator.share({title:detail.name,url:link});
+              else await navigator.clipboard?.writeText(link);
+            } catch (err) { if (!(err instanceof DOMException && err.name==="AbortError")) setActionError("请复制下方链接，或重新分享"); }
+          }}>分享</Button>}
           {actionError && (
             <span role="alert" className="text-[var(--negative)]">
               {actionError}
@@ -504,6 +516,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         </div>
       </div>
 
+      {shareLink && <label className="block text-sm">持链接可查看工具资料 · 私人笔记仅自己可见<input readOnly value={shareLink} onFocus={e=>e.target.select()} className="mt-1 w-full rounded border p-2"/></label>}
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
       <article className="field-plate overflow-hidden rounded-[12px]">
         <ToolBanner

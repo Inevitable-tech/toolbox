@@ -3,7 +3,7 @@ import {
   Fault,
   handle,
   json,
-  owner,
+  owner, user, fundedAccount,
   payload,
 } from "../../../lib/server/base";
 import { catalog, member } from "../../../lib/server/library";
@@ -15,6 +15,7 @@ export function POST(req: Request) {
   return handle(async () => {
     const who = await owner(req),
       u = canonical((await payload(req)).url);
+    const funded = fundedAccount((await user())?.email);
     const { id, created } = await write(who, async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${u.href},0))`;
       const [alias] = await sql`SELECT product_id AS id FROM product_aliases WHERE url=${u.href}`;
@@ -27,12 +28,12 @@ export function POST(req: Request) {
         await sql`INSERT INTO products(url,domain,name) VALUES(${u.href},${u.hostname},${u.hostname === "github.com" ? u.pathname.slice(1) : u.hostname}) ON CONFLICT(url) DO UPDATE SET url=EXCLUDED.url RETURNING id`)[0];
       await sql`INSERT INTO product_aliases(url,product_id) VALUES(${u.href},${p.id}) ON CONFLICT DO NOTHING`;
       const saved =
-        await sql`INSERT INTO library(owner,product_id) VALUES(${who},${p.id}) ON CONFLICT DO NOTHING RETURNING product_id`;
-      await sql`INSERT INTO jobs(product_id,kind) SELECT ${p.id},k FROM unnest(ARRAY['metadata','feedback','monitor']) k ON CONFLICT DO NOTHING`;
+        await sql`INSERT INTO library(owner,product_id,funded) VALUES(${who},${p.id},${funded}) ON CONFLICT DO NOTHING RETURNING product_id`;
+      if (funded) await sql`INSERT INTO jobs(product_id,kind) SELECT ${p.id},k FROM unnest(ARRAY['metadata','feedback','monitor']) k ON CONFLICT DO NOTHING`;
       if (saved.length) {
         const [count] = await sql`SELECT count(*)::int AS n FROM library WHERE owner=${who}`;
-        if (count.n > 5000) throw new Fault(429, "Library limit reached");
-        await wakeMonitor(sql, p.id);
+        if (count.n > (funded ? 5000 : 50)) throw new Fault(429, "收藏已达上限，请先移除一个工具");
+        if (funded) await wakeMonitor(sql, p.id);
       }
       return { id: p.id, created: saved.length > 0 };
     });

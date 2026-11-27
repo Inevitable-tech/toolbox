@@ -78,6 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setRefreshing(false);
   };
 
+  if (pathname.startsWith("/share/")) return <>{children}</>;
   if (authLoading) {
     return (
       <div className="min-h-dvh bg-background">

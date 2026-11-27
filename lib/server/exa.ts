@@ -262,7 +262,7 @@ export async function feedback(p: Product, lease: string) {
 type Listing<T> = { data: T[]; nextCursor?: string };
 async function monitor(sql: TransactionSql, p: Product, reconcile: boolean, publicTarget: boolean) {
   const [saved] =
-    await sql`SELECT 1 FROM library WHERE product_id=${p.id} LIMIT 1`;
+    await sql`SELECT 1 FROM library WHERE product_id=${p.id} AND funded LIMIT 1`;
   if (!saved || !publicTarget) {
     if (p.monitor_id) {
       await exa(
@@ -426,7 +426,7 @@ export async function processJob() {
   const [job] =
     await sql`UPDATE jobs j SET reconcile_requested=false,attempts=attempts+1,lease=gen_random_uuid(),due=now()+interval '10 minutes' FROM
  (SELECT product_id,kind FROM jobs candidate WHERE due<=now()
- AND (candidate.kind='monitor' OR EXISTS (SELECT 1 FROM library l WHERE l.product_id=candidate.product_id))
+ AND (candidate.kind='monitor' OR EXISTS (SELECT 1 FROM library l WHERE l.funded AND l.product_id=candidate.product_id))
  AND (${productScope}::uuid IS NULL OR product_id=${productScope}::uuid)
  ORDER BY due FOR UPDATE SKIP LOCKED LIMIT 1) q
  WHERE (j.product_id,j.kind)=(q.product_id,q.kind) RETURNING j.*`;

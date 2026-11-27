@@ -4,9 +4,9 @@ import Google from "next-auth/providers/google";
 import { canonicalizeUrl } from "../url-parser";
 import { isTrustedOwnerRequest } from "./request-origin";
 
-function allowed(email?: string | null) {
+export function fundedAccount(email?: string | null) {
   const list = process.env.TOOLBOX_ALLOWED_EMAILS;
-  return !list || list.split(",").some(item => !!email && item.trim().toLowerCase() === email.toLowerCase());
+  return !!list && list.split(",").some(item => !!email && item.trim().toLowerCase() === email.toLowerCase());
 }
 
 export const auth: NextAuthOptions = {
@@ -18,7 +18,7 @@ export const auth: NextAuthOptions = {
   ],
   callbacks: {
     async signIn({ user, profile }) {
-      return allowed(user.email) && (!process.env.TOOLBOX_ALLOWED_EMAILS || (profile as { email_verified?: boolean })?.email_verified === true);
+      return !!user.email && (profile as { email_verified?: boolean })?.email_verified === true;
     },
     async session({ session, token }) {
       if (session.user && token.sub)
@@ -30,7 +30,7 @@ export const auth: NextAuthOptions = {
 export async function user() {
   const current = (await getServerSession(auth))?.user as
     { id: string; name?: string; email?: string; image?: string } | undefined;
-  return current?.id && allowed(current.email) ? current : undefined;
+  return current?.id ? current : undefined;
 }
 let client: ReturnType<typeof postgres> | undefined;
 export function db() {

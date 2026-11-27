@@ -4,7 +4,7 @@ import { isTrafficSort, trafficScore, type TrafficReport } from "../traffic";
 export async function catalog(owner: string, id?: string) {
   const sql = db();
   const rows = await sql`SELECT p.id,p.url,p.domain,p.name,p.detail,p.feedback - 'observations' - 'positives' - 'negatives' AS community,
-  CASE WHEN p.detail <> '{}'::jsonb THEN 'ready' WHEN j.last_error IS NOT NULL AND j.lease IS NULL AND j.due > now() THEN 'failed' ELSE 'pending' END AS "enrichmentStatus",
+  CASE WHEN p.detail <> '{}'::jsonb OR (j.product_id IS NULL AND NOT l.funded) THEN 'ready' WHEN j.last_error IS NOT NULL AND j.lease IS NULL AND j.due > now() THEN 'failed' ELSE 'pending' END AS "enrichmentStatus",
   p.detail->'features' AS features, p.detail->'useCases' AS "useCases",
   p.detail->>'bannerUrl' AS "bannerUrl", p.detail->>'description' AS description,
   l.saved_at AS "savedAt", p.last_checked AS "lastCheckedAt"
@@ -13,7 +13,7 @@ export async function catalog(owner: string, id?: string) {
   return attachTraffic(rows);
 }
 
-async function attachTraffic<T extends import("postgres").Row>(rows: T[]) {
+export async function attachTraffic<T extends import("postgres").Row>(rows: T[]) {
   const sql = db();
   const eligible = rows.map(row => trafficDomain(row.url));
   const domains = [...new Set(eligible.filter((v): v is string => !!v))];

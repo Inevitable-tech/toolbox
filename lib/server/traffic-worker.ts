@@ -7,7 +7,7 @@ export async function processTraffic() {
   if (!key || !process.env.TOOLBOX_ALLOWED_EMAILS?.trim()) return;
   const sql = db();
   const products =
-    await sql`SELECT DISTINCT url FROM products JOIN library ON library.product_id=products.id`;
+    await sql`SELECT DISTINCT url FROM products JOIN library ON library.product_id=products.id WHERE library.funded`;
   const domains = [
     ...new Set(
       products
