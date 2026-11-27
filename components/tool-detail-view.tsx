@@ -1,6 +1,5 @@
 "use client";
 
-import { trafficLabel } from "@/lib/traffic";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -18,6 +17,7 @@ import { ProductEventRow } from "@/components/product-event-row";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolBanner } from "@/components/tool-banner";
 import { ToolNotesSection } from "@/components/tool-notes-section";
+import { ToolTrafficSection } from "@/components/tool-traffic-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -710,19 +710,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         </section>
       )}
 
-      <section className="linear-card p-4 space-y-2">
-        <h2 className="font-medium">网站访问量</h2>
-        <p>{trafficLabel(detail.traffic)}</p>
-        {detail.traffic && <>
-          <p className="text-xs text-muted-foreground">Similarweb · AnyAPI / Monid · {detail.traffic.domain} 全站 · 采集于 {detail.traffic.sampledAt.slice(0, 10)}</p>
-          <ul className="text-sm">{detail.traffic.trend.map(point => <li key={point.month}>{point.month} · {point.value.toLocaleString("zh-CN")} 次访问</li>)}</ul>
-          <p className="text-sm">{[
-            detail.traffic.duration != null && `平均访问时长 ${Math.round(detail.traffic.duration)} 秒`,
-            detail.traffic.pages != null && `每次访问 ${detail.traffic.pages.toFixed(2)} 页`,
-            detail.traffic.bounce != null && `跳出率 ${(detail.traffic.bounce * 100).toFixed(1)}%`,
-          ].filter(Boolean).map((metric, i) => <span className="mr-3" key={i}>{metric}（{detail.traffic?.snapshotMonth ?? "月份未知"} 快照）</span>)}</p>
-        </>}
-      </section>
+      {/* Monthly Website Traffic Time-Series Chart */}
+      <ToolTrafficSection traffic={detail.traffic} />
 
       {/* Personal Notes */}
       {user && (hasFullDetail || isOnline) ? (
