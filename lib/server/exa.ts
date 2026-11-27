@@ -3,7 +3,7 @@ import { canonical, db } from "./base";
 
 import { research, reviewPosts, useWorkflow } from "./research-workflow";
 import { getDomain } from "tldts";
-import { repository, githubThreads, organizationIssues, originalDevPost } from "./community";
+import { repository, githubThreads, organizationIssues, originalDevPost, affiliatedReporter } from "./community";
 import { brief, briefSummary, review, reviewSummary, screenshot } from "./enrichment";
 
 export type Page = {
@@ -176,7 +176,7 @@ export async function feedback(p: Product, lease: string) {
       published = Date.parse(page.publishedDate || "");
     if (
       !u ||
-      !author ||
+      !author || affiliatedReporter(p.domain, author) ||
       !Number.isFinite(published) ||
       published < Date.parse(since) ||
       published > Date.now() ||
@@ -190,6 +190,15 @@ export async function feedback(p: Product, lease: string) {
     }
     const observation = review(page.text, page.summary, [p.domain, shortName, p.name, ...(repo && u.hostname === "github.com" && u.pathname.toLowerCase().startsWith("/" + repo.toLowerCase() + "/") ? [page.title || ""] : [])]);
     if (!observation) continue;
+    // On comparisons, a verbatim quote about a rival can pass page-level identity checks.
+    if (/benchmark|compar(?:e|ison)|対決|对比|横评|比較|\bvs\b/i.test((page.title || "") + " " + u.pathname)) {
+      const identifiesProduct = (quote: string) => [shortName,p.domain].some(label => label && quote.toLowerCase().includes(label.toLowerCase()));
+      if (!identifiesProduct(observation.benefit)) observation.benefit = "";
+      if (!identifiesProduct(observation.drawback)) observation.drawback = "";
+      if (!observation.benefit && !observation.drawback && !identifiesProduct(observation.excerpt)) continue;
+      observation.excerpt = observation.benefit || observation.drawback || observation.excerpt;
+      observation.sentiment = observation.benefit && observation.drawback ? "mixed" : observation.benefit ? "positive" : observation.drawback ? "negative" : "neutral";
+    }
     observations.push({
       ...observation,
       platform,

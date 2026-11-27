@@ -47,10 +47,18 @@ export async function reviewPosts(product: {name: string; url: string}, pages: P
     const group = await Promise.allSettled(pages.slice(offset, offset + 4).map(async page => {
       const original = page.text || "";
       const body = original.length <= 6000 ? original : original.slice(0,4500) + "\n[…]\n" + original.slice(-1495);
-      const response = await agent.generate(JSON.stringify({product, url: page.url, body}), {
+      const extract = async (correction = "") => {
+        const response = await agent.generate(JSON.stringify({product, url: page.url, body, correction}), {
         modelSettings: {maxOutputTokens: 650, maxRetries: 1}, abortSignal: AbortSignal.timeout(30000),
       });
-      const selected = JSON.parse(response.text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+        return reviewDraft.omit({url:true}).parse(JSON.parse(response.text.replace(/^```(?:json)?\s*|\s*```$/g, "")));
+      };
+      let selected = await extract();
+      const issue = /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/\d+$/.test(page.url);
+      if (Object.values(selected).some(quote => quote && !original.includes(quote)) ||
+          (issue && selected.firsthand && !selected.drawback)) {
+        selected = await extract("Recheck the author's actual result. For a reported failure copy the shortest self-contained exact clause describing what broke into drawback. A correctly working incidental detail, proposed fix, or hypothetical workaround is not a benefit. Use only exact substrings of the body, preserving backticks and line breaks. Return empty fields for a pure request.");
+      }
       return {...page, summary: JSON.stringify(selected)};
     }));
     group.forEach((row, index) => result.push(row.status === "fulfilled" ? row.value : {...pages[offset + index], summary: undefined}));
