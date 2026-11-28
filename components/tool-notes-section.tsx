@@ -658,7 +658,7 @@ export function ToolNotesSection({
                         role="status"
                         className="flex flex-wrap items-center justify-between gap-2 rounded-[7px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-3 py-1.5 text-[12px] text-[var(--brand-ink)]"
                       >
-                        <span>本条笔记有未保存的本机草稿</span>
+                        <span>有未保存的本机草稿</span>
                         <Button
                           type="button"
                           variant="outline"

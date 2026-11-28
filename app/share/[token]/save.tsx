@@ -227,14 +227,9 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
 
       {viewState.kind === "signed_out" && (
         <div className="flex flex-col gap-3">
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-[13.5px] font-medium text-foreground">
-              收藏到你的 Toolbox
-            </p>
-            <p className="text-[12px] leading-relaxed text-muted-foreground">
-              {viewState.limitNote} · 登录后可记私密笔记并追踪后续更新
-            </p>
-          </div>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            {viewState.limitNote} · 登录后可记私密笔记并追踪后续更新
+          </p>
           <Button
             type="button"
             variant="default"
@@ -253,14 +248,6 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           aria-live="polite"
           className="flex flex-col gap-3"
         >
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-[13.5px] font-medium text-foreground">
-              欢迎回来，正在为你收藏「{toolName}」…
-            </p>
-            <p className="text-[12px] text-muted-foreground">
-              完成后即可在个人工具库中查看与记录笔记
-            </p>
-          </div>
           <Button
             type="button"
             variant="default"
@@ -268,7 +255,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
             className="h-10 w-full shrink-0 px-4"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>正在收藏…</span>
+            <span>正在收藏「{toolName}」…</span>
           </Button>
         </div>
       )}
@@ -284,14 +271,9 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
               aria-hidden="true"
               className="mt-0.5 h-4 w-4 shrink-0 text-[var(--positive)]"
             />
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-[13.5px] font-medium text-[var(--positive)]">
-                {viewState.justSaved ? "已收藏到你的工具库" : "已在你的工具库中"}
-              </p>
-              <p className="text-[12px] leading-relaxed text-muted-foreground">
-                可在个人档案中记录私密笔记与管理此工具。
-              </p>
-            </div>
+            <p className="min-w-0 text-[13.5px] font-medium text-[var(--positive)]">
+              {viewState.justSaved ? "已收藏到你的工具库" : "已在你的工具库中"}
+            </p>
           </div>
           <Button
             asChild
@@ -328,7 +310,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
                 已暂存待同步
               </p>
               <p className="text-[12px] text-muted-foreground">
-                当前离线，恢复联网后会自动写入你的工具库。
+                联网后自动收藏。
               </p>
             </div>
           </div>
@@ -365,7 +347,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
                 ）
               </p>
               <p className="text-[12px] leading-relaxed text-[var(--warning)]/90">
-                请先在工具库中移除一个不再需要的工具，再回来收藏「{toolName}」。
+                移除一个工具后再回来收藏「{toolName}」。
               </p>
             </div>
           </div>
@@ -384,21 +366,16 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
 
       {viewState.kind === "ready" && (
         <div className="flex flex-col gap-3">
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-[13.5px] font-medium text-foreground">
-              收藏到我的工具库
-            </p>
-            <p
-              className={cn(
-                "text-[12px] leading-relaxed",
-                viewState.nearLimit
-                  ? "font-medium text-[var(--warning)]"
-                  : "text-muted-foreground"
-              )}
-            >
-              {viewState.capacityNote ?? "收藏后可记录个人笔记，并在动态流持续追踪更新"}
-            </p>
-          </div>
+          <p
+            className={cn(
+              "text-[12px] leading-relaxed",
+              viewState.nearLimit
+                ? "font-medium text-[var(--warning)]"
+                : "text-muted-foreground"
+            )}
+          >
+            {viewState.capacityNote ?? "收藏后可记私密笔记并追踪后续更新"}
+          </p>
           <Button
             type="button"
             variant="default"

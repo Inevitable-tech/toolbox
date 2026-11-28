@@ -196,7 +196,7 @@ export function CommunityReviewSection({ community }: CommunityReviewSectionProp
 
           {(hasPoints || community.sampleCount > 0) && (
             <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-              上方比例按样本作者统计，不代表整体口碑；下方条数为引述数，点「依据」核对原帖。
+              比例按样本作者统计，不代表整体口碑；条数为引述数。
             </p>
           )}
         </>

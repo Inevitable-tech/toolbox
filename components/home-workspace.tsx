@@ -341,14 +341,14 @@ export function HomeWorkspace() {
         if (res.offlineQueued) {
           setSingleFeedback({
             tone: "ok",
-            text: "当前离线，已暂存为「待同步」，恢复联网后可一键写入。",
+            text: "已离线暂存，联网后同步。",
           });
         } else {
           setSingleFeedback({
             tone: "ok",
             text: res.created
               ? "已添加到 Toolbox，正在后台补全资料与截图。"
-              : "该工具已在你的工具库中。",
+              : "已在工具库中。",
           });
         }
         setHomeQuery("");
@@ -1180,8 +1180,7 @@ export function HomeWorkspace() {
             <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--brand-ink)]">
               <CloudOff className="h-4 w-4 shrink-0" />
               <span>
-                本机有 {pendingImports.length} 条待同步网址
-                {!isOnline && "（恢复联网后可同步）"}
+                {pendingImports.length} 条网址待同步
               </span>
             </div>
             {isOnline && (
@@ -1262,7 +1261,7 @@ export function HomeWorkspace() {
             <span className="font-mono font-medium tabular-nums">
               {capacity.used} / {capacity.limit}
             </span>
-            ）。如需收藏新工具，请先打开任意工具移除后再添加。
+            ）。移除一个工具后才能继续收藏。
           </p>
         </div>
       )}
@@ -1476,11 +1475,9 @@ export function HomeWorkspace() {
               <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 {isOnline ? "暂时无法加载工具库" : "本机暂无工具库缓存"}
               </h2>
-              <p className="mt-1 text-[12.5px] text-muted-foreground">
-                {isOnline
-                  ? "请检查网络后重试同步。"
-                  : "联网后会自动同步你的工具库。"}
-              </p>
+              {!isOnline && (
+                <p className="mt-1 text-[12.5px] text-muted-foreground">联网后自动同步。</p>
+              )}
               {isOnline && (
                 <Button
                   type="button"

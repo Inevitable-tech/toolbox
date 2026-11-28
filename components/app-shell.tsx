@@ -132,8 +132,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     statusTone = "offline";
     statusText = "离线模式";
     statusDetail = syncMeta?.lastSyncedAt
-      ? `离线缓存 · ${formatRelativeZhTime(syncMeta.lastSyncedAt)}`
-      : "使用本地缓存浏览";
+      ? `缓存于 ${formatRelativeZhTime(syncMeta.lastSyncedAt)}`
+      : "";
   } else if (syncMeta?.status === "syncing" || refreshing) {
     statusTone = "syncing";
     statusText = "正在同步";
@@ -141,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } else if (syncMeta?.status === "partial") {
     statusTone = "warning";
     statusText = `已缓存 ${syncMeta.cachedCount} 项（同步中断）`;
-    statusDetail = "首次同步未完成，部分结果未包含完整工具库";
+    statusDetail = "部分工具未缓存";
   } else if (syncMeta?.status === "error" && !syncMeta.lastSyncedAt) {
     statusTone = "warning";
     statusText = "同步未完成";
@@ -358,7 +358,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   disabled={!isOnline}
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>刷新本地缓存</span>
+                  <span>同步工具库</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem

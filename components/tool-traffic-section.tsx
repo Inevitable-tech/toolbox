@@ -184,9 +184,6 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
                   <span className="font-editorial text-[24px] sm:text-[26px] font-medium leading-none tracking-[-0.02em] text-muted-foreground">
                     暂无数据
                   </span>
-                  <span className="text-[12px] text-muted-foreground">
-                    该月无记录，图表留空不做插值
-                  </span>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -228,21 +225,17 @@ export function ToolTrafficSection({ traffic, now }: ToolTrafficSectionProps) {
           />
 
           {/* Honest contextual notes for single-point, stale, or gapped series */}
-          {(model.slots.length > 1 ||
-            model.status === "single" ||
+          {(model.status === "single" ||
             model.missingCount > 0 ||
-            model.isStale) && (
+            (model.isStale && model.latestSlot?.month)) && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-              {model.slots.length > 1 && <span>点选或方向键切换月份</span>}
-              {model.status === "single" && (
-                <span>仅收录 1 个完整月份，暂无多月趋势线</span>
-              )}
+              {model.status === "single" && <span>仅 1 个完整月份</span>}
               {model.missingCount > 0 && (
-                <span>· {model.missingCount} 个月缺失，留空不插值</span>
+                <span>{model.missingCount} 个月缺失，未插值</span>
               )}
               {model.isStale && model.latestSlot?.month && (
                 <span className="text-[var(--warning)]">
-                  · 最新完整月份 {model.latestSlot.month}，早于上月 {model.expectedLatestMonth}
+                  最新完整月份 {model.latestSlot.month}，早于上月 {model.expectedLatestMonth}
                 </span>
               )}
             </div>

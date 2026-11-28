@@ -361,7 +361,7 @@ export function FeedView() {
         </div>
       </div>
 
-      {sort === "popular" && <p className="text-xs text-muted-foreground">近 30 天首次打开该动态原文的独立账号，每人计一次，权重每 7 天减半。至少 2 人才上榜。</p>}
+      {sort === "popular" && <p className="text-xs text-muted-foreground">按近 30 天打开原文的独立账号计，每人一次，权重每 7 天减半，至少 2 人上榜。</p>}
       {staleEvent && (
         <div className="rounded-[8px] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3.5 py-2 text-[12px] text-[var(--warning)]">
           部分来源暂时失联
@@ -442,7 +442,9 @@ export function FeedView() {
           <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
             暂时无法加载更新动态
           </h2>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">{error}</p>
+          {!error.startsWith("暂时无法加载更新动态") && (
+            <p className="mt-1 text-[12.5px] text-muted-foreground">{error}</p>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -469,7 +471,7 @@ export function FeedView() {
           </h2>
           {!isOnline && !cachedAt && sort !== "popular" && (
             <p className="mt-1 text-[12.5px] text-muted-foreground">
-              联网后可拉取并缓存最新产品更新。
+              联网后加载。
             </p>
           )}
           {(sort === "popular" || typeFilter !== "all" || toolFilter !== "all") && (

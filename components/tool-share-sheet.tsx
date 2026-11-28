@@ -131,7 +131,7 @@ export function ToolShareSheet({
       ) {
         return;
       }
-      setError(formatActionError(err, "暂时无法生成分享链接，请稍后重试。"));
+      setError(formatActionError(err, "无法生成分享链接，请重试。"));
     } finally {
       if (
         requestSeqRef.current === seq &&
@@ -167,7 +167,7 @@ export function ToolShareSheet({
     } else {
       setCopyFeedback({
         tone: "manual",
-        text: "浏览器未允许自动复制，已为你全选链接，请按 ⌘C / Ctrl+C 或长按复制。",
+        text: "已选中链接，请按 ⌘C / Ctrl+C 或长按复制。",
       });
     }
   };
@@ -184,7 +184,7 @@ export function ToolShareSheet({
       if (!(err instanceof DOMException && err.name === "AbortError")) {
         setCopyFeedback({
           tone: "warning",
-          text: "未能调起系统分享面板，可直接复制上方链接发送。",
+          text: "无法打开系统分享，请复制链接。",
         });
       }
     } finally {
@@ -218,7 +218,7 @@ export function ToolShareSheet({
             分享「{toolName}」
           </DialogTitle>
           <DialogDescription className="text-[12.5px] leading-relaxed">
-            持链接的访客无需登录即可阅读此工具档案，并可一键收藏到自己的 Toolbox。
+            访客无需登录即可查看，并可收藏到自己的 Toolbox。
           </DialogDescription>
         </DialogHeader>
 
@@ -267,7 +267,7 @@ export function ToolShareSheet({
               className="flex h-10 items-center gap-2 rounded-[8px] border border-border bg-[var(--surface-tint)] px-3 text-[12.5px] text-muted-foreground"
             >
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--brand)]" />
-              <span>正在生成公开分享链接…</span>
+              <span>正在生成链接…</span>
             </div>
           ) : error ? (
             <div
@@ -330,7 +330,7 @@ export function ToolShareSheet({
               aria-live="polite"
               className={
                 copyFeedback.tone === "copied"
-                  ? "text-[12px] font-medium text-[var(--positive)]"
+                  ? "sr-only"
                   : copyFeedback.tone === "manual"
                     ? "text-[12px] leading-relaxed text-[var(--brand-ink)]"
                     : "text-[12px] leading-relaxed text-[var(--warning)]"

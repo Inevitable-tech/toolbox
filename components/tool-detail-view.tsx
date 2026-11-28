@@ -258,7 +258,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           setNotes([]);
           setEvents([]);
         } else if (!cachedDetail && !freshDetailReceived) {
-          setAccessError(formatActionError(err, "暂时无法加载工具详情，请稍后重试。"));
+          setAccessError(formatActionError(err, "无法加载工具详情，请重试。"));
         }
       } finally {
         if (isStillCurrent()) {
@@ -439,25 +439,25 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const missingFooterItems: string[] = [];
 
   if (isEnriching) {
-    pendingFooterItems.push("资料补全中");
+    pendingFooterItems.push("资料");
   }
   if (!showCommunitySection) {
     if (community.status === "not_started") {
-      pendingFooterItems.push("社区评价尚未采集");
+      pendingFooterItems.push("社区评价");
     } else {
       missingFooterItems.push(`近 ${community.windowDays} 天暂无公开反馈`);
     }
   }
   if (!showTrafficSection) {
     if (isEnriching) {
-      pendingFooterItems.push("访问量待采集");
+      pendingFooterItems.push("访问量");
     } else {
       missingFooterItems.push(detail.traffic ? "暂无完整月份访问量" : "暂无月度访问量");
     }
   }
   if (!showTimelineSection) {
     if (isEnriching) {
-      pendingFooterItems.push("动态监测待就绪");
+      pendingFooterItems.push("产品动态");
     } else {
       missingFooterItems.push("暂无更新记录");
     }
@@ -694,7 +694,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           className="flex items-center gap-2 rounded-[9px] border border-border bg-[var(--surface-well)]/75 px-3.5 py-2.5 text-[12.5px] text-muted-foreground"
         >
           <CloudOff className="h-4 w-4 shrink-0" />
-          <span>当前离线，仅展示本地摘要；完整资料请联网后查看。</span>
+          <span>离线中，仅显示本地摘要。</span>
         </div>
       )}
 
@@ -890,7 +890,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           )}
 
           {!isOnline && !hasFullDetail ? (
-            <p className="text-[12.5px] text-muted-foreground">联网后查看更新动态。</p>
+            <p className="text-[12.5px] text-muted-foreground">联网后查看。</p>
           ) : events.length > 0 ? (
             <div className="divide-y divide-border/75 -mx-2">
               {events.map((ev) => (

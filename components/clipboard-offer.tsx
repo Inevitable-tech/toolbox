@@ -56,7 +56,7 @@ export function ClipboardOffer({
     setPaste(manual && !candidate);
     setPasteValue("");
     if (manual && exists) {
-      setNotice({ tone: "ok", text: "工具库中已收藏这个网址" });
+      setNotice({ tone: "ok", text: "已在工具库中" });
     } else {
       setNotice(null);
     }
@@ -88,7 +88,7 @@ export function ClipboardOffer({
         if (manual && ticket === sequence.current) {
           setUrl("");
           setNotice(error instanceof DOMException && error.name === "NotAllowedError"
-            ? { tone: "warning", text: "浏览器未允许读取剪贴板，可以在下方粘贴网址" }
+            ? { tone: "warning", text: "无法读取剪贴板，请在下方粘贴" }
             : null);
           setPaste(true);
           setPasteValue("");
@@ -160,7 +160,7 @@ export function ClipboardOffer({
         setNotice({
           tone: "ok",
           text: result.alreadySaved
-            ? "工具库中已收藏这个网址"
+            ? "已在工具库中"
             : result.offlineQueued
               ? "已暂存，联网后自动同步"
               : "已添加到工具库",
@@ -243,7 +243,7 @@ export function ClipboardOffer({
                 value={pasteValue}
                 onChange={(e) => setPasteValue(e.target.value)}
                 aria-label="粘贴网址"
-                placeholder="粘贴网址后自动识别，或按 Enter 确认…"
+                placeholder="https://"
                 className="h-9 w-full max-w-[440px] rounded-[7px] border border-border bg-card px-2.5 font-mono text-[12.5px] text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:border-[var(--brand)] focus:outline-none"
                 onPaste={(e) => {
                   e.preventDefault();

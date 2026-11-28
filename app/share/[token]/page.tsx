@@ -432,7 +432,7 @@ export default async function Shared({
         <footer className="space-y-2.5 pt-2 pb-4">
           <DitherRule />
           <p className="text-[12px] leading-relaxed text-muted-foreground">
-            本页为 Toolbox 公开只读分享档案，仅包含公开收集的产品资料，不包含分享者的个人笔记。
+            仅包含公开收集的产品资料，不包含分享者的个人笔记。
           </p>
         </footer>
       </main>
