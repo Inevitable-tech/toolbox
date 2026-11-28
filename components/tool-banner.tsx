@@ -83,11 +83,13 @@ export function ToolBanner({
       )}
     >
       {/* Real 4x4 Bayer ordered-dither fallback specimen plate (Prussian ink + Risograph Cobalt) */}
-      <DitherSpecimenCanvas
-        seed={domain || name}
-        size={size}
-        className="absolute inset-0 h-full w-full"
-      />
+      {!hasVisibleImage && (
+        <DitherSpecimenCanvas
+          seed={domain || name}
+          size={size}
+          className="absolute inset-0 h-full w-full"
+        />
+      )}
 
       {/* Quiet domain label only when screenshot is absent/failed and distinct from card title */}
       {showFallbackDomainChip && (

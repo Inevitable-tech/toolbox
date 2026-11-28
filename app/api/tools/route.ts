@@ -1,9 +1,12 @@
+import { FREE_TOOL_SAVE_LIMIT, FUNDED_TOOL_SAVE_LIMIT } from "../../../lib/library-limits";
 import {
   canonical,
   Fault,
   handle,
   json,
-  owner, user, fundedAccount,
+  owner,
+  ownerAccount,
+  fundedAccount,
   payload,
 } from "../../../lib/server/base";
 import { catalog, member } from "../../../lib/server/library";
@@ -13,9 +16,10 @@ export function GET(req: Request) {
 }
 export function POST(req: Request) {
   return handle(async () => {
-    const who = await owner(req),
-      u = canonical((await payload(req)).url);
-    const funded = fundedAccount((await user())?.email);
+    const account = await ownerAccount(req);
+    const who = account.id;
+    const u = canonical((await payload(req)).url);
+    const funded = fundedAccount(account.email);
     const { id, created } = await write(who, async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${u.href},0))`;
       const [alias] = await sql`SELECT product_id AS id FROM product_aliases WHERE url=${u.href}`;
@@ -32,7 +36,7 @@ export function POST(req: Request) {
       if (funded) await sql`INSERT INTO jobs(product_id,kind) SELECT ${p.id},k FROM unnest(ARRAY['metadata','feedback','monitor']) k ON CONFLICT DO NOTHING`;
       if (saved.length) {
         const [count] = await sql`SELECT count(*)::int AS n FROM library WHERE owner=${who}`;
-        if (count.n > (funded ? 5000 : 50)) throw new Fault(429, "收藏已达上限，请先移除一个工具");
+        if (count.n > (funded ? FUNDED_TOOL_SAVE_LIMIT : FREE_TOOL_SAVE_LIMIT)) throw new Fault(429, "收藏已达上限，请先移除一个工具");
         if (funded) await wakeMonitor(sql, p.id);
       }
       return { id: p.id, created: saved.length > 0 };

@@ -72,13 +72,16 @@ export async function handle(fn: () => Promise<Response>) {
     );
   }
 }
-export async function owner(req: Request) {
+export async function ownerAccount(req: Request) {
   if (!isTrustedOwnerRequest(req)) throw new Fault(403, "Invalid origin");
-  const id = (await user())?.id;
-  if (!id) throw new Fault(401, "Sign in required");
+  const current = await user();
+  if (!current) throw new Fault(401, "Sign in required");
   const expected = req.headers.get("X-Toolbox-Account");
-  if (expected !== null && expected !== id) throw new Fault(409, "Account changed");
-  return id;
+  if (expected !== null && expected !== current.id) throw new Fault(409, "Account changed");
+  return current;
+}
+export async function owner(req: Request) {
+  return (await ownerAccount(req)).id;
 }
 export function canonical(input: unknown) {
   if (typeof input !== "string" || input.length > 4000)

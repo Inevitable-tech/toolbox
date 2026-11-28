@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
@@ -28,18 +29,22 @@ const ROADMAP_STATUS_LABELS: Record<string, { label: string; toneClass: string }
   exploring: { label: "探索中", toneClass: "text-muted-foreground" },
 };
 
-async function loadSharedProduct(token: string) {
+// Request-local only: both metadata and page must see the same share grant.
+const findSharedProduct = cache(async (token: string) => {
   if (!UUID_RE.test(token)) return null;
   const [row] = await db()`
-    SELECT p.id, p.name, p.url, p.domain, p.detail, p.feedback AS community, p.created_at AS "createdAt"
+    SELECT p.id, p.name, p.url, p.domain, p.detail, p.detail->>'description' AS description, p.feedback AS community, p.created_at AS "createdAt"
     FROM products p
     JOIN library l ON l.product_id = p.id
     WHERE l.share_token = ${token}
   `;
+  return row ?? null;
+});
+
+async function loadSharedProduct(token: string) {
+  const row = await findSharedProduct(token);
   if (!row) return null;
-  const [withTraffic] = await attachTraffic([row]);
-  const detail = normalizeToolDetail(withTraffic);
-  const rawEvents = await db()`
+  const [trafficRows, rawEvents] = await Promise.all([attachTraffic([row]), db()`
     SELECT e.id, p.id AS "toolId", p.name AS "toolName", p.domain AS "toolDomain",
       e.title, e.presentation, e.url, e.sources, e.kind, e.at,
       (e.at < p.created_at) AS "isBackfill", e.basis
@@ -48,7 +53,8 @@ async function loadSharedProduct(token: string) {
     WHERE e.product_id = ${row.id}
     ORDER BY e.at DESC, e.id DESC
     LIMIT 20
-  `;
+  `]);
+  const detail = normalizeToolDetail(trafficRows[0]);
   const events: ProductEvent[] = rawEvents
     .map(normalizeProductEvent)
     .filter((ev): ev is ProductEvent => ev !== null);
@@ -69,12 +75,7 @@ export async function generateMetadata({
     };
   }
   try {
-    const [row] = await db()`
-      SELECT p.name, p.domain, p.detail->>'description' AS description
-      FROM products p
-      JOIN library l ON l.product_id = p.id
-      WHERE l.share_token = ${token}
-    `;
+    const row = await findSharedProduct(token);
     if (!row) {
       return {
         title: "分享链接不可用 · Toolbox",

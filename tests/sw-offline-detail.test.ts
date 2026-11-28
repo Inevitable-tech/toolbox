@@ -163,3 +163,18 @@ test("first-visit detail caches its shared scripts and styles before completing"
   assert.ok(await assets.match("/_next/static/css/app.css"));
   assert.equal(await assets.match("/private.jpg"), undefined);
 });
+
+test("shared dossiers are checked on the network and never served from an old shell", async () => {
+  const sw = loadServiceWorker();
+  const shell = await sw.cacheStorage.open("toolbox-shell-v1");
+  await shell.put(ORIGIN + "/share/revoked", new Response("stale dossier"));
+
+  sw.network.online = false;
+  const offline = await sw.navigate("/share/revoked");
+  assert.equal(offline.status, 503);
+  assert.doesNotMatch(offline.body, /stale dossier/);
+
+  sw.network.online = true;
+  assert.equal((await sw.navigate("/share/active")).status, 200);
+  assert.equal(await shell.match(ORIGIN + "/share/active"), undefined);
+});

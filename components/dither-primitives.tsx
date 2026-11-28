@@ -256,7 +256,15 @@ export function DitherPlateArt({
   framed?: boolean;
   className?: string;
 }) {
-  const rects = React.useMemo(() => plateCells(cols, rows, seed || "toolbox"), [cols, rows, seed]);
+  const paths = React.useMemo(() => {
+    const groups = new Map<string, { fill: string; opacity: number; segments: string[] }>();
+    for (const { x, y, fill, opacity } of plateCells(cols, rows, seed || "toolbox")) {
+      const key = fill + ":" + opacity;
+      if (!groups.has(key)) groups.set(key, { fill, opacity, segments: [] });
+      groups.get(key)!.segments.push(`M${x} ${y}h1v1h-1z`);
+    }
+    return [...groups.values()];
+  }, [cols, rows, seed]);
   return (
     <div aria-hidden="true" className={cn("relative overflow-hidden bg-[#e7edf6] select-none", className)}>
       <svg
@@ -264,8 +272,8 @@ export function DitherPlateArt({
         preserveAspectRatio="xMidYMid slice"
         className="pixel-crisp block h-full w-full"
       >
-        {rects.map((r, i) => (
-          <rect key={i} x={r.x} y={r.y} width="1" height="1" fill={r.fill} fillOpacity={r.opacity} />
+        {paths.map(({ fill, opacity, segments }) => (
+          <path key={fill + opacity} d={segments.join("")} fill={fill} fillOpacity={opacity} />
         ))}
       </svg>
       {framed && <div className="pointer-events-none absolute inset-2.5 sm:inset-3 border border-[#0f1726]/14" />}

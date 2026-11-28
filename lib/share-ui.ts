@@ -1,4 +1,5 @@
-export const FREE_TOOL_SAVE_LIMIT = 50;
+import { FREE_TOOL_SAVE_LIMIT } from "./library-limits.ts";
+export { FREE_TOOL_SAVE_LIMIT } from "./library-limits.ts";
 export const SHARE_SAVE_INTENT_PARAM = "save";
 export const SHARE_SAVE_INTENT_VALUE = "1";
 

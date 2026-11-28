@@ -26,7 +26,6 @@ function offlineToolPage() {
 const SHELL_URLS = [
   "/",
   "/feed",
-  "/manifest.webmanifest",
   "/icons/toolbox-v2.svg",
   "/icons/toolbox-favicon-v2.svg",
   "/icons/toolbox-32-v2.png",
@@ -35,6 +34,10 @@ const SHELL_URLS = [
   "/icons/toolbox-maskable-v2.png",
   "/icons/toolbox-apple-v2.png",
 ];
+
+function isShareDossier(url) {
+  return url.origin === self.location.origin && url.pathname.startsWith("/share/");
+}
 
 let privateCacheEpoch = 0;
 let cachingSuspended = false;
@@ -80,6 +83,11 @@ self.addEventListener("activate", (event) => {
           })
         )
       )
+      .then(async () => {
+        const shell = await caches.open(SHELL_CACHE);
+        const keys = await shell.keys();
+        await Promise.all(keys.filter(key => isShareDossier(new URL(key.url))).map(key => shell.delete(key)));
+      })
       .then(() => self.clients.claim())
   );
 });
@@ -278,8 +286,10 @@ async function handleThumbnailRequest(request) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
+  const url = new URL(request.url);
+  const sameOrigin = url.origin === self.location.origin;
   if (request.method === "POST" && request.mode === "navigate" &&
-      new URL(request.url).origin === self.location.origin && new URL(request.url).pathname === "/receive") {
+      sameOrigin && url.pathname === "/receive") {
     event.respondWith((async () => {
       const form = await request.formData();
       const fragment = new URLSearchParams();
@@ -293,7 +303,14 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.method !== "GET") return;
 
-  const url = new URL(request.url);
+  if (request.mode === "navigate" && isShareDossier(url)) {
+    // A cached document would outlive its share grant.
+    event.respondWith(fetch(request, { cache: "no-store" }).catch(() => new Response("请联网后打开分享链接。", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    })));
+    return;
+  }
 
   // Never cache API or auth endpoints in SW — IndexedDB manages account-scoped offline data
   if (url.origin === self.location.origin && url.pathname.startsWith("/api/")) {

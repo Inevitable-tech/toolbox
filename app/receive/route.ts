@@ -1,10 +1,24 @@
-// A share opens the confirmation UI. Only its Save button can mutate the library.
+import { boundedBody, Fault } from "@/lib/server/base";
+
+// The redirect only drafts a link. Account and quota checks run when the user saves.
 export async function POST(request: Request) {
-  const form = await request.formData();
-  const fragment = new URLSearchParams();
-  for (const key of ["url", "text", "title"]) {
-    const value = form.get(key);
-    if (typeof value === "string") fragment.set(key, value.slice(0, 8192));
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/x-www-form-urlencoded") {
+    return new Response("Unsupported share format", { status: 415 });
   }
-  return new Response(null, { status: 303, headers: { Location: "/#receive=" + fragment.toString(), "Cache-Control": "no-store" } });
+
+  try {
+    const form = new URLSearchParams((await boundedBody(request, 32_768)).toString("utf8"));
+    const fragment = new URLSearchParams();
+    for (const key of ["url", "text", "title"]) {
+      const value = form.get(key);
+      if (value !== null) fragment.set(key, value.slice(0, 8192));
+    }
+    return new Response(null, {
+      status: 303,
+      headers: { Location: "/#receive=" + fragment, "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    if (!(error instanceof Fault)) throw error;
+    return new Response(error.message, { status: error.status });
+  }
 }

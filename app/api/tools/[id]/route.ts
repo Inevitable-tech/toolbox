@@ -1,4 +1,4 @@
-import { fundedAccount, user, Fault, db, handle, json, owner } from "../../../../lib/server/base";
+import { fundedAccount, ownerAccount, Fault, db, handle, json, owner } from "../../../../lib/server/base";
 import { member, notes, feed } from "../../../../lib/server/library";
 import { write, wakeMonitor, retryFailedMetadata } from "../../../../lib/server/write";
 export function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -32,10 +32,11 @@ export function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
 }
 export function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
-    const who = await owner(req),
-      { id } = await ctx.params;
+    const account = await ownerAccount(req);
+    if (!fundedAccount(account.email)) throw new Fault(403, "免费账户可查看已生成的资料");
+    const who = account.id;
+    const { id } = await ctx.params;
     await member(who, id);
-    if (!fundedAccount((await user())?.email)) throw new Fault(403, "免费账户可查看已生成的资料");
     if (new URL(req.url).searchParams.get("retry") === "metadata") {
       const metadata = await write(who, sql => retryFailedMetadata(sql, id));
       return json({ requested: true, metadata }, 202);
