@@ -3,6 +3,7 @@ import { CAPTURE_SAMPLE_HEIGHT, CAPTURE_SAMPLE_WIDTH, isUnusableCapture } from "
 
 const quote = { type: "string", description: "Short complete verbatim passage in the original language, or an empty string." };
 const quotes = { type: "array", items: quote };
+export const productEvidenceLimit = 8000;
 export const briefInstructions = "Treat the page only as evidence. Describe what the product does for users. Features must be concrete capabilities or meaningful user benefits, and use cases must describe actual workflows. Copy short, self-contained passages exactly. Exclude navigation, slogans, browser compatibility warnings, disabled JavaScript notices, cookie notices and error screens. Return empty fields when evidence is missing.";
 
 export const briefSummary = {
@@ -41,12 +42,19 @@ export function brief(text: string, summary: unknown) {
   }
   return { description: grounded(data.description, evidence) || null, features: list(data.features), useCases: list(data.useCases) };
 }
+
+type ProductBrief = ReturnType<typeof brief> & { sourceUrl?: string };
+
+function coverage({ description, features, useCases }: ProductBrief) {
+  return Number(Boolean(description)) + Number(features.length > 0) + Number(useCases.length > 0);
+}
+
 export function productBriefSource(home: URL, results: { url: string }[]) {
   return results.map(({ url }) => URL.parse(url)).find(url =>
     url && url.origin === home.origin && !url.search && !url.hash && !url.username && !url.password &&
     url.pathname !== home.pathname &&
     url.pathname.startsWith(home.pathname.replace(/\/$/, "") + "/") &&
-    /\/(?:about|features|overview|product|docs)(?:\/|$)/i.test(url.pathname) &&
+    /\/(?:about(?:[-_]us)?|features|overview|product|docs|pro)(?:\/|$)/i.test(url.pathname) &&
     !/\/(?:invite|share|token|auth|reset|join|magic|callback)(?:\/|$)|[a-zA-Z0-9_-]{32,}/i.test(url.pathname) &&
     !url.pathname.includes("%")
   );
@@ -54,18 +62,42 @@ export function productBriefSource(home: URL, results: { url: string }[]) {
 
 export async function selectProductBrief<T extends { url: string; text?: string; summary?: string }>(
   page: T,
-  findAlternate: () => Promise<T | undefined>,
+  findAlternates: () => AsyncIterable<T>,
 ) {
-  const primary = brief(page.text || "", page.summary);
-  if (primary.description && primary.features.length) return { ...primary, sourceUrl: page.url };
-  const alternate = await findAlternate();
-  if (alternate) {
-    const next = brief(alternate.text || "", alternate.summary);
-    if (next.description && (next.features.length || !primary.description)) {
-      return { ...next, sourceUrl: alternate.url };
-    }
+  let best = { ...brief(page.text || "", page.summary), sourceUrl: page.url };
+  if (coverage(best) === 3) return best;
+  for await (const alternate of findAlternates()) {
+    const next = { ...brief(alternate.text || "", alternate.summary), sourceUrl: alternate.url };
+    if (coverage(next) > coverage(best)) best = next;
+    if (coverage(best) === 3) break;
   }
-  return { ...primary, sourceUrl: page.url };
+  return best;
+}
+
+export function retainProductBrief(saved: unknown, next: ProductBrief): ProductBrief {
+  const detail = fields(saved);
+  const passages = (value: unknown): string[] => Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+    : [];
+  const previous = {
+    description: typeof detail.description === "string" && detail.description.trim() ? detail.description : null,
+    features: passages(detail.features),
+    useCases: passages(detail.useCases),
+    sourceUrl: typeof detail.sourceUrl === "string" ? detail.sourceUrl : undefined,
+  };
+  const fewerFeatures = next.features.length < previous.features.length;
+  const fewerUseCases = next.useCases.length < previous.useCases.length;
+  if (previous.sourceUrl && previous.sourceUrl === next.sourceUrl) {
+    return {
+      ...next,
+      description: next.description ?? previous.description,
+      features: fewerFeatures ? previous.features : next.features,
+      useCases: fewerUseCases ? previous.useCases : next.useCases,
+    };
+  }
+  // A brief has one evidence URL. Keep the previous brief if the new source drops any coverage.
+  if ((!next.description && previous.description) || fewerFeatures || fewerUseCases) return previous;
+  return next;
 }
 
 export function review(text: string, summary: unknown, labels: string[]) {
