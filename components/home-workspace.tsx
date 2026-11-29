@@ -60,10 +60,10 @@ import { deriveLibraryCapacity } from "@/lib/share-ui";
 import type { ToolSummary } from "@/lib/types";
 import { analyzeInput, type BulkParsedItem } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
+import { VirtuosoGrid } from "react-virtuoso";
 
 import { trafficScore, trafficSortLabels, type TrafficSort } from "@/lib/traffic";
 
-const PAGE_BATCH_SIZE = 24;
 
 interface BulkItemRuntimeState {
   status: "idle" | "submitting" | "done" | "offline" | "error";
@@ -98,7 +98,6 @@ export function HomeWorkspace() {
   } = useToolbox();
 
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
-  const sentinelRef = React.useRef<HTMLDivElement>(null);
   const bulkRunIdRef = React.useRef<number>(0);
   const bulkSubmittingRef = React.useRef<boolean>(false);
   const pasteOpSeqRef = React.useRef<number>(0);
@@ -108,7 +107,6 @@ export function HomeWorkspace() {
   const [sort, setSort] = React.useState<TrafficSort | "default">("default");
   const [scope, setScope] = React.useState<InventoryScope>("all");
   const [bulkModeHint, setBulkModeHint] = React.useState(false);
-  const [visibleCount, setVisibleCount] = React.useState(PAGE_BATCH_SIZE);
   const [singleSubmitting, setSingleSubmitting] = React.useState(false);
   const [pasteImporting, setPasteImporting] = React.useState(false);
   const [singleFeedback, setSingleFeedback] = React.useState<{
@@ -170,9 +168,18 @@ export function HomeWorkspace() {
   React.useEffect(() => {
     const savedY = consumeHomeScrollY();
     if (savedY > 0) {
-      requestAnimationFrame(() => {
+      // The virtualized grid reaches its full height only after it measures a card,
+      // so retry for a few frames until the page is tall enough to land on savedY.
+      let frames = 0;
+      let raf = 0;
+      const attempt = () => {
         window.scrollTo({ top: savedY, behavior: "instant" as ScrollBehavior });
-      });
+        if (Math.abs(window.scrollY - savedY) > 2 && ++frames < 30) {
+          raf = requestAnimationFrame(attempt);
+        }
+      };
+      raf = requestAnimationFrame(attempt);
+      return () => cancelAnimationFrame(raf);
     } else {
       inputRef.current?.focus();
     }
@@ -300,31 +307,6 @@ export function HomeWorkspace() {
   const emptyState = urlEntry
     ? null
     : libraryEmptyState(analysis.mode, tools.length, Boolean(syncMeta?.lastSyncedAt));
-
-  // Reset visible pagination window on query or scope change
-  React.useEffect(() => {
-    setVisibleCount(PAGE_BATCH_SIZE);
-  }, [homeQuery, scope, sort]);
-
-  // Incremental infinite scroll
-  React.useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    if (visibleCount >= filteredTools.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisibleCount((prev) =>
-            Math.min(prev + PAGE_BATCH_SIZE, filteredTools.length)
-          );
-        }
-      },
-      { rootMargin: "240px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [visibleCount, filteredTools.length]);
 
   const rememberScroll = React.useCallback(() => {
     saveHomeScrollY(window.scrollY);
@@ -978,7 +960,6 @@ export function HomeWorkspace() {
     }
   };
 
-  const visibleTools = filteredTools.slice(0, visibleCount);
   const remainingBulkNewCount = analysis.bulk
     ? analysis.bulk.items.filter(
         (item) =>
@@ -1472,42 +1453,26 @@ export function HomeWorkspace() {
             </div>
           ))}
         </div>
-      ) : visibleTools.length > 0 ? (
-        <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleTools.map((tool) => (
-              <ToolCard
-                sort={sort}
-                key={tool.id}
-                tool={tool}
-                isOnline={isOnline}
-                retrying={Boolean(retryingToolIds[tool.id])}
-                onBeforeNavigate={rememberScroll}
-                onRetryEnrichment={handleRetryEnrichment}
-              />
-            ))}
-          </div>
-
-          {visibleCount < filteredTools.length && (
-            <div
-              ref={sentinelRef}
-              className="flex items-center justify-center py-6 text-[12px] text-muted-foreground"
-            >
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setVisibleCount((prev) =>
-                    Math.min(prev + PAGE_BATCH_SIZE, filteredTools.length)
-                  )
-                }
-              >
-                继续加载（剩余 {filteredTools.length - visibleCount} 个）
-              </Button>
-            </div>
+      ) : filteredTools.length > 0 ? (
+        // Window-scrolled virtual grid: only cards near the viewport are in the DOM,
+        // so a 5,000-tool library scrolls as smoothly as a 20-tool one.
+        <VirtuosoGrid
+          useWindowScroll
+          data={filteredTools}
+          increaseViewportBy={600}
+          listClassName="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          computeItemKey={(_index, tool) => tool.id}
+          itemContent={(_index, tool) => (
+            <ToolCard
+              sort={sort}
+              tool={tool}
+              isOnline={isOnline}
+              retrying={Boolean(retryingToolIds[tool.id])}
+              onBeforeNavigate={rememberScroll}
+              onRetryEnrichment={handleRetryEnrichment}
+            />
           )}
-        </>
+        />
       ) : emptyState ? (
         <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center">
           <PixelEmptyShelf className="h-12 w-20 mb-4" />

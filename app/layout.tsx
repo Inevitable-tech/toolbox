@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, JetBrains_Mono, Newsreader } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { ToolboxProvider } from "@/components/providers/toolbox-provider";
+import { Toaster } from "sonner";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -69,6 +70,20 @@ export default function RootLayout({
         <ToolboxProvider>
           <AppShell>{children}</AppShell>
         </ToolboxProvider>
+        {/* Floating import toasts: enters from the bottom edge, swipe down to dismiss */}
+        <Toaster
+          position="bottom-center"
+          visibleToasts={1}
+          gap={8}
+          offset={{ bottom: "max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem))" }}
+          mobileOffset={{
+            bottom: "max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem))",
+            left: "1rem",
+            right: "1rem",
+          }}
+          containerAriaLabel="通知"
+          style={{ "--width": "540px" } as React.CSSProperties}
+        />
       </body>
     </html>
   );
