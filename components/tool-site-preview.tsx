@@ -64,7 +64,8 @@ export function ToolSitePreview({
 
   const [expanded, setExpanded] = React.useState(true);
   const [imageAttempt, setImageAttempt] = React.useState(0);
-  const [screenshotFailed, setScreenshotFailed] = React.useState(false);
+  const [checkedImage, setCheckedImage] = React.useState<{ url: string; state: "loaded" | "error" }>();
+  const imageState = checkedImage && checkedImage.url === screenshotUrl ? checkedImage.state : undefined;
 
   const setDetailsExpanded = (open: boolean) => {
     if (!open && document.activeElement === reloadRef.current) {
@@ -92,12 +93,12 @@ export function ToolSitePreview({
 
   const reload = () => {
     toggleDetails(true);
-    setScreenshotFailed(false);
+    setCheckedImage(undefined);
     setImageAttempt((attempt) => attempt + 1);
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   };
 
-  const hasScreenshot = Boolean(screenshotUrl) && !screenshotFailed;
+  const hasScreenshot = Boolean(screenshotUrl) && imageState !== "error";
   const capturedAt = screenshotCapturedAt ? new Date(screenshotCapturedAt) : null;
   const captureDate = capturedAt && Number.isFinite(capturedAt.getTime())
     ? capturedAt.toISOString().slice(0, 10)
@@ -126,13 +127,13 @@ export function ToolSitePreview({
                 <div className="flex flex-1 flex-col bg-card">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    key={imageAttempt}
+                    key={`${screenshotUrl}-${imageAttempt}`}
                     crossOrigin={screenshotUrl.startsWith("https://image.thum.io/") ? "anonymous" : undefined}
                     src={screenshotUrl}
                     alt={`${name} 官网截图`}
-                    onLoad={(event) => setScreenshotFailed(screenshotPreviewState(event.currentTarget) === "error")}
-                    onError={() => setScreenshotFailed(true)}
-                    className="block h-auto w-full"
+                    onLoad={(event) => setCheckedImage({ url: screenshotUrl, state: screenshotPreviewState(event.currentTarget) })}
+                    onError={() => setCheckedImage({ url: screenshotUrl, state: "error" })}
+                    className={cn("block h-auto w-full", imageState !== "loaded" && "invisible")}
                   />
                   <div aria-hidden="true" className="relative min-h-[calc(256px+env(safe-area-inset-bottom))] flex-1 overflow-hidden bg-[linear-gradient(to_bottom,var(--card),var(--background))]">
                     <DitherSpecimenCanvas
@@ -157,7 +158,7 @@ export function ToolSitePreview({
           </div>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col">
-            {hasScreenshot && (
+            {imageState === "loaded" && (
               <div className="mb-2 flex min-h-8 flex-wrap items-center justify-between gap-x-3 border-y border-border/70 bg-background/90 px-4 text-[12px] text-muted-foreground">
                 <span>官网截图{captureDate && <> · <time dateTime={captureDate}>{captureDate}</time></>}</span>
                 <a href={url} target="_blank" rel="noopener noreferrer" className="pointer-events-auto relative inline-flex min-h-8 items-center gap-1 font-medium text-[var(--brand-ink)] after:absolute after:inset-x-0 after:-inset-y-1.5">
