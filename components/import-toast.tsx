@@ -35,6 +35,12 @@ interface ImportToastProps {
   onDismiss: () => void;
   /** Auto-dismiss delay in ms. Paused on hover/focus or while busy/undoing. */
   autoDismissMs?: number;
+  /**
+   * "toast" floats at the bottom of the viewport (paste happened away from any field).
+   * "inline" renders in flow, attached under the search composer, so the feedback
+   * appears where the user's attention already is.
+   */
+  placement?: "toast" | "inline";
 }
 
 const DEFAULT_AUTO_DISMISS_MS = 8500;
@@ -47,7 +53,9 @@ export function ImportToast({
   onAction,
   onDismiss,
   autoDismissMs,
+  placement = "toast",
 }: ImportToastProps) {
+  const inline = placement === "inline";
   const [paused, setPaused] = React.useState(false);
 
   const effectiveDuration =
@@ -106,9 +114,16 @@ export function ImportToast({
           : "text-[var(--negative)]/85"
     : "";
 
+  // Inline: take no space in the flow when there is nothing to show
+  if (inline && !view) return null;
+
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+      className={
+        inline
+          ? "mx-auto w-full max-w-[740px]"
+          : "pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))] z-50 flex justify-center px-4"
+      }
       aria-live={isAssertive ? "assertive" : "polite"}
       aria-atomic="true"
     >
@@ -116,6 +131,7 @@ export function ImportToast({
         <div
           role={isAssertive ? "alert" : "status"}
           data-state={toast ? "open" : "closed"}
+          data-placement={placement}
           aria-hidden={toast ? undefined : true}
           inert={!toast}
           onMouseEnter={() => setPaused(true)}
@@ -133,7 +149,10 @@ export function ImportToast({
             }
           }}
           className={cn(
-            "toast-surface pointer-events-auto relative flex w-full max-w-[540px] items-center justify-between gap-3 overflow-hidden rounded-xl border px-3.5 py-2.5 text-[13px] shadow-[0_12px_32px_-12px_rgba(20,20,19,0.24),0_2px_6px_rgba(20,20,19,0.06)]",
+            "toast-surface pointer-events-auto relative flex w-full items-center justify-between gap-3 overflow-hidden border px-3.5 py-2.5 text-[13px]",
+            inline
+              ? "rounded-[12px]"
+              : "max-w-[540px] rounded-xl shadow-[0_12px_32px_-12px_rgba(20,20,19,0.24),0_2px_6px_rgba(20,20,19,0.06)]",
             toneClasses
           )}
         >
