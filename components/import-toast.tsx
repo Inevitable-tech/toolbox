@@ -19,6 +19,7 @@ export interface ImportToastData {
   detail?: string;
   canUndo: boolean;
   undoLabel?: string;
+  actionLabel?: string;
   busy?: boolean;
   /** Determinate progress for multi-item imports. Visual only; text stays stable for screen readers. */
   progress?: { done: number; total: number };
@@ -30,6 +31,7 @@ interface ImportToastProps {
   toast: ImportToastData | null;
   undoing: boolean;
   onUndo: () => void;
+  onAction?: () => void;
   onDismiss: () => void;
   /** Auto-dismiss delay in ms. Paused on hover/focus or while busy/undoing. */
   autoDismissMs?: number;
@@ -42,6 +44,7 @@ export function ImportToast({
   toast,
   undoing,
   onUndo,
+  onAction,
   onDismiss,
   autoDismissMs,
 }: ImportToastProps) {
@@ -159,6 +162,15 @@ export function ImportToast({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {view.actionLabel && onAction && (
+              <button
+                type="button"
+                onClick={onAction}
+                className="inline-flex h-7 cursor-pointer items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:px-3.5"
+              >
+                {view.actionLabel}
+              </button>
+            )}
             {view.canUndo && !view.busy && (
               <button
                 type="button"

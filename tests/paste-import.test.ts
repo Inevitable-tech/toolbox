@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { accountGuard } from "../lib/offline/account-guard.ts";
+import { receivedLink } from "../lib/received-link.ts";
 import {
   classifyClipboardPaste,
   executePasteImport,
@@ -114,6 +115,29 @@ test("classifyClipboardPaste directly imports single URL and pure URL lists, whi
     existingPendingByCanonical: pending,
   });
   assert.equal(mixedInvalid.kind, "passthrough");
+});
+
+test("a copied Android share already in the library or offline queue is excluded from the import offer", () => {
+  const shared = receivedLink("#receive=" + new URLSearchParams({ text: "Shared https://github.com/emilkowalski/skills?utm_source=android" }));
+  assert.ok(shared);
+  const copied = "https://github.com/emilkowalski/skills?utm_source=clipboard";
+  const classify = (saved: boolean, pastedText: string) => classifyClipboardPaste({
+    pastedText,
+    currentValue: "",
+    selectionStart: 0,
+    selectionEnd: 0,
+    existingSavedByCanonical: saved ? new Map([[shared, { id: "from-share", name: "Skills" }]]) : new Map(),
+    existingPendingByCanonical: saved ? new Map() : new Map([[shared, { canonicalUrl: shared, domain: "github.com" }]]),
+  });
+
+  for (const saved of [true, false]) {
+    const duplicate = classify(saved, copied);
+    assert.equal(duplicate.kind, "import");
+    assert.deepEqual(duplicate.targets, []);
+    const mixed = classify(saved, copied + "\nhttps://example.com");
+    assert.equal(mixed.kind, "import");
+    assert.deepEqual(mixed.targets.map((target) => target.canonicalUrl), ["https://example.com"]);
+  }
 });
 
 test("executePasteImport tracks ONLY newly saved or newly queued items for undo and formats Chinese PRD copy", async () => {

@@ -50,6 +50,7 @@ import {
   formatImportToast,
   formatUndoToast,
   timestampsMatch,
+  type PasteImportPlan,
   type SavedToolUndoCheck,
   type UndoableImportItem,
 } from "@/lib/paste-import";
@@ -115,6 +116,7 @@ export function HomeWorkspace() {
     text: string;
   } | null>(null);
   const [importToast, setImportToast] = React.useState<ImportToastData | null>(null);
+  const [clipboardText, setClipboardText] = React.useState<string | null>(null);
   const [undoContext, setUndoContext] = React.useState<{
     operationId: string;
     userId: string;
@@ -145,6 +147,7 @@ export function HomeWorkspace() {
     setPasteImporting(false);
     setSingleFeedback(null);
     setImportToast(null);
+    setClipboardText(null);
     setUndoContext(null);
     setUndoing(false);
     setBulkModeHint(false);
@@ -512,29 +515,9 @@ export function HomeWorkspace() {
     setUndoContext(null);
   }, []);
 
-  const handleInputPaste = React.useCallback(
-    (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-      if (!user) return;
-      const pastedText = e.clipboardData.getData("text/plain");
-      if (!pastedText) return;
-
-      const el = e.currentTarget;
-      const selectionStart = el.selectionStart ?? homeQuery.length;
-      const selectionEnd = el.selectionEnd ?? homeQuery.length;
-
-      const classification = classifyClipboardPaste({
-        pastedText,
-        currentValue: homeQuery,
-        selectionStart,
-        selectionEnd,
-        existingSavedByCanonical,
-        existingPendingByCanonical,
-      });
-
-      // Preserve ordinary text paste/search, mid-text editing, and mixed invalid lists
-      if (classification.kind !== "import") {
-        return;
-      }
+  const startPasteImport = React.useCallback(
+    (classification: PasteImportPlan) => {
+      if (!user || classification.targets.length === 0) return;
 
       let scope;
       try {
@@ -543,11 +526,7 @@ export function HomeWorkspace() {
         return;
       }
 
-      e.preventDefault();
-
-      if (homeQuery) {
-        setHomeQuery("");
-      }
+      setClipboardText(null);
       setBulkModeHint(false);
       setSingleFeedback(null);
 
@@ -555,29 +534,26 @@ export function HomeWorkspace() {
       const operationId = `paste-${pasteOpSeqRef.current}`;
       latestPasteOpIdRef.current = operationId;
 
-      if (classification.targets.length > 0) {
-        const onlineNow =
-          typeof navigator !== "undefined" ? navigator.onLine : isOnline;
-        setPasteImporting(true);
-        setUndoContext(null);
-        setImportToast({
-          id: `${operationId}-busy`,
-          tone: "info",
-          text: onlineNow
-            ? classification.targets.length === 1
-              ? "正在添加到 Toolbox…"
-              : `正在添加 ${classification.targets.length} 个工具…`
-            : classification.targets.length === 1
-              ? "正在暂存待同步…"
-              : `正在暂存 ${classification.targets.length} 个工具…`,
-          canUndo: false,
-          busy: true,
-          progress:
-            classification.targets.length > 1
-              ? { done: 0, total: classification.targets.length }
-              : undefined,
-        });
-      }
+      const onlineNow = navigator.onLine;
+      setPasteImporting(true);
+      setUndoContext(null);
+      setImportToast({
+        id: `${operationId}-busy`,
+        tone: "info",
+        text: onlineNow
+          ? classification.targets.length === 1
+            ? "正在添加到 Toolbox…"
+            : `正在添加 ${classification.targets.length} 个工具…`
+          : classification.targets.length === 1
+            ? "正在暂存待同步…"
+            : `正在暂存 ${classification.targets.length} 个工具…`,
+        canUndo: false,
+        busy: true,
+        progress:
+          classification.targets.length > 1
+            ? { done: 0, total: classification.targets.length }
+            : undefined,
+      });
 
       // Visual-only progress: count each settled add so the toast meter advances in place.
       const progressTotal = classification.targets.length;
@@ -653,17 +629,69 @@ export function HomeWorkspace() {
         }
       })();
     },
-    [
-      user,
-      accountEpoch,
-      homeQuery,
+    [user, accountEpoch, addToolByUrl]
+  );
+
+  const classifyClipboard = React.useCallback(
+    (pastedText: string) => classifyClipboardPaste({
+      pastedText,
+      currentValue: "",
+      selectionStart: 0,
+      selectionEnd: 0,
       existingSavedByCanonical,
       existingPendingByCanonical,
-      setHomeQuery,
-      isOnline,
-      addToolByUrl,
-    ]
+    }),
+    [existingSavedByCanonical, existingPendingByCanonical]
   );
+
+  const clipboardPlan = React.useMemo(() => {
+    if (!clipboardText) return null;
+    const plan = classifyClipboard(clipboardText);
+    return plan.kind === "import" && plan.targets.length ? plan : null;
+  }, [classifyClipboard, clipboardText]);
+
+  const clipboardToast = React.useMemo<ImportToastData | null>(() => {
+    if (!clipboardPlan) return null;
+    const count = clipboardPlan.targets.length;
+    return {
+      id: "clipboard-offer",
+      tone: "info",
+      text: count === 1 ? "导入剪贴板中的网址？" : `导入剪贴板中的 ${count} 个网址？`,
+      detail: count === 1 ? clipboardPlan.targets[0].canonicalUrl : undefined,
+      actionLabel: "导入",
+      canUndo: false,
+    };
+  }, [clipboardPlan]);
+
+  const handleInputPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!user || pasteImporting || undoing) return;
+    const pastedText = event.clipboardData.getData("text/plain");
+    const plan = classifyClipboardPaste({
+      pastedText,
+      currentValue: homeQuery,
+      selectionStart: event.currentTarget.selectionStart,
+      selectionEnd: event.currentTarget.selectionEnd,
+      existingSavedByCanonical,
+      existingPendingByCanonical,
+    });
+    if (plan.kind !== "import") return;
+
+    event.preventDefault();
+    if (!plan.targets.length || location.hash.startsWith("#receive=")) return;
+    handleDismissImportToast();
+    setClipboardText(pastedText);
+  };
+
+  const confirmClipboardImport = () => {
+    if (clipboardPlan && !pasteImporting && !undoing && !location.hash.startsWith("#receive=")) {
+      startPasteImport(clipboardPlan);
+    }
+  };
+
+  const dismissPasteToast = React.useCallback(() => {
+    if (importToast) handleDismissImportToast();
+    else setClipboardText(null);
+  }, [handleDismissImportToast, importToast]);
 
   const handleUndoPasteImport = React.useCallback(async () => {
     if (!undoContext || undoingRef.current) return;
@@ -1502,12 +1530,13 @@ export function HomeWorkspace() {
       ) : null}
 
       <ImportToast
-        toast={importToast}
+        toast={importToast ?? clipboardToast}
+        onAction={confirmClipboardImport}
         undoing={undoing}
         onUndo={() => {
           void handleUndoPasteImport();
         }}
-        onDismiss={handleDismissImportToast}
+        onDismiss={dismissPasteToast}
       />
     </div>
   );

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AlertCircle, Check, Clipboard, Loader2, X } from "lucide-react";
+import { ImportToast, type ImportToastData } from "@/components/import-toast";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { Button } from "@/components/ui/button";
 import { catalogUrlKey } from "@/lib/library-view";
@@ -15,7 +16,7 @@ export function ClipboardOffer({
 }: {
   ref: React.Ref<{ readClipboard(): void }>;
 }) {
-  const { user, saveLimit, accountEpoch, tools, pendingImports, addToolByUrl } =
+  const { user, saveLimit, accountEpoch, tools, toolsLoading, pendingImports, addToolByUrl } =
     useToolbox();
   const [url, setUrl] = React.useState("");
   const [notice, setNotice] = React.useState<{
@@ -68,7 +69,8 @@ export function ClipboardOffer({
         lock.current ||
         manualRead.current ||
         document.hidden ||
-        (!manual && !document.hasFocus())
+        location.hash.startsWith("#receive=") ||
+        (!manual && (toolsLoading || !document.hasFocus()))
       ) {
         return;
       }
@@ -83,7 +85,7 @@ export function ClipboardOffer({
           if (permission?.state !== "granted" || ticket !== sequence.current) return;
         }
         const text = await navigator.clipboard.readText();
-        if (ticket === sequence.current && (manual || !document.hidden)) offer(text, manual);
+        if (ticket === sequence.current && !location.hash.startsWith("#receive=") && (manual || !document.hidden)) offer(text, manual);
       } catch (error) {
         if (manual && ticket === sequence.current) {
           setUrl("");
@@ -97,7 +99,7 @@ export function ClipboardOffer({
         if (manual) manualRead.current = false;
       }
     },
-    [offer]
+    [offer, toolsLoading]
   );
 
   React.useEffect(() => {
@@ -138,8 +140,23 @@ export function ClipboardOffer({
     setPasteValue("");
   }, [url]);
 
+  React.useEffect(() => {
+    const closeForShare = () => {
+      if (location.hash.startsWith("#receive=")) close();
+    };
+    const closeForHandledPaste = (event: ClipboardEvent) => {
+      if (url && event.defaultPrevented) close();
+    };
+    window.addEventListener("hashchange", closeForShare);
+    window.addEventListener("paste", closeForHandledPaste);
+    return () => {
+      window.removeEventListener("hashchange", closeForShare);
+      window.removeEventListener("paste", closeForHandledPaste);
+    };
+  }, [close, url]);
+
   async function save() {
-    if (!user || lock.current || !url) return;
+    if (!user || lock.current || !url || savedRef.current.has(url) || location.hash.startsWith("#receive=")) return;
     if (atFreeLimit && saveLimit !== null) {
       setNotice({
         tone: "warning",
@@ -180,7 +197,22 @@ export function ClipboardOffer({
   }
 
   const visibleUrl = url && !saved.has(url) ? url : "";
-  if (!visibleUrl && !paste && !notice) return null;
+  const toast = React.useMemo<ImportToastData | null>(() => {
+    if (!visibleUrl && !notice) return null;
+    return {
+      id: "clipboard-" + (visibleUrl || "result"),
+      tone: notice?.tone ?? (atFreeLimit ? "warning" : "info"),
+      text: notice?.text ?? (saving ? "正在添加到 Toolbox…" : atFreeLimit ? `识别到复制的网址（已达 ${saveLimit} 个免费上限）` : "导入剪贴板中的网址？"),
+      detail: visibleUrl || undefined,
+      actionLabel: visibleUrl && !saving && !atFreeLimit ? "导入" : undefined,
+      busy: saving,
+      canUndo: false,
+    };
+  }, [atFreeLimit, notice, saveLimit, saving, visibleUrl]);
+
+  if (!paste) {
+    return <ImportToast toast={toast} undoing={false} onUndo={() => {}} onAction={save} onDismiss={close} />;
+  }
 
   const tone: OfferNoticeTone = notice?.tone ?? (visibleUrl && atFreeLimit ? "warning" : "info");
 
