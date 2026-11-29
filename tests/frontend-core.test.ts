@@ -255,3 +255,11 @@ test("saved GitHub repositories show their own identity and preview", () => {
     assert.equal(saved.links.website, other);
   }
 });
+
+test("NAV_LINKS points to the three fixed navigation destinations", async () => {
+  const { NAV_LINKS } = await import("../lib/nav-links.ts");
+  assert.deepEqual(
+    NAV_LINKS.map((link) => link.url),
+    ["https://aihot.news/", "http://poche.app/", "https://bidclub.ai/"]
+  );
+});

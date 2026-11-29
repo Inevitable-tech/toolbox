@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertTriangle, Plus, LogOut, RefreshCw } from "lucide-react";
+import { AlertTriangle, Compass, Plus, LogOut, RefreshCw } from "lucide-react";
 import { AuthScreen } from "@/components/auth-screen";
 import { PixelStatusDot, PixelToolboxMark } from "@/components/pixel-art";
 import { ClipboardOffer } from "@/components/clipboard-offer";
@@ -359,6 +359,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-muted-foreground" />
                   <span>同步工具库</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/nav">
+                    <Compass className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>导航</span>
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
