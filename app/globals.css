@@ -85,6 +85,9 @@
   /* Motion tokens — one vocabulary for every state change */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* iOS sheet curve: steep start, spring-like settle. Edge-attached sheets only. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-drawer: 500ms;
   --dur-press: 140ms;
   --dur-fast: 160ms;
   --dur-base: 220ms;
@@ -480,6 +483,110 @@
   transform: rotate(90deg);
 }
 
+/* ---------- Press feedback (shared by every pressable Button variant) ---------- */
+.press-scale {
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    opacity var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-out);
+}
+.press-scale:active:not(:disabled) {
+  transform: scale(0.97);
+  /* The press is the system's response: land fast. Release relaxes at --dur-fast. */
+  transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), 100ms;
+}
+
+/* ---------- Dialog: Radix unmounts on animationend, so these are keyframes ---------- */
+.dialog-overlay[data-state="open"] {
+  animation: motion-fade var(--dur-base) var(--ease-out);
+}
+.dialog-overlay[data-state="closed"] {
+  animation: motion-fade-out var(--dur-fast) var(--ease-out) forwards;
+}
+.dialog-content[data-state="open"] {
+  animation: dialog-in var(--dur-base) var(--ease-out);
+}
+.dialog-content[data-state="closed"] {
+  animation: dialog-out var(--dur-fast) var(--ease-out) forwards;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- Drawer (Base UI): CSS transitions only, so a swipe can catch it mid-flight ----------
+   Positioning never uses transform (Base UI writes an inline transform while swiping). */
+.drawer-backdrop {
+  /* Follows the finger: Base UI writes swipe progress 0..1 onto the backdrop */
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity var(--dur-drawer) var(--ease-drawer);
+}
+.drawer-backdrop[data-starting-style],
+.drawer-backdrop[data-ending-style] {
+  opacity: 0;
+}
+.drawer-backdrop[data-ending-style] {
+  transition-duration: calc(var(--dur-morph) * var(--drawer-swipe-strength, 1));
+}
+/* Linked value: while the finger is down the backdrop tracks it 1:1, no easing */
+body:has(.drawer-popup[data-swiping]) .drawer-backdrop {
+  transition: none;
+}
+
+.drawer-popup {
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform var(--dur-drawer) var(--ease-drawer);
+  overscroll-behavior: contain;
+}
+.drawer-popup[data-starting-style],
+.drawer-popup[data-ending-style] {
+  transform: translateY(100%);
+}
+/* Exits are shorter than entries; a flick shortens them further (Base UI: 0.1..1) */
+.drawer-popup[data-ending-style] {
+  transition-duration: calc(var(--dur-morph) * var(--drawer-swipe-strength, 1));
+}
+/* The finger owns the sheet: no easing while it is down */
+.drawer-popup[data-swiping] {
+  transition: none;
+}
+
+/* Desktop: the same sheet is a small floating card, so it uses short dialog timing */
+@media (min-width: 640px) {
+  .drawer-popup {
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out);
+  }
+  .drawer-popup[data-starting-style],
+  .drawer-popup[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  .drawer-popup[data-ending-style] {
+    transition-duration: var(--dur-fast);
+  }
+  .drawer-backdrop {
+    transition-duration: var(--dur-base);
+  }
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
@@ -553,6 +660,35 @@
   .animate-pulse,
   .animate-spin {
     animation: none !important;
+  }
+
+  /* Press: keep colour feedback, drop the scale */
+  .press-scale:active:not(:disabled) {
+    transform: none;
+  }
+
+  /* Dialogs and drawers: fade only, no scale or slide */
+  .dialog-content[data-state="open"] {
+    animation-name: motion-fade !important;
+  }
+  .dialog-content[data-state="closed"] {
+    animation-name: motion-fade-out !important;
+  }
+  .drawer-popup,
+  .drawer-popup[data-starting-style],
+  .drawer-popup[data-ending-style] {
+    transition: opacity var(--dur-fast) ease !important;
+  }
+  .drawer-popup[data-starting-style],
+  .drawer-popup[data-ending-style] {
+    opacity: 0;
+  }
+  .drawer-popup[data-starting-style] {
+    transform: none;
+  }
+  /* After a swipe, fade out where the finger left the sheet instead of jumping back */
+  .drawer-popup[data-ending-style] {
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
   }
 }
 

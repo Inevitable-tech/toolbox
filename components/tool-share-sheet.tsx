@@ -11,18 +11,12 @@ import {
   Lock,
   RefreshCw,
   Share2,
+  X,
 } from "lucide-react";
+import { Drawer } from "@base-ui/react/drawer";
 import { BayerDitherStrip } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   createToolShareLink,
   formatActionError,
@@ -195,17 +189,34 @@ export function ToolShareSheet({
   const isCopied = copyFeedback.tone === "copied";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="left-0 right-0 bottom-0 top-auto w-full max-w-none translate-x-0 translate-y-0 rounded-t-[16px] rounded-b-none border-x-0 border-b-0 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] gap-4 sm:left-1/2 sm:right-auto sm:bottom-auto sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-[468px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[12px] sm:border sm:p-5"
-      >
-        {/* Mobile bottom-sheet grabber cue */}
+    <Drawer.Root
+      open={open}
+      onOpenChange={(next) => onOpenChange(next)}
+      swipeDirection="down"
+    >
+      <Drawer.Portal>
+        <Drawer.Backdrop className="drawer-backdrop fixed inset-0 z-50 bg-[#0f1726]/40 sm:backdrop-blur-[2px]" />
+        {/* Mobile: edge-attached bottom sheet. Desktop (sm+): centred card. Flex does the
+            positioning so transform stays free for the swipe and the enter/exit. */}
+        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+          <Drawer.Popup
+            className="drawer-popup relative grid max-h-[92dvh] w-full gap-4 overflow-y-auto rounded-t-[16px] border-t border-[var(--border-strong)] bg-card px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-20px_rgba(19,18,16,0.32)] outline-none sm:max-w-[468px] sm:rounded-[12px] sm:border sm:p-5 sm:shadow-[0_20px_54px_-18px_rgba(19,18,16,0.32),0_3px_0_rgba(19,18,16,0.08)]"
+          >
+        {/* Grabber: the sheet really drags now (swipe down to dismiss) */}
         <div
           aria-hidden="true"
           className="mx-auto -mt-0.5 mb-0.5 h-1 w-9 rounded-full bg-[var(--border-strong)]/80 sm:hidden"
         />
 
-        <DialogHeader className="space-y-1.5 pr-7">
+        <Drawer.Close
+          data-base-ui-swipe-ignore=""
+          className="touch-hit absolute right-3.5 top-3.5 rounded-[6px] p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-[var(--brand)] cursor-pointer"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">关闭</span>
+        </Drawer.Close>
+
+        <div className="flex flex-col space-y-1.5 pr-7 text-left">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="brand" className="font-mono text-[10.5px]">
               公开只读链接
@@ -214,13 +225,13 @@ export function ToolShareSheet({
               {toolDomain}
             </span>
           </div>
-          <DialogTitle className="font-editorial text-[20px] font-medium leading-snug tracking-[-0.02em] break-words">
+          <Drawer.Title className="font-editorial text-[20px] font-medium leading-snug tracking-[-0.02em] text-foreground break-words">
             分享「{toolName}」
-          </DialogTitle>
-          <DialogDescription className="text-[12.5px] leading-relaxed">
+          </Drawer.Title>
+          <Drawer.Description className="text-[12.5px] leading-relaxed text-muted-foreground">
             访客无需登录即可查看，并可收藏到自己的 Toolbox。
-          </DialogDescription>
-        </DialogHeader>
+          </Drawer.Description>
+        </div>
 
         <BayerDitherStrip cols={56} rows={2} direction="ltr" className="h-[3px]" />
 
@@ -296,6 +307,7 @@ export function ToolShareSheet({
                 id={inputId}
                 type="text"
                 readOnly
+                data-base-ui-swipe-ignore=""
                 value={shareUrl}
                 aria-label="公开分享链接"
                 onFocus={(e) => e.currentTarget.select()}
@@ -371,19 +383,23 @@ export function ToolShareSheet({
                 <span>系统分享</span>
               </Button>
             )}
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-9 sm:h-8 px-3"
-              >
-                完成
-              </Button>
-            </DialogClose>
+            <Drawer.Close
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 sm:h-8 px-3"
+                />
+              }
+            >
+              完成
+            </Drawer.Close>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }
