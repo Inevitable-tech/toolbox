@@ -35,19 +35,13 @@ export function ToolBanner({
   className,
 }: ToolBannerProps) {
   const imgRef = React.useRef<HTMLImageElement>(null);
-  const [imgState, setImgState] = React.useState<"loading" | "loaded" | "error">(
-    screenshotUrl ? "loading" : "error"
-  );
+  const [checkedImage, setCheckedImage] = React.useState<{ url: string; state: "loaded" | "error" }>();
+  const imgState = checkedImage && checkedImage.url === screenshotUrl ? checkedImage.state : undefined;
 
   React.useEffect(() => {
-    if (!screenshotUrl) {
-      setImgState("error");
-      return;
-    }
-    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
-      setImgState(screenshotPreviewState(imgRef.current));
-    } else {
-      setImgState("loading");
+    if (screenshotUrl && imgRef.current?.complete) {
+      const image = imgRef.current;
+      setCheckedImage({ url: screenshotUrl, state: image.naturalWidth ? screenshotPreviewState(image) : "error" });
     }
   }, [screenshotUrl]);
 
@@ -89,14 +83,15 @@ export function ToolBanner({
       {screenshotUrl && imgState !== "error" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          key={screenshotUrl}
           ref={imgRef}
           crossOrigin={screenshotUrl.startsWith("https://image.thum.io/") ? "anonymous" : undefined}
           src={screenshotUrl}
           alt={`${name} 官网封面`}
           loading={size === "detail" ? "eager" : "lazy"}
           decoding="async"
-          onLoad={event => setImgState(screenshotPreviewState(event.currentTarget))}
-          onError={() => setImgState("error")}
+          onLoad={event => setCheckedImage({ url: screenshotUrl, state: screenshotPreviewState(event.currentTarget) })}
+          onError={() => setCheckedImage({ url: screenshotUrl, state: "error" })}
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
             screenshotUrl.startsWith("https://opengraph.githubassets.com/") ? "object-contain bg-white" : "object-cover",
