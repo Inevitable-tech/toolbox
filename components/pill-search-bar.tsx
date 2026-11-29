@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, Loader2, Plus, X } from "lucide-react";
+import { ArrowRight, Loader2, Plus } from "lucide-react";
 import {
   BULK_EMPTY_MIN_HEIGHT_PX,
   SINGLE_LINE_HEIGHT_PX,
@@ -152,7 +152,7 @@ export function PillSearchBar({
         />
 
         {/* Conditional items sit on the free side of each cluster, so entering or
-            leaving never pushes a neighbour; clear and `/` share one fixed slot. */}
+            leaving never pushes a neighbour; the URL action always lands in the far-right corner. */}
         <div className="flex h-8 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <button
@@ -196,6 +196,15 @@ export function PillSearchBar({
               </span>
             )}
 
+            {!hasValue && (
+              <kbd
+                aria-hidden="true"
+                className="composer-kbd hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-[6px] border border-border px-1.5 font-mono text-[11px] text-muted-foreground"
+              >
+                /
+              </kbd>
+            )}
+
             {showSend && singleUrl && (
               <span
                 data-state={presenceState(Boolean(liveSingleUrl))}
@@ -227,33 +236,6 @@ export function PillSearchBar({
               </span>
             )}
 
-            <span className="grid h-8 w-8 shrink-0 place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
-              <kbd
-                aria-hidden="true"
-                data-state={presenceState(!hasValue)}
-                className="composer-presence composer-kbd hidden sm:inline-flex h-6 min-w-6 items-center justify-center rounded-[6px] border border-border px-1.5 font-mono text-[11px] text-muted-foreground"
-              >
-                /
-              </kbd>
-              <span
-                data-state={presenceState(hasValue)}
-                inert={!hasValue}
-                className="composer-presence inline-flex"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange("");
-                    inputRef.current?.focus();
-                  }}
-                  aria-label="清空输入"
-                  title="清空"
-                  className="composer-icon-btn touch-hit flex h-8 w-8 items-center justify-center rounded-[10px] cursor-pointer"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </span>
-            </span>
           </div>
         </div>
       </div>
