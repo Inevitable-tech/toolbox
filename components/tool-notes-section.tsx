@@ -43,6 +43,8 @@ interface ToolNotesSectionProps {
   isOnline: boolean;
   notes: ToolNote[];
   onNotesChange: (notes: ToolNote[]) => void;
+  /** "sheet" drops the page plate when the section sits inside a bottom sheet. */
+  variant?: "plate" | "sheet";
 }
 
 interface ConflictState {
@@ -65,6 +67,7 @@ export function ToolNotesSection({
   isOnline,
   notes,
   onNotesChange,
+  variant = "plate",
 }: ToolNotesSectionProps) {
   const [newBody, setNewBody] = React.useState("");
   const [creating, setCreating] = React.useState(false);
@@ -434,7 +437,7 @@ export function ToolNotesSection({
   return (
     <section
       aria-labelledby="section-notes"
-      className="field-plate rounded-[11px] p-4 sm:p-6 space-y-4"
+      className={variant === "sheet" ? "space-y-4" : "field-plate rounded-[11px] p-4 sm:p-6 space-y-4"}
     >
       <FieldSectionHeader
         id="section-notes"

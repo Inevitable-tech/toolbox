@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toolbox Project Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+  .app {
+    --paper: #f7f7f0;
+    --surface: #fffefa;
+    --ink: #1e2d22;
+    --muted-text: #536356;
+    --line: #dbe1d6;
+    --green: #264d37;
+    position: relative;
+    display: grid;
+    isolation: isolate;
+    width: min(100%, 428px);
+    height: 662px;
+    margin-inline: auto;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.45 "Avenir Next", "Segoe UI", sans-serif;
+  }
+  button, a, textarea, input { color: inherit; font: inherit; }
+  button { cursor: pointer; }
+  a { text-decoration: none; }
+  :focus-visible { outline: 2px solid #597d51; outline-offset: 3px; }
+  .index, .page { min-height: 0; overflow: auto; padding: 30px 23px; }
+  .page { position: relative; padding-bottom: 175px; background: var(--surface); }
+  .eyebrow { margin: 0 0 13px; color: var(--muted-text); font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+  h1, h2 { margin: 0; font-family: Georgia, serif; font-weight: 400; letter-spacing: -.045em; }
+  h1 { font-size: clamp(36px, 10vw, 48px); line-height: 1.03; }
+  h2 { font-size: 33px; line-height: 1.07; }
+  .overview-label { margin: 24px 0 6px; text-align: right; font-size: 12px; color: var(--muted-text); }
+  .projects { border-top: 1px solid var(--line); }
+  .project {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto 12px;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 77px;
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    text-align: left;
+  }
+  .project:hover { background: #edf1e8; }
+  .project-name { display: block; font-size: 15px; font-weight: 750; }
+  .project-domain { display: block; font-size: 12px; color: var(--muted-text); overflow-wrap: anywhere; }
+  .badge {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 10px;
+    background: #dce8d7;
+    color: var(--green);
+    font: 700 16px Georgia, serif;
+  }
+  .visits { font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row-arrow { color: var(--muted-text); font-size: 17px; }
+  .sample { color: var(--muted-text); margin: 14px 0 0; font-size: 12px; }
+  .description { max-width: 32ch; margin: 15px 0; color: var(--muted-text); }
+  .source { display: inline-flex; min-height: 44px; align-items: center; color: var(--green); font-weight: 750; }
+  .art {
+    display: grid;
+    min-height: 104px;
+    margin-top: 6px;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 12px;
+    background: radial-gradient(ellipse at 22% 100%, #e7edd0, transparent 70%), #d5e5d7;
+  }
+  .windows { position: relative; width: 47%; height: 57px; transform: translateX(-13%); border: 1px solid #7d9a83; border-radius: 8px; background: #edf5ec; }
+  .windows::before, .windows::after { content: ""; position: absolute; border-radius: 8px; }
+  .windows::before { inset: 19px 30px auto 11px; height: 4px; background: #b0c5b0; box-shadow: 0 10px #cad8c6, 0 20px #cad8c6; }
+  .windows::after { inset: 13px -32px -10px 49%; border: 1px solid #6e8c73; background: linear-gradient(#a2bea5 0 10px, #f9fbf6 10px); box-shadow: 0 4px 11px #24392c26; }
+  .content { max-width: 36ch; margin-top: 25px; }
+  .content h2 { font-size: 25px; margin-top: 26px; }
+  .content p { color: var(--muted-text); }
+  .dock {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    max-height: 65%;
+    display: flex;
+    flex-direction: column;
+  }
+  .toolbar {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 13px 10px;
+    background: linear-gradient(transparent, var(--surface));
+  }
+  .round, .show-detail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: var(--surface);
+    box-shadow: 0 3px 14px #21382918;
+  }
+  .show-detail { justify-self: center; padding: 0 14px; font-size: 13px; font-weight: 700; }
+  .show-detail .icon { width: 14px; }
+  .show-detail[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .reload { opacity: 1; transition: opacity .18s ease, visibility 0s; }
+  .dock.compact .reload { opacity: 0; visibility: hidden; transition-delay: 0s, .18s; }
+  .sheet {
+    overflow: auto;
+    border-radius: 20px 20px 0 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 23px #253c2d15;
+  }
+  .handle {
+    display: grid;
+    width: 72px;
+    height: 34px;
+    margin-inline: auto;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    touch-action: none;
+  }
+  .handle span { width: 34px; height: 4px; border-radius: 4px; background: #aebcaf; }
+  .reveal { display: grid; grid-template-rows: 0fr; visibility: hidden; }
+  .reveal.open { grid-template-rows: 1fr; visibility: visible; }
+  .dock.animate .reveal { transition: grid-template-rows .24s ease, visibility 0s .24s; }
+  .dock.animate .reveal.open { transition-delay: 0s; }
+  .reveal > div { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    .dock.animate .reveal, .dock .reload { transition: none; }
+  }
+  .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .details { padding: 0 20px 13px; }
+  .details h2 { font: 750 19px/1.2 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: -.015em; }
+  .details .domain { display: inline-flex; align-items: center; min-height: 28px; margin-top: 2px; color: var(--green); font-size: 13px; font-weight: 650; }
+  .details p { margin: 3px 0 0; color: var(--muted-text); font-size: 13px; }
+  .actions { display: grid; grid-template-columns: .85fr 1fr 1fr; gap: 7px; padding: 0 13px max(14px, env(safe-area-inset-bottom)); }
+  .metric { display: flex; flex-direction: column; justify-content: center; padding-inline: 7px; }
+  .metric .visits { font-size: 20px; line-height: 1.1; }
+  .metric small { color: var(--muted-text); font-size: 11px; }
+  .action { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 45px; padding-inline: 4px; border: 0; border-radius: 9px; background: transparent; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .action:hover { background: #edf1e8; }
+  .note .action { background: #e6eee3; color: var(--green); }
+  .note { padding: 0 19px 15px; }
+  .note label { display: block; margin-bottom: 6px; font-weight: 700; }
+  .note textarea { display: block; width: 100%; min-height: 65px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+  .note button { margin-top: 8px; padding-inline: 13px; }
+  .status { margin: 0; padding: 0 19px 11px; font-size: 13px; }
+  .status:empty { padding: 0; }
+  .status input { max-width: 100%; }
+</style>
+</head>
+<body>
+<main class="app" aria-label="Toolbox">
+  <section class="index" id="index" aria-labelledby="index-title" hidden>
+    <p class="eyebrow">Toolbox</p>
+    <h1 id="index-title">Projects</h1>
+    <p class="overview-label">Visits · Last 30 days</p>
+    <div class="projects" id="projects"></div>
+    <p class="sample">Sample traffic data</p>
+  </section>
+  <article class="page" id="page" aria-labelledby="page-title" hidden>
+    <p class="eyebrow" id="page-domain"></p>
+    <h1 id="page-title" tabindex="-1"></h1>
+    <p class="description" id="page-description"></p>
+    <div class="art" aria-hidden="true"><div class="windows"></div></div>
+    <a class="source external" target="_blank" rel="noopener noreferrer">Open full site ↗</a>
+    <div class="content" id="preview-content"></div>
+  </article>
+  <footer class="dock" id="dock" hidden>
+    <div class="toolbar">
+      <button class="round" id="close-page" type="button" aria-label="Return to project index">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <button class="show-detail" id="show-detail" type="button" aria-expanded="false" aria-controls="project-details">
+        <span></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg>
+      </button>
+      <button class="round reload" id="reload" type="button" aria-label="Reload project preview">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v5h-5m5-.5A8 8 0 1 0 20 15"/></svg>
+      </button>
+    </div>
+    <section class="sheet" aria-label="Project actions">
+      <button class="handle" type="button" aria-label="Project details" aria-controls="project-details" aria-expanded="false"><span></span></button>
+      <div class="reveal" id="project-details" inert>
+        <div>
+          <div class="details">
+            <h2 id="detail-title"></h2>
+            <a class="domain external" target="_blank" rel="noopener noreferrer"></a>
+            <p id="detail-description"></p>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <div class="metric">
+          <span class="visits" id="detail-visits"></span>
+          <small>Visits · 30 days</small>
+        </div>
+        <button class="action" id="share" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+          Share
+        </button>
+        <button class="action" id="write-note" type="button" aria-expanded="false" aria-controls="note">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M4 20l4-.8L20 7l-4-4L4.8 15z"/></svg>
+          Write note
+        </button>
+      </div>
+      <form class="note" id="note" hidden>
+        <label for="note-text">Your note</label>
+        <textarea id="note-text" rows="2" required></textarea>
+        <button class="action" type="submit">Save note</button>
+      </form>
+      <div class="status" id="status" role="status"></div>
+    </section>
+  </footer>
+</main>
+<script>
+// Compact monthly visit count: 0, 950, 1.2K, 12K, 3.4M, 1.1b.
+// Missing / non-numeric / negative input returns "—" so it never reads as zero.
+function formatMonthlyVisits(count) {
+  const value = typeof count === 'string' ? count.replace(/,/g, '').trim() : count;
+  if (typeof value !== 'number' && (typeof value !== 'string' || value === '')) return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return '—';
+  const units = [['', 1], ['K', 1e3], ['M', 1e6], ['b', 1e9]];
+  let i = 0;
+  while (i < units.length - 1 && n >= units[i + 1][1]) i++;
+  for (;;) {
+    const [suffix, size] = units[i];
+    // 1 decimal below 10 of a unit (1.2K), whole numbers otherwise (12K, 950).
+    // Divide by size/10 first so halves like 9,950 round up exactly.
+    const rounded = i > 0 && n / size < 10 ? Math.round(n / (size / 10)) / 10 : Math.round(n / size);
+    if (rounded >= 1000 && i < units.length - 1) { i++; continue; } // 999.6K rounds to 1M.
+    return String(rounded) + suffix; // String() drops trailing .0
+  }
+}
+
+  const projects = [
+    { name: "web.dev", domain: "web.dev", url: "https://web.dev/learn/pwa/windows/", visits: 14320, mark: "W", summary: "Guides and reference material for building on the web.", title: "Window management for PWAs", description: "How installed web apps open external links and bring readers back to where they left off." },
+    { name: "CodePen", domain: "codepen.io", url: "https://codepen.io/", visits: 2400000, mark: "C", title: "CodePen", description: "Build, share, and explore web experiments in the browser." },
+    { name: "Excalidraw", domain: "excalidraw.com", url: "https://excalidraw.com/", visits: 7850, mark: "E", title: "Excalidraw", description: "Sketch diagrams and share a collaborative canvas." }
+  ];
+
+  const index = document.querySelector("#index");
+  const page = document.querySelector("#page");
+  const pageTitle = document.querySelector("#page-title");
+  const dock = document.querySelector("#dock");
+  const details = document.querySelector("#project-details");
+  const showDetail = document.querySelector("#show-detail");
+  const handle = document.querySelector(".handle");
+  const note = document.querySelector("#note");
+  const noteText = document.querySelector("#note-text");
+  const writeNote = document.querySelector("#write-note");
+  const status = document.querySelector("#status");
+  const notes = new Map();
+  let currentProject;
+  let lastProjectButton;
+  let scrollAnchor = 0;
+  let prefersDetails = true;
+
+  for (const project of projects) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "project";
+    button.innerHTML = '<span class="badge" aria-hidden="true"></span><span><span class="project-name"></span><span class="project-domain"></span></span><span class="visits"></span><span class="row-arrow" aria-hidden="true">›</span>';
+    button.querySelector(".badge").textContent = project.mark;
+    button.querySelector(".project-name").textContent = project.name;
+    button.querySelector(".project-domain").textContent = project.domain;
+    button.querySelector(".visits").textContent = formatMonthlyVisits(project.visits);
+    button.addEventListener("click", () => {
+      lastProjectButton = button;
+      openProject(project, true);
+    });
+    document.querySelector("#projects").append(button);
+  }
+
+  function openProject(project, focus) {
+    currentProject = project;
+    document.querySelector("#page-domain").textContent = project.domain;
+    pageTitle.textContent = project.title;
+    showDetail.querySelector("span").textContent = project.domain;
+    showDetail.setAttribute("aria-label", "Project details for " + project.name);
+    const sections = project.domain === "web.dev" ? [
+      ["External links", "An installed web app can pass an external link to a browser surface provided by the platform."],
+      ["Returning to the app", "When that browser surface closes, readers can pick up where they left off."],
+      ["Window behavior", "Installed web apps can show different window controls depending on the device and browser."]
+    ] : [["About " + project.name, project.description]];
+    document.querySelector("#preview-content").replaceChildren(...sections.flatMap(([heading, text]) => {
+      const title = document.createElement("h2");
+      const paragraph = document.createElement("p");
+      title.textContent = heading;
+      paragraph.textContent = text;
+      return [title, paragraph];
+    }));
+    document.querySelector("#page-description").textContent = project.description;
+    document.querySelector("#detail-title").textContent = project.name;
+    document.querySelector("#detail-description").textContent = project.summary ?? project.description;
+    document.querySelector("#detail-visits").textContent = formatMonthlyVisits(project.visits);
+    document.querySelector(".domain").textContent = project.domain + " ↗";
+    for (const link of document.querySelectorAll(".external")) link.href = project.url;
+    index.hidden = true;
+    page.hidden = dock.hidden = false;
+    page.scrollTop = scrollAnchor = 0;
+    dock.classList.remove("animate", "compact");
+    prefersDetails = true;
+    setDetails(true);
+    if (focus) pageTitle.focus();
+  }
+
+  function setDetails(open) {
+    details.classList.toggle("open", open);
+    details.inert = !open;
+    for (const button of [showDetail, handle]) {
+      button.setAttribute("aria-expanded", String(open));
+    }
+  }
+
+  function toggleDetails(open) {
+    dock.classList.add("animate");
+    prefersDetails = open;
+    setDetails(open);
+  }
+
+  page.addEventListener("scroll", () => {
+    const position = Math.max(0, page.scrollTop);
+    if (position === 0) {
+      scrollAnchor = 0;
+      dock.classList.remove("compact");
+      setDetails(prefersDetails);
+      return;
+    }
+    const delta = position - scrollAnchor;
+    if (Math.abs(delta) < 12) return;
+    scrollAnchor = position;
+    dock.classList.add("animate");
+    if (delta > 0 && !details.matches(":focus-within") && !document.querySelector("#reload").matches(":focus-visible")) {
+      dock.classList.add("compact");
+      setDetails(false);
+    } else if (delta < 0) {
+      dock.classList.remove("compact");
+      setDetails(prefersDetails);
+    }
+  }, { passive: true });
+
+  function setNote(open) {
+    note.hidden = !open;
+    writeNote.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    const key = "toolbox-note:" + currentProject.domain;
+    noteText.value = notes.get(key) ?? "";
+    try { noteText.value = localStorage.getItem(key) ?? noteText.value; } catch {}
+    noteText.focus();
+  }
+
+  document.querySelector("#close-page").addEventListener("click", () => {
+    setDetails(false);
+    setNote(false);
+    status.replaceChildren();
+    page.hidden = dock.hidden = true;
+    index.hidden = false;
+    (lastProjectButton ?? document.querySelector(".project")).focus();
+  });
+
+  document.querySelector("#reload").addEventListener("click", () => openProject(currentProject, true));
+  showDetail.addEventListener("click", () => toggleDetails(details.inert));
+  let dragStart;
+  let didSwipe = false;
+  handle.addEventListener("pointerdown", (event) => {
+    dragStart = event.clientY;
+    didSwipe = false;
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener("pointerup", (event) => {
+    const delta = event.clientY - dragStart;
+    didSwipe = Math.abs(delta) >= 24;
+    if (didSwipe) toggleDetails(delta < 0);
+    dragStart = undefined;
+  });
+  handle.addEventListener("pointercancel", () => {
+    dragStart = undefined;
+    didSwipe = false;
+  });
+  handle.addEventListener("click", (event) => {
+    if (!didSwipe || event.detail === 0) toggleDetails(details.inert);
+    didSwipe = false;
+  });
+
+  writeNote.addEventListener("click", () => setNote(note.hidden));
+  note.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const value = noteText.value.trim();
+    if (!value) return;
+    const key = "toolbox-note:" + currentProject.domain;
+    notes.set(key, value);
+    try { localStorage.setItem(key, value); } catch {}
+    setNote(false);
+    writeNote.focus();
+    status.textContent = "Note saved";
+  });
+
+  document.querySelector("#share").addEventListener("click", async () => {
+    const { name: title, url } = currentProject;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = "Link copied";
+    } catch {
+      const input = document.createElement("input");
+      input.setAttribute("aria-label", "Project link");
+      input.readOnly = true;
+      input.value = url;
+      status.replaceChildren(input);
+      input.select();
+    }
+  });
+
+  openProject(projects[0], false);
+</script>
+</body>
+</html>

@@ -27,7 +27,13 @@ export function ToolIdentityPlate({
   aliases?: string[];
   screenshotUrl?: string | null;
   statusBadge?: React.ReactNode;
-  links: Array<{ label: string; href: string }>;
+  /** `onClick` may take over a plain tap (e.g. the mobile site preview); the href stays the native fallback. */
+  links: Array<{
+    label: string;
+    href: string;
+    onClick?: React.MouseEventHandler<HTMLAnchorElement>;
+    ref?: React.Ref<HTMLAnchorElement>;
+  }>;
   /** Extra compact controls placed beside the official links (e.g. retry). */
   linkActions?: React.ReactNode;
   /** Primary page action placed where the sign-in button sits on the landing plate. */
@@ -74,7 +80,9 @@ export function ToolIdentityPlate({
                 {links.map((item) => (
                   <a
                     key={item.label}
+                    ref={item.ref}
                     href={item.href}
+                    onClick={item.onClick}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(

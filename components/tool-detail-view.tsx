@@ -19,9 +19,11 @@ import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolIdentityPlate } from "@/components/tool-identity-plate";
 import { ToolNotesSection } from "@/components/tool-notes-section";
 import { ToolShareSheet } from "@/components/tool-share-sheet";
+import { ToolSitePreview } from "@/components/tool-site-preview";
 import { ToolTrafficSection } from "@/components/tool-traffic-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ToolDetailSkeleton } from "@/components/tool-detail-skeleton";
 import {
   ApiError,
@@ -44,7 +46,13 @@ import {
   writeCachedDetail,
   writeCachedNotes,
 } from "@/lib/offline/db";
-import { buildTrafficChartModel } from "@/lib/traffic";
+import {
+  SITE_PREVIEW_MEDIA,
+  SITE_PREVIEW_PARAM,
+  SITE_PREVIEW_VALUE,
+  previewableSiteUrl,
+} from "@/lib/link-preview";
+import { buildTrafficChartModel, latestMonthlyVisits, trafficLabel } from "@/lib/traffic";
 import type { ProductEvent, ToolDetail, ToolNote, ToolSummary } from "@/lib/types";
 import {
   cn,
@@ -59,6 +67,20 @@ const ROADMAP_STATUS_LABELS: Record<string, { label: string; toneClass: string }
   planned: { label: "计划中", toneClass: "text-muted-foreground" },
   exploring: { label: "探索中", toneClass: "text-muted-foreground" },
 };
+
+function subscribeSitePreviewMedia(onChange: () => void) {
+  const query = window.matchMedia(SITE_PREVIEW_MEDIA);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useSitePreviewLayout() {
+  return React.useSyncExternalStore(
+    subscribeSitePreviewMedia,
+    () => window.matchMedia(SITE_PREVIEW_MEDIA).matches,
+    () => false
+  );
+}
 
 function summaryToFallbackDetail(summary: ToolSummary): ToolDetail {
   return {
@@ -89,6 +111,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const focusEventId = searchParams.get("event");
+  const sitePreviewRequested = searchParams.get(SITE_PREVIEW_PARAM) === SITE_PREVIEW_VALUE;
+  const sitePreviewLayout = useSitePreviewLayout();
 
   const {
     user,
@@ -109,12 +133,38 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
   const [refreshing, setRefreshing] = React.useState(false);
   const [shareOpen, setShareOpen] = React.useState(false);
   const shareTriggerRef = React.useRef<HTMLButtonElement>(null);
+  // The site preview opens the same share sheet; focus returns to whichever control opened it.
+  const shareReturnFocusRef = React.useRef<HTMLElement | null>(null);
   const handleShareOpenChange = React.useCallback((next: boolean) => {
     setShareOpen(next);
-    // The sheet has no Radix trigger, so hand focus back to the quiet share chip on close.
-    if (!next) window.requestAnimationFrame(() => shareTriggerRef.current?.focus());
+    // The sheet has no Radix trigger, so hand focus back to the opener on close.
+    if (!next) {
+      const target = shareReturnFocusRef.current ?? shareTriggerRef.current;
+      shareReturnFocusRef.current = null;
+      window.requestAnimationFrame(() => target?.focus());
+    }
   }, []);
-  React.useEffect(() => setShareOpen(false), [toolId, user?.id, accountEpoch]);
+  const [noteSheetOpen, setNoteSheetOpen] = React.useState(false);
+  const noteReturnFocusRef = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    setShareOpen(false);
+    setNoteSheetOpen(false);
+  }, [toolId, user?.id, accountEpoch]);
+
+  // The preview lives in history (?preview=site) so system back closes it.
+  const websiteLinkRef = React.useRef<HTMLAnchorElement>(null);
+  const sitePreviewPushedRef = React.useRef(false);
+  const wasSitePreviewRequestedRef = React.useRef(sitePreviewRequested);
+  React.useEffect(() => {
+    const wasRequested = wasSitePreviewRequestedRef.current;
+    wasSitePreviewRequestedRef.current = sitePreviewRequested;
+    if (!sitePreviewRequested) {
+      sitePreviewPushedRef.current = false;
+      if (wasRequested) {
+        window.requestAnimationFrame(() => websiteLinkRef.current?.focus({ preventScroll: true }));
+      }
+    }
+  }, [sitePreviewRequested]);
   const [actionError, setActionError] = React.useState("");
   const [accessError, setAccessError] = React.useState<string | null>(null);
 
@@ -352,6 +402,44 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }
 
+  const sitePreviewUrl =
+    typeof window === "undefined"
+      ? null
+      : previewableSiteUrl(detail?.links.website, window.location.origin);
+
+  const openSitePreview = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // Modified clicks, desktop layouts and offline taps keep the native link.
+    if (
+      !sitePreviewUrl ||
+      !isOnline ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      !window.matchMedia(SITE_PREVIEW_MEDIA).matches
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const next = new URL(window.location.href);
+    next.searchParams.set(SITE_PREVIEW_PARAM, SITE_PREVIEW_VALUE);
+    window.history.pushState(null, "", next.toString());
+    sitePreviewPushedRef.current = true;
+  };
+
+  const closeSitePreview = () => {
+    if (sitePreviewPushedRef.current) {
+      sitePreviewPushedRef.current = false;
+      window.history.back();
+    } else {
+      const next = new URL(window.location.href);
+      next.searchParams.delete(SITE_PREVIEW_PARAM);
+      router.replace(next.pathname + next.search + next.hash, { scroll: false });
+    }
+  };
+
   if (loading) return <ToolDetailSkeleton />;
 
   if (accessError || !detail) {
@@ -375,9 +463,18 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     );
   }
 
-  const verifiedLinks: Array<{ label: string; href: string }> = [];
+  const verifiedLinks: React.ComponentProps<typeof ToolIdentityPlate>["links"] = [];
   if (detail.links.website) {
-    verifiedLinks.push({ label: "官网", href: detail.links.website });
+    verifiedLinks.push(
+      sitePreviewUrl
+        ? {
+            label: "官网",
+            href: detail.links.website,
+            onClick: openSitePreview,
+            ref: websiteLinkRef,
+          }
+        : { label: "官网", href: detail.links.website }
+    );
   }
   if (detail.links.github) {
     verifiedLinks.push({
@@ -431,6 +528,10 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         (detail.traffic.bounce != null && Number.isFinite(detail.traffic.bounce)))
   );
   const showTrafficSection = trafficModel.status !== "empty" || hasTrafficEngagement;
+
+  const canShare = Boolean(user && isOnline);
+  const canWriteNote = Boolean(user && (hasFullDetail || isOnline));
+  const showSitePreview = Boolean(sitePreviewRequested && sitePreviewLayout && sitePreviewUrl);
 
   const showTimelineSection =
     events.length > 0 || staleSources.length > 0 || (!isOnline && !hasFullDetail);
@@ -541,6 +642,65 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           accountEpoch={accountEpoch}
         />
       )}
+      {showSitePreview && sitePreviewUrl && (
+        <ToolSitePreview
+          url={sitePreviewUrl}
+          name={detail.name}
+          domain={detail.domain}
+          summary={detail.tagline || detail.summary || detail.description}
+          screenshotUrl={detail.screenshotUrl}
+          screenshotCapturedAt={detail.screenshotCapturedAt}
+          unavailableReason={user ? "联网后可用" : "登录后可用"}
+          visits={latestMonthlyVisits(detail.traffic)}
+          visitsLabel={trafficLabel(detail.traffic, undefined, { exact: true })}
+          onClose={closeSitePreview}
+          onShare={
+            canShare
+              ? (trigger) => {
+                  shareReturnFocusRef.current = trigger;
+                  setShareOpen(true);
+                }
+              : undefined
+          }
+          onWriteNote={canWriteNote ? (trigger) => {
+            noteReturnFocusRef.current = trigger;
+            setNoteSheetOpen(true);
+          } : undefined}
+        />
+      )}
+
+      {/* The preview's Write note reuses the authenticated notes section in a bottom sheet. */}
+      {user && canWriteNote && (
+        <Dialog open={noteSheetOpen} onOpenChange={setNoteSheetOpen}>
+          <DialogContent
+            aria-describedby={undefined}
+            onCloseAutoFocus={(event) => {
+              const trigger = noteReturnFocusRef.current;
+              noteReturnFocusRef.current = null;
+              if (trigger?.isConnected) {
+                event.preventDefault();
+                trigger.focus();
+              }
+            }}
+            className="left-0 right-0 bottom-0 top-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-t-[16px] rounded-b-none border-x-0 border-b-0 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:left-1/2 sm:right-auto sm:bottom-auto sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-w-[468px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[12px] sm:border sm:p-5"
+          >
+            <DialogTitle className="sr-only">写笔记 · {detail.name}</DialogTitle>
+            {noteSheetOpen && (
+              <ToolNotesSection
+                key={`${user.id}:${detail.id}:${accountEpoch}`}
+                userId={user.id}
+                accountEpoch={accountEpoch}
+                toolId={detail.id}
+                isOnline={isOnline}
+                notes={notes}
+                onNotesChange={setNotes}
+                variant="sheet"
+              />
+            )}
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* Unified Specimen Dossier: Banner + Clean Identity Band + Overview/UseCases/Features */}
       <article className="field-plate overflow-hidden rounded-[12px]">
         <ToolIdentityPlate
@@ -847,7 +1007,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       {showTrafficSection && <ToolTrafficSection traffic={detail.traffic} />}
 
       {/* Personal Notes (always retained so users can record notes immediately) */}
-      {user && (hasFullDetail || isOnline) ? (
+      {/* One notes composer at a time: the page section yields while the note sheet is open. */}
+      {noteSheetOpen && canWriteNote ? null : user && canWriteNote ? (
         <ToolNotesSection
           key={`${user.id}:${detail.id}:${accountEpoch}`}
           userId={user.id}

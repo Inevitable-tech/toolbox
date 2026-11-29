@@ -10,3 +10,18 @@ export function isEmptyCapture(rgba: Uint8ClampedArray, width: number, height: n
   }
   return true;
 }
+
+export function screenshotPreviewState(image: HTMLImageElement) {
+  if (!image.src.startsWith("https://image.thum.io/")) return "loaded";
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 180;
+    canvas.height = 96;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      if (isEmptyCapture(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height)) return "error";
+    }
+  } catch { /* Keep the preview if the browser disallows canvas inspection. */ }
+  return "loaded";
+}
