@@ -94,12 +94,17 @@ export async function research(
           const url = canonicalizeUrl(page.url).canonicalUrl;
           if (!url) continue;
           if (source === "official" && url !== canonicalizeUrl(product.url).canonicalUrl) continue;
-          evidence.set(url, { ...page, url, text: (page.text || "").slice(0, source === "official" ? 3500 : 6000) });
+          // Keep the fetched official URL for the metadata caller. The agent uses the canonical key.
+          evidence.set(url, {
+            ...page,
+            url: source === "official" ? page.url : url,
+            text: (page.text || "").slice(0, source === "official" ? 3500 : 6000),
+          });
         }
         completed.add(source);
         return {
-          pages: [...evidence.values()]
-            .map(({ url, text }) => ({ url, text: text || "" })),
+          pages: [...evidence]
+            .map(([url, { text }]) => ({ url, text: text || "" })),
         };
       } catch (error) {
         providerError = error;
@@ -141,7 +146,7 @@ export async function research(
   if (result.status !== "success") throw providerError ?? Error("Product research workflow failed");
   const drafts = new Map(result.result.drafts.map((d) => [d.url, d]));
   return {
-    pages: [...evidence.values()].map((p) => ({ ...p, summary: JSON.stringify(drafts.get(p.url) || {}) })),
+    pages: [...evidence].map(([url, page]) => ({ ...page, summary: JSON.stringify(drafts.get(url) || {}) })),
     unavailableSources: sources.filter((s) => !completed.has(s)).map(String),
   };
 }
