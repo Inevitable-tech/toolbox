@@ -1389,12 +1389,13 @@ export function HomeWorkspace() {
                         : "border border-transparent text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-[1px] bg-[var(--brand)] shrink-0"
-                      />
-                    )}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "h-1.5 w-1.5 rounded-[1px] shrink-0 transition-colors",
+                        active ? "bg-[var(--brand)]" : "bg-transparent"
+                      )}
+                    />
                     <span>{option.label}</span>
                     {option.value === "failed" && failedCount > 0 && (
                       <span
