@@ -7,6 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const deployedUrl = process.env.SMOKE_BASE_URL;
 const origin = new URL(deployedUrl || "http://127.0.0.1:3471").origin;
 const toolId = "00000000-0000-0000-0000-000000000000";
+const testCommit = "a".repeat(40);
 let server;
 
 function request(path, options) {
@@ -22,7 +23,12 @@ before(async () => {
   server = spawn(process.execPath, [
     "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", new URL(origin).port,
   ], {
-    env: { PATH: process.env.PATH, NEXTAUTH_URL: origin, NEXTAUTH_SECRET: randomBytes(32).toString("hex") },
+    env: {
+      PATH: process.env.PATH,
+      NEXTAUTH_URL: origin,
+      NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
+      RAILWAY_GIT_COMMIT_SHA: testCommit,
+    },
     stdio: "inherit",
   });
 
@@ -39,6 +45,15 @@ before(async () => {
 });
 
 after(() => server?.kill());
+
+test("health reports only the live commit and disables caching", async () => {
+  const response = await request("/api/health");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control") || "", /no-store/);
+  const result = await response.json();
+  assert.match(result.commit, /^[0-9a-f]{40}$/);
+  assert.deepEqual(result, { commit: process.env.EXPECTED_COMMIT ?? (deployedUrl ? result.commit : testCommit) });
+});
 
 test("library, feed and navigation pages serve HTML", async () => {
   for (const path of ["/", "/feed", "/nav"]) {

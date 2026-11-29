@@ -18,4 +18,4 @@ npm run test:smoke
 
 Unit tests cover URL imports, search, offline storage and sync, sharing, feed data, and enrichment. Smoke tests start the production build and check the main pages, PWA assets, guest session, and route access controls. They use no production credentials. Add a regression test when changing a user workflow or access rule.
 
-The deployment smoke workflow runs the same HTTP checks against production when Railway reports a successful deployment.
+GitHub requires the Verify Toolbox check before a pull request can merge to `main`. Railway deploys `main`. The deployment smoke workflow waits for production to report the deployed commit, then runs the same HTTP checks against it.
