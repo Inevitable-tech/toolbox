@@ -134,16 +134,55 @@ export function trafficScore(report: TrafficReport | null | undefined, sort: Tra
   return value === null ? -1 : sort === "bounce" ? 1 - value : value;
 }
 
-export function trafficLabel(report?: TrafficReport | null, now = new Date()) {
+/**
+ * The latest complete measured UTC month, using the same semantics as the
+ * visits sort. Null means unavailable; a measured 0 stays a real zero.
+ */
+export function latestMonthlyVisits(report?: TrafficReport | null, now = new Date()) {
   const current = getCurrentUtcMonth(now);
   const point = report?.trend.filter((p) => p.month < current).at(-1);
-  if (!point) return "暂无完整月份访问量";
-  const previous = getPreviousUtcMonth(now);
+  if (!point || typeof point.value !== "number" || !Number.isFinite(point.value) || point.value < 0) {
+    return null;
+  }
+  return { month: point.month, value: point.value, stale: point.month < getPreviousUtcMonth(now) };
+}
+
+/**
+ * Shared compact count for recent monthly visits: 0, 950, 1.2K,
+ * 14K, 2.4M, 1.1b. Unavailable or invalid input returns "—" so it never
+ * reads as a measured zero.
+ */
+export function formatMonthlyVisits(count: number | null | undefined): string {
+  if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return "—";
+  const units: Array<[string, number]> = [["", 1], ["K", 1e3], ["M", 1e6], ["b", 1e9]];
+  let i = 0;
+  while (i < units.length - 1 && count >= units[i + 1][1]) i++;
+  for (;;) {
+    const [suffix, size] = units[i];
+    // One decimal below 10 of a unit (1.2K), whole numbers otherwise (14K, 950).
+    // Dividing by size / 10 first keeps halves like 9,950 rounding up exactly.
+    const rounded =
+      i > 0 && count / size < 10 ? Math.round(count / (size / 10)) / 10 : Math.round(count / size);
+    if (rounded >= 1000 && i < units.length - 1) {
+      i++; // 999.6K rounds to 1M.
+      continue;
+    }
+    return String(rounded) + suffix;
+  }
+}
+
+export function trafficLabel(
+  report?: TrafficReport | null,
+  now = new Date(),
+  { exact = false }: { exact?: boolean } = {}
+) {
+  const latest = latestMonthlyVisits(report, now);
+  if (!latest) return "暂无完整月份访问量";
   return (
-    point.month +
+    latest.month +
     " 预估访问 " +
-    point.value.toLocaleString("zh-CN") +
-    (point.month < previous ? "（数据滞后）" : "")
+    (exact ? latest.value.toLocaleString("zh-CN") : formatMonthlyVisits(latest.value)) +
+    (latest.stale ? "（数据滞后）" : "")
   );
 }
 

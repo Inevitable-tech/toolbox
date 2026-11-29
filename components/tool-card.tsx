@@ -69,10 +69,11 @@ export function ToolCard({
     verifiedLinks.push({ label: "X", href: tool.links.x });
   }
 
-  const fullTrafficLabel = trafficLabel(tool.traffic);
+  const compactTrafficLabel = trafficLabel(tool.traffic);
   let metricLabel =
-    fullTrafficLabel === "暂无完整月份访问量" ? "暂无访问量" : fullTrafficLabel;
-  let metricTitle = fullTrafficLabel;
+    compactTrafficLabel === "暂无完整月份访问量" ? "暂无访问量" : compactTrafficLabel;
+  // The hover title keeps the exact measured count behind the compact label.
+  let metricTitle = trafficLabel(tool.traffic, undefined, { exact: true });
   if (sort === "pages" || sort === "bounce") {
     const value = trafficMetric(tool.traffic, sort);
     const label = sort === "pages" ? "每次访问页数" : "跳出率";

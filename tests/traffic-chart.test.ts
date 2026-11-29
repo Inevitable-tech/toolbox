@@ -4,6 +4,8 @@ import {
   buildTrafficChartModel,
   computeNiceTrafficScale,
   formatDeltaPercent,
+  formatMonthlyVisits,
+  latestMonthlyVisits,
   formatVisitAxisTick,
   formatVisitCompact,
   formatVisitExact,
@@ -69,7 +71,8 @@ test("404s.design production series builds faithful UTC chart model and preserve
   assert.equal(formatDeltaPercent(model.slots[2].deltaRatio!), "+52.3%");
   assert.deepEqual(model.scale.ticks, [0, 25000, 50000, 75000, 100000]);
   assert.equal(formatVisitExact(93123), "93,123 次访问");
-  assert.equal(trafficLabel(REPORT_404S, NOV_27_UTC), "2026-10 预估访问 93,123");
+  assert.equal(trafficLabel(REPORT_404S, NOV_27_UTC), "2026-10 预估访问 93K");
+  assert.equal(trafficLabel(REPORT_404S, NOV_27_UTC, { exact: true }), "2026-10 预估访问 93,123");
 });
 
 test("honest zero months stay measured at 0 baseline without dividing by zero", () => {
@@ -265,4 +268,33 @@ test("zero-visit snapshot months do not rank as the best bounce or page depth", 
   assert.equal(trafficMetric(idle, "visits", NOV_27_UTC), 0);
   const order = [idle, measured].sort((a, b) => trafficScore(b, "bounce", NOV_27_UTC) - trafficScore(a, "bounce", NOV_27_UTC));
   assert.deepEqual(order, [measured, idle]);
+});
+
+test("shared monthly visits formatter uses uppercase K and M and keeps zero distinct from unavailable", () => {
+  assert.equal(formatMonthlyVisits(0), "0");
+  assert.equal(formatMonthlyVisits(950), "950");
+  assert.equal(formatMonthlyVisits(1234), "1.2K");
+  assert.equal(formatMonthlyVisits(9950), "10K");
+  assert.equal(formatMonthlyVisits(14320), "14K");
+  assert.equal(formatMonthlyVisits(999_600), "1M");
+  assert.equal(formatMonthlyVisits(2_400_000), "2.4M");
+  assert.equal(formatMonthlyVisits(22_011_839), "22M");
+  assert.equal(formatMonthlyVisits(1_100_000_000), "1.1b");
+  assert.equal(formatMonthlyVisits(null), "—");
+  assert.equal(formatMonthlyVisits(undefined), "—");
+  assert.equal(formatMonthlyVisits(Number.NaN), "—");
+  assert.equal(formatMonthlyVisits(-1), "—");
+
+  assert.deepEqual(latestMonthlyVisits(REPORT_404S, NOV_27_UTC), { month: "2026-10", value: 93123, stale: false });
+  assert.equal(latestMonthlyVisits(null, NOV_27_UTC), null);
+  assert.equal(
+    latestMonthlyVisits({ ...REPORT_404S, trend: [{ month: "2026-10", value: 0 }] }, NOV_27_UTC)?.value,
+    0
+  );
+  assert.equal(latestMonthlyVisits(REPORT_404S, new Date("2027-01-05T00:00:00Z"))?.stale, true);
+  // The current, incomplete month never counts as recent measured traffic.
+  assert.equal(
+    latestMonthlyVisits({ ...REPORT_404S, trend: [{ month: "2026-11", value: 5 }] }, NOV_27_UTC),
+    null
+  );
 });
