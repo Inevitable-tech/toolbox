@@ -49,6 +49,10 @@ export const viewport: Viewport = {
   themeColor: "#f1f4f8",
   width: "device-width",
   initialScale: 1,
+  // Without cover, every env(safe-area-inset-*) in the app resolves to 0px.
+  viewportFit: "cover",
+  // Android: the keyboard shrinks the layout viewport so dvh and bottom-pinned UI react to it.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

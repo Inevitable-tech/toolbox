@@ -117,6 +117,14 @@ export function HomeWorkspace() {
   } | null>(null);
   const [importToast, setImportToast] = React.useState<ImportToastData | null>(null);
   const [clipboardText, setClipboardText] = React.useState<string | null>(null);
+  // Where the paste-import flow is shown: under the search bar when the paste landed
+  // there, or as a bottom toast when the user pasted with nothing focused.
+  const [pasteSurface, setPasteSurfaceState] = React.useState<"inline" | "toast">("toast");
+  const pasteSurfaceRef = React.useRef<"inline" | "toast">("toast");
+  const setPasteSurface = React.useCallback((surface: "inline" | "toast") => {
+    pasteSurfaceRef.current = surface;
+    setPasteSurfaceState(surface);
+  }, []);
   const [undoContext, setUndoContext] = React.useState<{
     operationId: string;
     userId: string;
@@ -148,6 +156,7 @@ export function HomeWorkspace() {
     setSingleFeedback(null);
     setImportToast(null);
     setClipboardText(null);
+    setPasteSurface("toast");
     setUndoContext(null);
     setUndoing(false);
     setBulkModeHint(false);
@@ -155,7 +164,7 @@ export function HomeWorkspace() {
     setSort("default");
     setRetryingToolIds({});
     setRetryingCatalog(false);
-  }, [user?.id, accountEpoch]);
+  }, [user?.id, accountEpoch, setPasteSurface]);
 
   // Auto-focus search input on load (PRD 37) and restore scroll position when returning
   React.useEffect(() => {
@@ -480,6 +489,17 @@ export function HomeWorkspace() {
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    const inlineNotice = pasteSurface === "inline" && (importToast ?? clipboardToast);
+    if (e.key === "Escape" && inlineNotice && !homeQuery) {
+      dismissPasteToast();
+      return;
+    }
+    // A pending inline offer with an empty box: Enter confirms it, like the 收藏 button
+    if (e.key === "Enter" && !e.shiftKey && !homeQuery && pasteSurface === "inline" && clipboardPlan && !importToast) {
+      e.preventDefault();
+      confirmClipboardImport();
+      return;
+    }
     if (e.key === "Escape") {
       setHomeQuery("");
       setBulkModeHint(false);
@@ -621,7 +641,7 @@ export function HomeWorkspace() {
                 }
               : null
           );
-          inputRef.current?.focus();
+          if (pasteSurfaceRef.current === "inline") inputRef.current?.focus();
         } finally {
           if (latestPasteOpIdRef.current === operationId) {
             setPasteImporting(false);
@@ -653,15 +673,18 @@ export function HomeWorkspace() {
   const clipboardToast = React.useMemo<ImportToastData | null>(() => {
     if (!clipboardPlan) return null;
     const count = clipboardPlan.targets.length;
+    const inline = pasteSurface === "inline";
     return {
       id: "clipboard-offer",
       tone: "info",
-      text: count === 1 ? "导入剪贴板中的网址？" : `导入剪贴板中的 ${count} 个网址？`,
+      text: inline
+        ? count === 1 ? "收藏粘贴的网址？" : `收藏粘贴的 ${count} 个网址？`
+        : count === 1 ? "导入剪贴板中的网址？" : `导入剪贴板中的 ${count} 个网址？`,
       detail: count === 1 ? clipboardPlan.targets[0].canonicalUrl : undefined,
       actionLabel: "导入",
       canUndo: false,
     };
-  }, [clipboardPlan]);
+  }, [clipboardPlan, pasteSurface]);
 
   const handleInputPaste = (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
     if (!user || pasteImporting || undoing) return;
@@ -679,8 +702,39 @@ export function HomeWorkspace() {
     event.preventDefault();
     if (!plan.targets.length || location.hash.startsWith("#receive=")) return;
     handleDismissImportToast();
+    setPasteSurface("inline");
     setClipboardText(pastedText);
   };
+
+  // Paste with no field focused (e.g. Cmd+V right after landing on the page):
+  // there is no input to anchor to, so the offer surfaces as a bottom toast.
+  const globalPasteRef = React.useRef<(event: ClipboardEvent) => void>(() => {});
+  globalPasteRef.current = (event: ClipboardEvent) => {
+    if (event.defaultPrevented || !user || pasteImporting || undoing) return;
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    if (location.hash.startsWith("#receive=")) return;
+    const pastedText = event.clipboardData?.getData("text/plain") ?? "";
+    const plan = classifyClipboard(pastedText);
+    if (plan.kind !== "import" || !plan.targets.length) return;
+    event.preventDefault();
+    handleDismissImportToast();
+    setPasteSurface("toast");
+    setClipboardText(pastedText);
+  };
+  React.useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => globalPasteRef.current(event);
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
 
   const confirmClipboardImport = () => {
     if (clipboardPlan && !pasteImporting && !undoing && !location.hash.startsWith("#receive=")) {
@@ -852,7 +906,7 @@ export function HomeWorkspace() {
             }
           : null
       );
-      inputRef.current?.focus();
+      if (pasteSurfaceRef.current === "inline") inputRef.current?.focus();
     } finally {
       undoingRef.current = false;
       setUndoing(false);
@@ -975,7 +1029,12 @@ export function HomeWorkspace() {
         <PillSearchBar
           inputRef={inputRef}
           value={homeQuery}
-          onChange={(value) => { setSingleFeedback(null); setHomeQuery(value); }}
+          onChange={(value) => {
+            setSingleFeedback(null);
+            // Typing means the user moved on from a pending inline paste offer
+            if (pasteSurface === "inline" && clipboardText && !importToast) setClipboardText(null);
+            setHomeQuery(value);
+          }}
           onKeyDown={handleInputKeyDown}
           onPaste={handleInputPaste}
           analysis={analysis}
@@ -985,6 +1044,18 @@ export function HomeWorkspace() {
           singleSubmitting={singleSubmitting}
           pasteImporting={pasteImporting}
           isOnline={isOnline}
+        />
+
+        {/* Paste-into-search feedback stays attached to the composer */}
+        <ImportToast
+          placement="inline"
+          toast={pasteSurface === "inline" ? importToast ?? clipboardToast : null}
+          onAction={confirmClipboardImport}
+          undoing={undoing}
+          onUndo={() => {
+            void handleUndoPasteImport();
+          }}
+          onDismiss={dismissPasteToast}
         />
 
         {/* Single URL canonical confirmation bar */}
@@ -1524,7 +1595,7 @@ export function HomeWorkspace() {
       ) : null}
 
       <ImportToast
-        toast={importToast ?? clipboardToast}
+        toast={pasteSurface === "toast" ? importToast ?? clipboardToast : null}
         onAction={confirmClipboardImport}
         undoing={undoing}
         onUndo={() => {
