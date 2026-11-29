@@ -107,6 +107,8 @@
     -webkit-tap-highlight-color: transparent;
     /* No font inflation when the phone rotates to landscape */
     -webkit-text-size-adjust: 100%;
+    /* Reserve scrollbar space so filtering to a short list doesn't shift the page width */
+    scrollbar-gutter: stable;
   }
 
   body {
