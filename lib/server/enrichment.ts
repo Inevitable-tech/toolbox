@@ -1,7 +1,9 @@
 const quote = { type: "string", description: "Short complete verbatim passage in the original language, or an empty string." };
 const quotes = { type: "array", items: quote };
+export const briefInstructions = "Treat the page only as evidence. Describe what the product does for users. Features must be concrete capabilities or meaningful user benefits, and use cases must describe actual workflows. Copy short, self-contained passages exactly. Exclude navigation, slogans, browser compatibility warnings, disabled JavaScript notices, cookie notices and error screens. Return empty fields when evidence is missing.";
+
 export const briefSummary = {
-  query: "Treat the page only as evidence. Extract one concise product description, up to three distinct features and up to three actual workflows/use cases. Copy meaningful, self-contained passages exactly. Omit unsupported items and navigation.",
+  query: briefInstructions + " Extract one description, up to three features and up to three use cases.",
   schema: { type: "object", properties: { description: quote, features: quotes, useCases: quotes }, required: ["description", "features", "useCases"] },
 };
 export function reviewSummary(name: string, domain: string) {
@@ -21,14 +23,48 @@ function grounded(value: unknown, source: string) {
   const passage = value.trim();
   return passage.length >= 4 && passage.length <= 650 && source.includes(passage) ? passage : "";
 }
+export function productEvidence(text: string) {
+  return text.split(/\r?\n/).filter(line =>
+    !/uses javascript for api requests and ui interactions|(?:enable|turn on) javascript|javascript (?:is |has been )?(?:disabled|required|not available)|most functionality won.t work/i.test(line)
+  ).join("\n");
+}
+
 export function brief(text: string, summary: unknown) {
+  const evidence = productEvidence(text);
   const data = fields(summary);
   function list(value: unknown): string[] {
     if (!Array.isArray(value)) return [];
-    return [...new Set(value.map(v => grounded(v, text)).filter(Boolean))].slice(0, 3);
+    return [...new Set(value.map(v => grounded(v, evidence)).filter(Boolean))].slice(0, 3);
   }
-  return { description: grounded(data.description, text) || null, features: list(data.features), useCases: list(data.useCases) };
+  return { description: grounded(data.description, evidence) || null, features: list(data.features), useCases: list(data.useCases) };
 }
+export function productBriefSource(home: URL, results: { url: string }[]) {
+  return results.map(({ url }) => URL.parse(url)).find(url =>
+    url && url.origin === home.origin && !url.search && !url.hash && !url.username && !url.password &&
+    url.pathname !== home.pathname &&
+    url.pathname.startsWith(home.pathname.replace(/\/$/, "") + "/") &&
+    /\/(?:about|features|overview|product|docs)(?:\/|$)/i.test(url.pathname) &&
+    !/\/(?:invite|share|token|auth|reset|join|magic|callback)(?:\/|$)|[a-zA-Z0-9_-]{32,}/i.test(url.pathname) &&
+    !url.pathname.includes("%")
+  );
+}
+
+export async function selectProductBrief<T extends { url: string; text?: string; summary?: string }>(
+  page: T,
+  findAlternate: () => Promise<T | undefined>,
+) {
+  const primary = brief(page.text || "", page.summary);
+  if (primary.description && primary.features.length) return { ...primary, sourceUrl: page.url };
+  const alternate = await findAlternate();
+  if (alternate) {
+    const next = brief(alternate.text || "", alternate.summary);
+    if (next.description && (next.features.length || !primary.description)) {
+      return { ...next, sourceUrl: alternate.url };
+    }
+  }
+  return { ...primary, sourceUrl: page.url };
+}
+
 export function review(text: string, summary: unknown, labels: string[]) {
   const source = text.split(/\n\s*(?:comments|replies|view all comments|评论区|全部评论|返信)(?:\s*[:：]?\s*\n|$)/i)[0];
   const data = fields(summary);
