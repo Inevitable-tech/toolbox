@@ -42,7 +42,8 @@ export function review(text: string, summary: unknown, labels: string[]) {
 export async function screenshot(target: URL) {
   // The caller supplies a canonical public URL. Never forward a query or credentials.
   if (target.search || target.username || target.password) return null;
-  const url = "https://image.thum.io/get/width/720/crop/640/noanimate/" + target.href;
+  // Give entrance animations and content revealed after load time to settle.
+  const url = "https://image.thum.io/get/width/720/crop/640/wait/4/noanimate/" + target.href;
   try {
     const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000), cache: "no-store" });
     await response.body?.cancel();
