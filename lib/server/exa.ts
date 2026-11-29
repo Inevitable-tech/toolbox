@@ -8,6 +8,7 @@ import { getDomain } from "tldts";
 import { repository, githubThreads, organizationIssues, originalDevPost, affiliatedReporter } from "./community";
 import { briefSummary, productBriefSource, productEvidence, review, reviewSummary, screenshot, selectProductBrief } from "./enrichment";
 import { releaseDetails, releaseSummary } from "./release-details";
+import { isPublicTarget } from "./public-target";
 
 export type Page = {
   url: string;
@@ -468,7 +469,8 @@ export async function enrichReleaseDetails() {
     FROM candidates c WHERE e.id=c.id RETURNING e.id,e.url,c."productUrl"`;
   const urls = new Map(claimed.flatMap(row => {
     const url = safe(row.url);
-    return url && official({ url: row.productUrl }, url) ? [[row.id, url.href] as const] : [];
+    return url && isPublicTarget(row.url) && isPublicTarget(row.productUrl) && official({ url: row.productUrl }, url)
+      ? [[row.id, url.href] as const] : [];
   }));
   if (!urls.size) return;
 
@@ -503,8 +505,7 @@ export async function processJob() {
       Product[]
     >`SELECT id,url,name,domain,monitor_id,detail->>'githubUrl' AS repo_url FROM products WHERE id=${job.product_id}`;
     // Keep query values and private sharing paths out of all provider requests.
-    const target = new URL(p.url);
-    const publicTarget = !target.search && !/(?:^|\/)(?:invite|share|token|auth|reset|join|magic|callback)(?:\/|$)|[a-zA-Z0-9_-]{32,}/i.test(decodeURIComponent(target.pathname));
+    const publicTarget = isPublicTarget(p.url);
     if (job.kind === "monitor") {
       await sql.begin(async tx => {
         await tx`SELECT pg_advisory_xact_lock(hashtextextended(${p.id},1))`;

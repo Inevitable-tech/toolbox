@@ -12,6 +12,7 @@ import { ToolTrafficSection } from "@/components/tool-traffic-section";
 import { normalizeProductEvent, normalizeToolDetail } from "@/lib/api/client";
 import { db } from "@/lib/server/base";
 import { attachTraffic } from "@/lib/server/library";
+import { isPublicTarget } from "@/lib/server/public-target";
 import { buildTrafficChartModel } from "@/lib/traffic";
 import type { ProductEvent } from "@/lib/types";
 import { cn, formatZhDate } from "@/lib/utils";
@@ -38,7 +39,7 @@ const findSharedProduct = cache(async (token: string) => {
     JOIN library l ON l.product_id = p.id
     WHERE l.share_token = ${token}
   `;
-  return row ?? null;
+  return row && isPublicTarget(row.url) ? row : null;
 });
 
 async function loadSharedProduct(token: string) {
