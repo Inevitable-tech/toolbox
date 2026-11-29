@@ -1,0 +1,286 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+
+  --font-sans: var(--font-instrument-sans), "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-editorial: var(--font-newsreader), "Songti SC", "Noto Serif SC", Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Cyanotype Field Guide — Cool Mineral Paper + Prussian Ink + Risograph Cobalt */
+  --background: #f1f4f8;
+  --foreground: #0f1726;
+  --card: #ffffff;
+  --card-foreground: #0f1726;
+  --popover: #fcfdff;
+  --popover-foreground: #0f1726;
+  --primary: #0f1726;
+  --primary-foreground: #f6f9fc;
+  --secondary: #e4eaf3;
+  --secondary-foreground: #1b273b;
+  --muted: #e8eef5;
+  --muted-foreground: #526075;
+  --accent: #dde5f0;
+  --accent-foreground: #0f1726;
+  --destructive: #b42334;
+  --destructive-foreground: #ffffff;
+  --border: #d4dde8;
+  --border-strong: #b8c6d8;
+  --input: #c6d2e1;
+  --ring: #1d4ed8;
+
+  /* Surface hierarchy helpers */
+  --surface-tint: #f7f9fc;
+  --surface-well: #e6ecf4;
+
+  /* Signature Risograph Ultramarine Cobalt */
+  --brand: #1d4ed8;
+  --brand-hover: #173fb2;
+  --brand-soft: #e8f0fe;
+  --brand-border: #b4cbf8;
+  --brand-ink: #173da6;
+
+  /* Calibrated mineral status inks (WCAG AA+ on light & soft surfaces) */
+  --positive: #0f6e52;
+  --positive-soft: #e8f6f0;
+  --positive-border: #b3dfd0;
+  --warning: #8a5209;
+  --warning-soft: #fdf4e3;
+  --warning-border: #ebd09f;
+  --negative: #b42334;
+  --negative-soft: #fcecee;
+  --negative-border: #efb9c0;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+/* Cyanotype Field Guide — Light Dither architectural surfaces */
+
+.dither-canvas-bg {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(rgba(15, 23, 38, 0.075) 1px, transparent 0);
+  background-size: 16px 16px;
+}
+
+.dither-matrix-subtle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%230f1726' fill-opacity='0.06'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%230f1726' fill-opacity='0.06'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+.dither-matrix-medium {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%230f1726' fill-opacity='0.11'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%230f1726' fill-opacity='0.04'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%230f1726' fill-opacity='0.11'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%230f1726' fill-opacity='0.04'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+.dither-matrix-brand {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Crect x='0' y='0' width='1' height='1' fill='%231d4ed8' fill-opacity='0.18'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%231d4ed8' fill-opacity='0.09'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+
+/* Crisp 4x4 ordered-dither hairline rule */
+.dither-divider {
+  height: 4px;
+  width: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='4' viewBox='0 0 8 4'%3E%3Crect x='0' y='1' width='2' height='1' fill='%230f1726' fill-opacity='0.22'/%3E%3Crect x='4' y='1' width='2' height='1' fill='%230f1726' fill-opacity='0.12'/%3E%3Crect x='2' y='2' width='2' height='1' fill='%231d4ed8' fill-opacity='0.14'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%230f1726' fill-opacity='0.06'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  image-rendering: pixelated;
+}
+
+/* Printed Specimen Plate (preserves .linear-card selector compatibility) */
+.linear-card,
+.field-plate {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 0 rgba(15, 23, 38, 0.05),
+    0 2px 6px -4px rgba(15, 23, 38, 0.08);
+  transition:
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+    transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.linear-card-interactive:hover {
+  border-color: var(--brand);
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 0 rgba(29, 78, 216, 0.1),
+    0 14px 26px -16px rgba(15, 23, 38, 0.22);
+}
+
+.pixel-crisp {
+  shape-rendering: crispEdges;
+  image-rendering: pixelated;
+}
+
+/* Preserved Elastic Tactile Pill Search — calibrated to cool mineral paper */
+.search-pill-surface {
+  background-color: #e7edf5;
+  border: 1px solid #ced8e6;
+  box-shadow:
+    0 8px 22px -12px rgba(15, 23, 38, 0.14),
+    0 1px 2px rgba(15, 23, 38, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.search-pill-surface:hover {
+  border-color: #b8c7dc;
+}
+
+.search-pill-surface:focus-within {
+  background-color: #ffffff;
+  border-color: var(--brand-border);
+  box-shadow:
+    0 12px 28px -13px rgba(29, 78, 216, 0.16),
+    0 0 0 3px rgba(29, 78, 216, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.search-orb-btn {
+  background-color: #e7edf5;
+  border: 1px solid transparent;
+  color: #5b6a80;
+  box-shadow: none;
+}
+
+.search-orb-btn:hover {
+  background-color: #f4f7fb;
+  border-color: #c5d2e3;
+  color: #0f1726;
+}
+
+.search-orb-btn[data-active="true"] {
+  background-color: #ffffff;
+  border-color: var(--brand-border);
+  color: var(--brand-ink);
+  box-shadow:
+    0 8px 22px -10px rgba(29, 78, 216, 0.24),
+    0 1px 3px rgba(15, 23, 38, 0.07);
+}
+
+@keyframes event-highlight-pulse {
+  0% {
+    background-color: var(--brand-soft);
+    box-shadow: inset 3px 0 0 0 var(--brand);
+  }
+  70% {
+    background-color: #f2f6ff;
+    box-shadow: inset 3px 0 0 0 rgba(29, 78, 216, 0.5);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.event-highlight {
+  animation: event-highlight-pulse 2.6s ease-out forwards;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 38, 0.16);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 38, 0.3);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.search-pill-surface:focus-within kbd {
+  visibility: hidden;
+}
+
+:where(button, a, select, input, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.search-pill-surface textarea:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill-motion,
+  .linear-card,
+  .field-plate,
+  .event-highlight {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .linear-card-interactive:hover {
+    transform: none !important;
+  }
+
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+}

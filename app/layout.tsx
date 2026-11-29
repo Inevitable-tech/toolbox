@@ -1,0 +1,68 @@
+import type { Metadata, Viewport } from "next";
+import { Instrument_Sans, JetBrains_Mono, Newsreader } from "next/font/google";
+import { AppShell } from "@/components/app-shell";
+import { ToolboxProvider } from "@/components/providers/toolbox-provider";
+import "./globals.css";
+
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-instrument-sans",
+  display: "swap",
+});
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Toolbox · 个人工具库与产品更新追踪",
+  description:
+    "个人工具档案库：网址归档、本地离线检索、社区评价核对与产品更新记录。",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Toolbox",
+  },
+  icons: {
+    icon: "/icons/icon-192.svg",
+    apple: "/icons/icon-192.svg",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f1f4f8",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="zh-CN"
+      className={`${instrumentSans.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="antialiased selection:bg-[#cfe0fc] selection:text-[#0f1726]">
+        <ToolboxProvider>
+          <AppShell>{children}</AppShell>
+        </ToolboxProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,418 @@
+import type { TransactionSql } from "postgres";
+import { canonical, db } from "./base";
+
+import { research, reviewPosts, useWorkflow } from "./research-workflow";
+import { repository, githubThreads } from "./community";
+import { brief, briefSummary, review, reviewSummary, screenshot } from "./enrichment";
+
+export type Page = {
+  url: string;
+  title?: string;
+  text?: string;
+  summary?: string;
+  author?: string;
+  publishedDate?: string;
+  extras?: { links?: string[] };
+};
+type Product = {
+  id: string;
+  url: string;
+  domain: string;
+  name: string;
+  monitor_id: string | null;
+  repo_url?: string;
+};
+export type Run = {
+  id: string;
+  monitorId: string;
+  status: string;
+  output?: {
+    results?: Page[];
+    content?: { updates?: { url: string; title: string; kind: string }[] };
+  };
+};
+class ProviderError extends Error {
+  constructor(readonly status: number, readonly retryAt: Date | null) {
+    super("Exa HTTP " + status);
+  }
+}
+async function exa<T>(
+  path: string,
+  body?: unknown,
+  method = body ? "POST" : "GET",
+): Promise<T> {
+  if (!process.env.EXA_API_KEY) throw Error("EXA_API_KEY missing");
+  const response = await fetch("https://api.exa.ai" + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + process.env.EXA_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20000),
+    cache: "no-store",
+  });
+  if (method === "DELETE" && response.status === 404) return undefined as T;
+  if (!response.ok) {
+    const header = response.headers.get("retry-after") ?? "";
+    const retry = /^\d+$/.test(header) ? Date.now() + Number(header) * 1000 : Date.parse(header);
+    throw new ProviderError(response.status, Number.isFinite(new Date(retry).valueOf()) ? new Date(retry) : null);
+  }
+  if (method === "DELETE") return undefined as T;
+  return (await response.json()) as T;
+}
+function safe(url: unknown) {
+  try {
+    return canonical(url);
+  } catch {
+    return null;
+  }
+}
+function official(p: Product, u: URL) {
+  const base = new URL(p.url),
+    path = base.pathname.replace(/\/$/, "");
+  return (
+    (u.hostname === base.hostname ||
+      u.hostname.endsWith("." + base.hostname)) &&
+    (!path || u.pathname === path || u.pathname.startsWith(path + "/"))
+  );
+}
+export async function metadata(p: Product, lease: string) {
+  const workflow = useWorkflow();
+  const read = async () => (await exa<{ results: Page[] }>("/contents", {
+    ids: [p.url],
+    summary: workflow ? undefined : briefSummary,
+    text: { maxCharacters: 3500 },
+    extras: { links: 100 },
+  })).results;
+  const results = workflow ? (await research("metadata", { url: p.url, name: p.name }, read)).pages : await read();
+  const page = results.find((r) => safe(r.url)?.href === canonical(p.url).href);
+  if (!page) throw Error("Official page unavailable");
+  const links = (page.extras?.links || []).map(safe);
+  const name = page.title?.split(/ [|–—] /)[0]?.slice(0, 160) || p.name;
+  const githubUrl =
+    p.domain === "github.com"
+      ? p.url
+      : links.find(
+          (u) =>
+            u?.hostname === "github.com" &&
+            /^\/[\w.-]+(?:\/[\w.-]+)?\/?$/.test(u.pathname),
+        )?.href;
+  const xUrl = links.find(
+    (u) =>
+      u &&
+      ["x.com", "twitter.com"].includes(u.hostname) &&
+      /^\/(?!intent|share|home)[\w]+\/?$/.test(u.pathname),
+  )?.href;
+  const detail = {
+    ...brief(page.text || "", page.summary),
+    bannerUrl: await screenshot(canonical(p.url)),
+    githubUrl: githubUrl || null,
+    xUrl: xUrl || null,
+    sourceUrl: p.url,
+  };
+  await db()`UPDATE products SET name=${name},detail=${db().json(detail)} WHERE id=${p.id} AND EXISTS(SELECT 1 FROM jobs WHERE lease=${lease})`;
+}
+export async function feedback(p: Product, lease: string) {
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const workflow = useWorkflow();
+  const repo = repository(p.domain === "github.com" ? p.url : p.repo_url);
+  const shortName = p.name.split(/ [·|–—] /)[0];
+  const unavailableSources: string[] = [];
+  async function search(query: string) {
+    const {results} = await exa<{results: Page[]}>("/search", {
+      query, startPublishedDate: since, numResults: 10,
+      contents: {text: {maxCharacters: 6000}, summary: workflow ? undefined : reviewSummary(shortName, p.domain)},
+    });
+    return results.filter(page => {
+      const u = safe(page.url);
+      return u && !official(p, u) && page.author && page.publishedDate && page.text &&
+        (u.hostname !== "github.com" || /\/(issues|discussions)\/\d+$/i.test(u.pathname));
+    }).slice(0, 4);
+  }
+  async function threads(kind: "issues" | "discussions"): Promise<Page[]> {
+    const rows = await githubThreads(repo!, kind, since);
+    if (workflow || !rows.length) return rows;
+    const {results} = await exa<{results: Page[]}>("/contents", {ids: rows.map(r => r.url), summary: reviewSummary(shortName, p.domain)});
+    return rows.map(row => ({...row, summary: results.find(r => r.url.toLowerCase() === row.url.toLowerCase())?.summary}));
+  }
+  async function read() {
+    const sources: Record<string, Promise<Page[]>> = {
+      "Chinese community search": search(shortName + " " + p.domain + " 用户实测 使用体验 遇到的问题"),
+      "Community search": search(shortName + " " + p.domain + " community firsthand usage experience problems"),
+    };
+    if (repo) {
+      sources["GitHub Issues"] = threads("issues");
+      sources["GitHub Discussions"] = threads("discussions");
+    }
+    const results = await Promise.allSettled(Object.values(sources));
+    const pages = results.flatMap((result, i) => {
+      if (result.status === "fulfilled") return result.value;
+      unavailableSources.push(Object.keys(sources)[i]);
+      return [];
+    });
+    if (results.every(r => r.status === "rejected")) throw results[0].reason;
+    return pages;
+  }
+  const found = await read();
+  const candidates = [...new Map(found.map(page => [safe(page.url)?.href, page])).values()];
+  const pages = workflow ? await reviewPosts({name: shortName, url: p.url}, candidates) : candidates;
+  const observations: Array<NonNullable<ReturnType<typeof review>> & { platform: string; author: string; date: string; url: string }> = [];
+  const seen = new Set<string>();
+  for (const page of pages) {
+    const u = safe(page.url),
+      author = page.author?.trim(),
+      published = Date.parse(page.publishedDate || "");
+    if (
+      !u ||
+      !author ||
+      !Number.isFinite(published) ||
+      published < Date.parse(since) ||
+      published > Date.now() ||
+      seen.has(u.href)
+    )
+      continue;
+    const platform = u.hostname.replace(/^www\./, "");
+    if (!page.text?.trim() || !page.summary) {
+      if (!unavailableSources.includes(platform)) unavailableSources.push(platform);
+      continue;
+    }
+    const observation = review(page.text, page.summary, [p.domain, shortName, ...(repo && u.hostname === "github.com" && u.pathname.toLowerCase().startsWith("/" + repo.toLowerCase() + "/") ? [page.title || ""] : [])]);
+    if (!observation) continue;
+    observations.push({
+      ...observation,
+      platform,
+      author: platform === "post.smzdm.com" ? author.split(/\s+(?:新锐生活家|生活家)/u)[0] : author,
+      date: page.publishedDate!,
+      url: u.href,
+    });
+    seen.add(u.href);
+  }
+  const authors = new Map<string, Set<string>>();
+  for (const o of observations) {
+    const k = o.platform + ":" + o.author.toLowerCase(),
+      v = authors.get(k) || new Set<string>();
+    v.add(o.sentiment);
+    authors.set(k, v);
+  }
+  const counts = { positive: 0, negative: 0, mixed: 0, neutral: 0 };
+  for (const v of authors.values()) {
+    if (v.has("mixed") || (v.has("positive") && v.has("negative")))
+      counts.mixed++;
+    else if (v.has("positive")) counts.positive++;
+    else if (v.has("negative")) counts.negative++;
+    else counts.neutral++;
+  }
+  const reasons = (key: "benefit" | "drawback") => observations.flatMap(o =>
+    o[key] ? [{ summary: o[key], evidence: [{ platform: o.platform, author: o.author, date: o.date, url: o.url, quote: o[key] }] }] : []
+  );
+  const data = {
+    positives: reasons("benefit"),
+    negatives: reasons("drawback"),
+    unavailableSources,
+    platforms: [...new Set(observations.map(o => o.platform))],
+    status:
+      authors.size === 0
+        ? (unavailableSources.length ? "unavailable" : "empty")
+        : authors.size < 5
+          ? "insufficient"
+          : "ready",
+    sampleSize: authors.size,
+    positiveRate: authors.size ? counts.positive / authors.size : null,
+    counts,
+    windowDays: 90,
+    checkedAt: new Date().toISOString(),
+    observations,
+  };
+  await db()`UPDATE products SET feedback=${db().json(data)} WHERE id=${p.id} AND EXISTS(SELECT 1 FROM jobs WHERE lease=${lease})`;
+}
+type Listing<T> = { data: T[]; nextCursor?: string };
+async function monitor(sql: TransactionSql, p: Product, reconcile: boolean, publicTarget: boolean) {
+  const [saved] =
+    await sql`SELECT 1 FROM library WHERE product_id=${p.id} LIMIT 1`;
+  if (!saved || !publicTarget) {
+    if (p.monitor_id) {
+      await exa(
+        "/monitors/" + encodeURIComponent(p.monitor_id),
+        undefined,
+        "DELETE",
+      );
+      await sql`UPDATE products SET monitor_id=null,monitor_secret=null WHERE id=${p.id}`;
+    }
+    if (p.monitor_id || !reconcile) return;
+  }
+  if (p.monitor_id) {
+    // Replay missed deliveries since the last committed run.
+    let cursor = "",
+      pages = 0;
+    do {
+      const list = await exa<Listing<Run>>(
+        "/monitors/" +
+          encodeURIComponent(p.monitor_id) +
+          "/runs?limit=100" +
+          (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
+      ).catch(error => {
+        if (error instanceof ProviderError && error.status === 404) return null;
+        throw error;
+      });
+      if (!list) {
+        await sql`UPDATE products SET monitor_id=null, monitor_secret=null WHERE id=${p.id} AND monitor_id=${p.monitor_id}`;
+        await sql`UPDATE jobs SET reconcile_requested=true WHERE product_id=${p.id} AND kind='monitor'`;
+        return;
+      }
+      for (const run of list.data) {
+        if (run.status !== "completed") continue;
+        const [seen] =
+          await sql`SELECT 1 FROM monitor_runs WHERE monitor_id=${p.monitor_id} AND run_id=${run.id}`;
+        if (seen) continue;
+        const full = await exa<Run>(
+          "/monitors/" +
+            encodeURIComponent(p.monitor_id) +
+            "/runs/" +
+            encodeURIComponent(run.id),
+        );
+        await ingest(p, full, sql);
+      }
+      cursor = list.nextCursor || "";
+      pages++;
+    } while (cursor && pages < 10);
+    return;
+  }
+  const url = new URL("/api/webhooks/exa", process.env.NEXTAUTH_URL);
+  if (url.protocol !== "https:")
+    throw Error("Monitor needs public HTTPS NEXTAUTH_URL");
+  // After an ambiguous create, remove orphaned monitors for this exact installation and product.
+  let cursor = "";
+  if (reconcile)
+    do {
+      const list: Listing<{
+        id: string;
+        metadata?: { toolId?: string };
+        webhook?: { url?: string };
+      }> = await exa(
+        "/monitors?limit=100" +
+          (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""),
+      );
+      for (const old of list.data)
+        if (old.metadata?.toolId === p.id && old.webhook?.url === url.href) {
+          await exa(
+            "/monitors/" + encodeURIComponent(old.id),
+            undefined,
+            "DELETE",
+          );
+        }
+      cursor = list.nextCursor || "";
+    } while (cursor);
+  if (!saved || !publicTarget) return;
+  const created = await exa<{ id: string; webhookSecret: string }>(
+    "/monitors",
+    {
+      name: "Toolbox " + p.url,
+      metadata: { toolId: p.id },
+      trigger: { type: "interval", period: "1d" },
+      webhook: { url: url.href, events: ["monitor.run.completed"] },
+      search: {
+        query:
+          "Official new features and version releases specifically for " +
+          p.url +
+          ". Return dated release announcements only.",
+        includeDomains: [p.domain],
+        numResults: 10,
+      },
+      outputSchema: {
+        type: "object",
+        properties: {
+          updates: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                url: { type: "string" },
+                title: { type: "string" },
+                kind: { type: "string", enum: ["feature", "update"] },
+              },
+              required: ["url", "title", "kind"],
+            },
+          },
+        },
+        required: ["updates"],
+      },
+    },
+  );
+  if (!created.id || !created.webhookSecret)
+    throw Error("Missing monitor credentials");
+  await sql`UPDATE products SET monitor_id=${created.id},monitor_secret=${created.webhookSecret} WHERE id=${p.id} AND monitor_id IS NULL`;
+}
+export async function ingest(p: Product, run: Run, tx?: TransactionSql) {
+  if (run.monitorId !== p.monitor_id || run.status !== "completed" || !run.id)
+    return;
+  if (!run.output || !Array.isArray(run.output.results))
+    throw Error("Missing run output");
+  const results = run.output.results,
+    updates = run.output.content?.updates;
+  if (results.length && !Array.isArray(updates))
+    throw Error("Missing structured updates");
+  const sources = new Map(results.map(page => [safe(page.url)?.href, page]));
+  const persist = async (sql: TransactionSql) => {
+    const [current] = await sql`SELECT id FROM products WHERE id=${p.id} AND monitor_id=${run.monitorId} FOR UPDATE`;
+    if (!current) return;
+    const inserted =
+      await sql`INSERT INTO monitor_runs(monitor_id,run_id) VALUES(${run.monitorId},${run.id}) ON CONFLICT DO NOTHING RETURNING run_id`;
+    if (!inserted.length) return;
+    for (const event of updates || []) {
+      const u = safe(event.url),
+        source = sources.get(u?.href ?? "");
+      if (
+        !u ||
+        !source ||
+        !official(p, u) ||
+        !event.title ||
+        !["feature", "update"].includes(event.kind)
+      )
+        continue;
+      const published = Date.parse(source.publishedDate || "");
+      const [previous] = await sql`SELECT fingerprint FROM events WHERE product_id=${p.id} AND ${u.href}=ANY(sources) ORDER BY at,id LIMIT 1`;
+      const version = event.title.match(/(?:\bv|\bversion\s+|\brelease\s+)(\d+\.\d+(?:\.\d+)*(?:-[\w.-]+)?)/i)?.[1];
+      const fingerprint = previous?.fingerprint ?? (version ? "version:" + version.toLowerCase() : u.href);
+      await sql`INSERT INTO events(fingerprint,sources,product_id,url,title,kind,at,basis) VALUES(${fingerprint},ARRAY[${u.href}]::text[],${p.id},${u.href},${event.title.slice(0, 600)},${event.kind},${new Date(Number.isFinite(published) ? published : Date.now())},${Number.isFinite(published) ? "reported" : "discovered"}) ON CONFLICT(product_id,fingerprint) DO UPDATE SET sources=ARRAY(SELECT DISTINCT unnest(events.sources || EXCLUDED.sources))`;
+    }
+    await sql`UPDATE products SET last_checked=now() WHERE id=${p.id}`;
+  };
+  if (tx) await persist(tx);
+  else await db().begin(persist);
+}
+export async function processJob() {
+  const sql = db();
+  const productScope = process.env.TOOLBOX_WORKER_PRODUCT_ID || null;
+  const [job] =
+    await sql`UPDATE jobs j SET reconcile_requested=false,attempts=attempts+1,lease=gen_random_uuid(),due=now()+interval '10 minutes' FROM
+ (SELECT product_id,kind FROM jobs WHERE due<=now()
+ AND (${productScope}::uuid IS NULL OR product_id=${productScope}::uuid)
+ ORDER BY due FOR UPDATE SKIP LOCKED LIMIT 1) q
+ WHERE (j.product_id,j.kind)=(q.product_id,q.kind) RETURNING j.*`;
+  if (!job) return false;
+  try {
+    const [p] = await sql<
+      Product[]
+    >`SELECT id,url,name,domain,monitor_id,detail->>'githubUrl' AS repo_url FROM products WHERE id=${job.product_id}`;
+    // Keep query values and private sharing paths out of all provider requests.
+    const target = new URL(p.url);
+    const publicTarget = !target.search && !/(?:^|\/)(?:invite|share|token|auth|reset|join|magic|callback)(?:\/|$)|[a-zA-Z0-9_-]{32,}/i.test(decodeURIComponent(target.pathname));
+    if (job.kind === "monitor") {
+      await sql.begin(async tx => {
+        await tx`SELECT pg_advisory_xact_lock(hashtextextended(${p.id},1))`;
+        const [current] = await tx<Product[]>`SELECT id,url,name,domain,monitor_id FROM products WHERE id=${p.id} AND EXISTS(SELECT 1 FROM jobs WHERE lease=${job.lease})`;
+        if (current) await monitor(tx, current, job.attempts > 1, publicTarget);
+      });
+    }
+    else if (!publicTarget) throw Error("Private URL excluded from enrichment");
+    else if (job.kind === "metadata") await metadata(p, job.lease);
+    else await feedback(p, job.lease);
+    await sql`UPDATE jobs SET attempts=0,lease=null,last_error=null,due=CASE WHEN reconcile_requested THEN now() WHEN ${job.kind} = 'feedback' THEN 'infinity'::timestamptz ELSE now()+${job.kind === "monitor" ? "1 day" : "7 days"}::interval END WHERE lease=${job.lease}`;
+  } catch (e) {
+    const updated = await sql`UPDATE jobs SET lease=null,last_error=${String(e).slice(0, 200)},due=greatest(${e instanceof ProviderError ? e.retryAt : null}::timestamptz,now()+make_interval(mins=>least(1440,power(2,least(attempts,11))::int))) WHERE lease=${job.lease} RETURNING lease`;
+    if (updated.length && job.kind === "feedback")
+      await sql`UPDATE products SET feedback=feedback || '{"status":"unavailable"}'::jsonb WHERE id=${job.product_id}`;
+  }
+  return true;
+}

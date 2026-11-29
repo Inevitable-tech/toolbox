@@ -1,0 +1,18 @@
+import { Fault, handle, json } from "../../../../lib/server/base";
+import { processJob } from "../../../../lib/server/exa";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+export function GET(req: Request) {
+  return handle(async () => {
+    if (
+      !process.env.CRON_SECRET ||
+      req.headers.get("authorization") !== "Bearer " + process.env.CRON_SECRET
+    )
+      throw new Fault(401, "Unauthorized");
+    const start = Date.now();
+    let processed = 0;
+    while (processed < 12 && Date.now() - start < 50000 && (await processJob()))
+      processed++;
+    return json({ processed });
+  });
+}

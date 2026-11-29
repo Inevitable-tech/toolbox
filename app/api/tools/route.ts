@@ -1,0 +1,41 @@
+import {
+  canonical,
+  Fault,
+  handle,
+  json,
+  owner,
+  payload,
+} from "../../../lib/server/base";
+import { catalog, member } from "../../../lib/server/library";
+import { write, wakeMonitor } from "../../../lib/server/write";
+export function GET(req: Request) {
+  return handle(async () => json({ tools: await catalog(await owner(req)) }));
+}
+export function POST(req: Request) {
+  return handle(async () => {
+    const who = await owner(req),
+      u = canonical((await payload(req)).url);
+    const { id, created } = await write(who, async (sql) => {
+      await sql`SELECT pg_advisory_xact_lock(hashtextextended(${u.href},0))`;
+      const [alias] = await sql`SELECT product_id AS id FROM product_aliases WHERE url=${u.href}`;
+      // Older installations may have saved www, tracking, or repository spelling variants.
+      const legacy = alias ? [] : await sql`SELECT id,url FROM products WHERE domain IN (${u.hostname},${"www."+u.hostname}) ORDER BY created_at,id`;
+      const existing = alias ?? legacy.find(row => {
+        try { return canonical(row.url).href === u.href; } catch { return false; }
+      });
+      const p = existing ?? (
+        await sql`INSERT INTO products(url,domain,name) VALUES(${u.href},${u.hostname},${u.hostname === "github.com" ? u.pathname.slice(1) : u.hostname}) ON CONFLICT(url) DO UPDATE SET url=EXCLUDED.url RETURNING id`)[0];
+      await sql`INSERT INTO product_aliases(url,product_id) VALUES(${u.href},${p.id}) ON CONFLICT DO NOTHING`;
+      const saved =
+        await sql`INSERT INTO library(owner,product_id) VALUES(${who},${p.id}) ON CONFLICT DO NOTHING RETURNING product_id`;
+      await sql`INSERT INTO jobs(product_id,kind) SELECT ${p.id},k FROM unnest(ARRAY['metadata','feedback','monitor']) k ON CONFLICT DO NOTHING`;
+      if (saved.length) {
+        const [count] = await sql`SELECT count(*)::int AS n FROM library WHERE owner=${who}`;
+        if (count.n > 5000) throw new Fault(429, "Library limit reached");
+        await wakeMonitor(sql, p.id);
+      }
+      return { id: p.id, created: saved.length > 0 };
+    });
+    return json({ tool: await member(who, id), created }, created ? 201 : 200);
+  });
+}
