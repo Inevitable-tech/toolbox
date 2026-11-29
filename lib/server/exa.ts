@@ -6,7 +6,7 @@ import { canonical, db } from "./base";
 import { research, reviewPosts, useWorkflow } from "./research-workflow";
 import { getDomain } from "tldts";
 import { repository, githubThreads, organizationIssues, originalDevPost, affiliatedReporter } from "./community";
-import { briefSummary, productBriefSource, productEvidence, review, reviewSummary, screenshot, selectProductBrief } from "./enrichment";
+import { briefSummary, productBriefSource, productEvidence, productEvidenceLimit, retainProductBrief, review, reviewSummary, screenshot, selectProductBrief } from "./enrichment";
 import { releaseDetails, releaseSummary } from "./release-details";
 import { isPublicTarget } from "./public-target";
 
@@ -82,12 +82,13 @@ function official(p: Pick<Product, "url">, u: URL) {
     (!path || u.pathname === path || u.pathname.startsWith(path + "/"))
   );
 }
-export async function metadata(p: Product, lease: string) {
+export async function readProductBrief(p: Pick<Product, "url" | "name">) {
+  if (!isPublicTarget(p.url)) throw Error("Private URL excluded from enrichment");
   const workflow = useWorkflow();
   const target = canonical(p.url);
   const contentOptions = {
     summary: workflow ? undefined : briefSummary,
-    text: { maxCharacters: 3500 },
+    text: { maxCharacters: productEvidenceLimit },
     extras: { links: 100 },
   };
   const extract = async (page: Page): Promise<Page> => {
@@ -100,23 +101,34 @@ export async function metadata(p: Product, lease: string) {
   const { results } = await exa<{ results: Page[] }>("/contents", { ids: [p.url], ...contentOptions });
   const page = results.find((r) => safe(r.url)?.href === target.href);
   if (!page) throw Error("Official page unavailable");
-  const productBrief = await selectProductBrief(await extract(page), async () => {
-    const linked = productBriefSource(target, (page.extras?.links ?? []).map(url => ({ url })));
-    if (linked) {
+  const officialLinks = page.extras?.links ?? [];
+  async function* findAlternates() {
+    const linked = productBriefSource(target, officialLinks.map(url => ({ url })));
+    const linkedKey = linked && safe(linked.href)?.href;
+    if (linked && linkedKey) {
       const content = await exa<{ results: Page[] }>("/contents", { ids: [linked.href], ...contentOptions });
-      const candidate = content.results.find(r => safe(r.url)?.href === linked.href);
-      if (candidate) return extract(candidate);
+      const candidate = content.results.find(r => safe(r.url)?.href === linkedKey);
+      if (candidate) yield await extract(candidate);
     }
     const search = await exa<{ results: Page[] }>("/search", {
-      query: `${target.hostname} ${p.name} official about product features`,
+      query: `${target.hostname} ${p.name} official product features documentation examples workflows`,
       includeDomains: [target.hostname],
       numResults: 5,
       contents: contentOptions,
     });
-    const source = productBriefSource(target, search.results.filter(r => productEvidence(r.text || "").trim()));
-    const candidate = search.results.find(r => r.url === source?.href);
-    if (candidate) return extract(candidate);
-  });
+    const candidates = search.results.filter(r =>
+      (!linkedKey || safe(r.url)?.href !== linkedKey) && productEvidence(r.text || "").trim()
+    );
+    const source = productBriefSource(target, candidates);
+    const candidate = candidates.find(r => source && URL.parse(r.url)?.href === source.href);
+    if (candidate) yield await extract(candidate);
+  }
+  const productBrief = await selectProductBrief(await extract(page), findAlternates);
+  return { page, productBrief };
+}
+
+export async function metadata(p: Product, lease: string) {
+  const { page, productBrief } = await readProductBrief(p);
   const links = (page.extras?.links || []).map(safe);
   const repo = githubRepo(p.url);
   let websiteUrl: string | undefined;
@@ -145,13 +157,19 @@ export async function metadata(p: Product, lease: string) {
       /^\/(?!intent|share|home)[\w]+\/?$/.test(u.pathname),
   )?.href;
   const detail = {
-    ...productBrief,
     bannerUrl: repo ? githubCover(repo) : await screenshot(canonical(p.url)),
     websiteUrl,
     githubUrl: githubUrl || null,
     xUrl: xUrl || null,
   };
-  await db()`UPDATE products SET name=${name},detail=${db().json(detail)} WHERE id=${p.id} AND EXISTS(SELECT 1 FROM jobs WHERE lease=${lease})`;
+  await db().begin(async sql => {
+    const [current] = await sql`SELECT detail FROM products WHERE id=${p.id} AND
+      EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease}) FOR UPDATE`;
+    if (!current) return;
+    const refreshed = { ...retainProductBrief(current.detail, productBrief), ...detail };
+    await sql`UPDATE products SET name=${name},detail=${sql.json(refreshed)} WHERE id=${p.id} AND
+      EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease})`;
+  });
 }
 export async function feedback(p: Product, lease: string) {
   const since = new Date(Date.now() - 90 * 86400000).toISOString();

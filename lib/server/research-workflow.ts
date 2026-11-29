@@ -3,7 +3,7 @@ import { Agent } from "@mastra/core/agent";
 import { createTool } from "@mastra/core/tools";
 import { createStep, createWorkflow } from "@mastra/core/workflows";
 import { z } from "zod";
-import { briefInstructions } from "./enrichment.ts";
+import { briefInstructions, productEvidenceLimit } from "./enrichment.ts";
 import type { Page } from "./exa";
 import { canonicalizeUrl } from "../url-parser.ts";
 
@@ -98,7 +98,7 @@ export async function research(
           evidence.set(url, {
             ...page,
             url: source === "official" ? page.url : url,
-            text: (page.text || "").slice(0, source === "official" ? 3500 : 6000),
+            text: (page.text || "").slice(0, source === "official" ? productEvidenceLimit : 6000),
           });
         }
         completed.add(source);
