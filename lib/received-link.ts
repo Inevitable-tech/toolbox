@@ -1,5 +1,13 @@
 import { canonicalizeUrl } from "./url-parser.ts";
 
+export const SHARE_RECEIPT_KEY = "toolbox:share-receipt";
+
+export function consumeShareReceipt(hash: string, storage: Pick<Storage, "getItem" | "removeItem">) {
+  if (storage.getItem(SHARE_RECEIPT_KEY) !== hash) return false;
+  storage.removeItem(SHARE_RECEIPT_KEY);
+  return true;
+}
+
 export function receivedLink(hash: string) {
   if (!hash.startsWith("#receive=")) return undefined;
   const fields = new URLSearchParams(hash.slice(9));

@@ -288,9 +288,10 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
-  if (request.method === "POST" && request.mode === "navigate" &&
+  if (request.method === "POST" && request.mode === "navigate" && request.destination === "document" &&
       sameOrigin && url.pathname === "/receive") {
-    event.respondWith((async () => {
+    // The server can validate Fetch Metadata before authorizing automatic import.
+    event.respondWith(fetch(request.clone()).catch(async () => {
       const form = await request.formData();
       const fragment = new URLSearchParams();
       for (const key of ["url", "text", "title"]) {
@@ -298,7 +299,7 @@ self.addEventListener("fetch", (event) => {
         if (typeof value === "string") fragment.set(key, value.slice(0, 8192));
       }
       return Response.redirect(self.location.origin + "/#receive=" + fragment.toString(), 303);
-    })());
+    }));
     return;
   }
   if (request.method !== "GET") return;

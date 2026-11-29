@@ -1,6 +1,6 @@
 import { boundedBody, Fault } from "@/lib/server/base";
+import { shareReceiptResponse } from "@/lib/server/share-receipt";
 
-// The redirect only drafts a link. Account and quota checks run when the user saves.
 export async function POST(request: Request) {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/x-www-form-urlencoded") {
     return new Response("Unsupported share format", { status: 415 });
@@ -13,10 +13,7 @@ export async function POST(request: Request) {
       const value = form.get(key);
       if (value !== null) fragment.set(key, value.slice(0, 8192));
     }
-    return new Response(null, {
-      status: 303,
-      headers: { Location: "/#receive=" + fragment, "Cache-Control": "no-store" },
-    });
+    return shareReceiptResponse(request, fragment);
   } catch (error) {
     if (!(error instanceof Fault)) throw error;
     return new Response(error.message, { status: error.status });

@@ -292,13 +292,25 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     return homeScrollRef.current;
   }, []);
 
-  // Register Service Worker & track online/offline status
+  // Track connectivity and check for worker updates when the app resumes.
   React.useEffect(() => {
     const initialOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
     setIsOnline(initialOnline);
     wasOfflineRef.current = !initialOnline;
 
-    const handleOnline = () => setIsOnline(true);
+    let registration: ServiceWorkerRegistration | undefined;
+    let lastUpdateCheck = 0;
+    const checkForWorkerUpdate = () => {
+      if (!registration || !navigator.onLine || document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastUpdateCheck < 60_000) return;
+      lastUpdateCheck = now;
+      void registration.update().catch(() => undefined);
+    };
+    const handleOnline = () => {
+      setIsOnline(true);
+      checkForWorkerUpdate();
+    };
     const handleOffline = () => {
       wasOfflineRef.current = true;
       setIsOnline(false);
@@ -308,14 +320,16 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("offline", handleOffline);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Non-fatal in dev/unsupported contexts
-      });
+      document.addEventListener("visibilitychange", checkForWorkerUpdate);
+      void navigator.serviceWorker.register("/sw.js").then((registered) => {
+        registration = registered;
+      }).catch(() => undefined);
     }
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      document.removeEventListener("visibilitychange", checkForWorkerUpdate);
     };
   }, []);
 
