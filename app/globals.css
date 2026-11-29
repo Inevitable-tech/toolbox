@@ -196,71 +196,112 @@
   image-rendering: pixelated;
 }
 
-/* Preserved Elastic Tactile Pill Search — calibrated to cool mineral paper */
-.search-pill-surface {
-  background-color: #e7edf5;
-  border: 1px solid #ced8e6;
+/* Composer search — one calm surface, input on top, quiet action row below */
+.search-composer {
+  background-color: var(--card, #ffffff);
+  border: 1px solid #d9e0ea;
   box-shadow:
-    0 8px 22px -12px rgba(15, 23, 38, 0.14),
-    0 1px 2px rgba(15, 23, 38, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
-.search-pill-surface:hover {
-  border-color: #b8c7dc;
-}
-
-.search-pill-surface:focus-within {
-  background-color: #ffffff;
-  border-color: var(--brand-border);
-  box-shadow:
-    0 12px 28px -13px rgba(29, 78, 216, 0.16),
-    0 0 0 3px rgba(29, 78, 216, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-
-.search-orb-btn {
-  background-color: #e7edf5;
-  border: 1px solid transparent;
-  color: #5b6a80;
-  box-shadow: none;
-  /* Reveal stagger applies to transform/opacity only; color/press feedback is never delayed */
+    0 6px 20px -12px rgba(15, 23, 38, 0.16),
+    0 1px 2px rgba(15, 23, 38, 0.04);
   transition:
-    transform var(--dur-base) var(--ease-out) var(--orb-delay, 0ms),
-    opacity var(--dur-base) var(--ease-out) var(--orb-delay, 0ms),
-    background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease,
-    color var(--dur-fast) ease,
-    box-shadow var(--dur-fast) ease;
-}
-
-.search-orb-btn[data-revealed="false"] {
-  opacity: 0;
-  transform: scale(0.9);
-  transition-duration: 120ms;
-}
-
-.search-orb-btn[data-revealed="true"]:active {
-  transform: scale(0.94);
-  transition-duration: var(--dur-press);
-  transition-delay: 0ms;
+    box-shadow var(--dur-base) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .search-orb-btn:hover {
-    background-color: #f4f7fb;
-    border-color: #c5d2e3;
-    color: #0f1726;
+  .search-composer:hover {
+    border-color: #c8d2e0;
   }
 }
 
-.search-orb-btn[data-active="true"] {
-  background-color: #ffffff;
+/* Focus: a quiet lift (slightly darker edge, deeper shadow), no glow ring */
+.search-composer:focus-within {
+  border-color: #b4c1d4;
+  box-shadow:
+    0 12px 32px -16px rgba(15, 23, 38, 0.26),
+    0 1px 2px rgba(15, 23, 38, 0.06);
+}
+
+.search-composer textarea:focus-visible {
+  outline: none;
+}
+
+/* Conditional composer items: interruptible transitions, enter via @starting-style,
+   exit faster than enter. Transform + opacity only, so neighbours never reflow. */
+.composer-presence {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+@starting-style {
+  .composer-presence[data-state="open"] {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.composer-presence[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.94);
+  transition-duration: 120ms;
+  pointer-events: none;
+}
+
+/* The `/` hint is meaningless while typing into the box */
+.search-composer:focus-within .composer-kbd {
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+.composer-icon-btn {
+  color: #5b6a80;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.composer-plus {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+[aria-pressed="true"] > .composer-plus {
+  transform: rotate(45deg);
+}
+
+.composer-icon-btn.is-active {
+  background-color: var(--brand-soft);
   border-color: var(--brand-border);
   color: var(--brand-ink);
-  box-shadow:
-    0 8px 22px -10px rgba(29, 78, 216, 0.24),
-    0 1px 3px rgba(15, 23, 38, 0.07);
+}
+
+.composer-send {
+  background-color: var(--brand);
+  color: #ffffff;
+  transition:
+    background-color var(--dur-fast) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .composer-icon-btn:hover {
+    background-color: #eef2f7;
+    color: #0f1726;
+  }
+  .composer-icon-btn.is-active:hover {
+    background-color: var(--brand-soft);
+    color: var(--brand-ink);
+  }
+  .composer-send:hover:not(:disabled) {
+    background-color: var(--brand-hover);
+  }
+}
+
+.composer-icon-btn:active,
+.composer-send:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 @keyframes event-highlight-pulse {
@@ -283,25 +324,6 @@
 }
 
 /* ---------- Micro-motion primitives ---------- */
-
-/* Pill morph between wide resting state and contracted state */
-.pill-morph {
-  transition:
-    max-width var(--dur-morph) var(--ease-out),
-    border-radius var(--dur-morph) var(--ease-out),
-    box-shadow var(--dur-fast) ease,
-    background-color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease;
-}
-
-/* Shortcut orb rail: width/margin morph in step with the pill, opacity cue survives reduced motion */
-.orb-rail {
-  transition:
-    max-width var(--dur-morph) var(--ease-out),
-    max-height var(--dur-morph) var(--ease-out),
-    margin var(--dur-morph) var(--ease-out),
-    opacity var(--dur-base) ease;
-}
 
 /* Touch: expand hit areas of small text controls to 44px without moving layout */
 @media (pointer: coarse) {
@@ -434,23 +456,14 @@
   background-clip: content-box;
 }
 
-.search-pill-surface:focus-within kbd {
-  visibility: hidden;
-}
-
 :where(button, a, select, input, textarea):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
-.search-pill-surface textarea:focus-visible {
-  outline: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   /* Reduced motion keeps opacity/colour cues that explain state, drops movement and size morphs */
   .pill-motion,
-  .pill-morph,
   .event-highlight {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
@@ -461,11 +474,15 @@
     transform: none !important;
   }
 
-  .search-orb-btn,
-  .search-orb-btn[data-revealed="false"],
-  .search-orb-btn[data-revealed="true"]:active {
+  /* Composer: keep the fades and the end state of `+` -> x, drop scale and rotation motion */
+  .composer-presence,
+  .composer-icon-btn:active,
+  .composer-send:active:not(:disabled),
+  .search-composer:focus-within .composer-kbd {
     transform: none !important;
-    transition-delay: 0ms !important;
+  }
+  .composer-plus {
+    transition: none !important;
   }
 
   .motion-pop,
@@ -483,9 +500,6 @@
   }
   .disclosure-panel[data-open="false"] > .disclosure-inner {
     transition: none;
-  }
-  .orb-rail {
-    transition: opacity var(--dur-fast) ease !important;
   }
   .disclosure-chevron,
   .progress-fill {

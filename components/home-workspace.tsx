@@ -970,7 +970,7 @@ export function HomeWorkspace() {
             </h1>
             <BayerDitherStrip cols={52} rows={3} direction="ltr" className="h-[5px] max-w-[300px]" />
           </div>
-          {/* Tactile Wide Pill Search + Elastic Circular Shortcuts + Single/Bulk URL Import */}
+          {/* Composer search + Single/Bulk URL Import */}
           <div className="space-y-3.5 [&>*]:mx-0">
         <PillSearchBar
           inputRef={inputRef}
@@ -979,14 +979,8 @@ export function HomeWorkspace() {
           onKeyDown={handleInputKeyDown}
           onPaste={handleInputPaste}
           analysis={analysis}
-          scope={scope}
-          onScopeChange={setScope}
           bulkModeHint={bulkModeHint}
           onToggleBulkMode={() => setBulkModeHint((prev) => !prev)}
-          onNavigateFeed={() => {
-            rememberScroll();
-            router.push("/feed");
-          }}
           onSingleUrlAction={handleAddSingleUrl}
           singleSubmitting={singleSubmitting}
           pasteImporting={pasteImporting}
