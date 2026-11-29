@@ -177,6 +177,9 @@ export interface ProductEvent {
   type: ProductEventType;
   title?: string | null;
   summary: string;
+  releaseTitle?: string | null;
+  changes?: string[];
+  demo?: string | null;
   version?: string | null;
   occurredAt?: string | null;
   reportedAt?: string | null;

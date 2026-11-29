@@ -7,6 +7,7 @@ import { research, reviewPosts, useWorkflow } from "./research-workflow";
 import { getDomain } from "tldts";
 import { repository, githubThreads, organizationIssues, originalDevPost, affiliatedReporter } from "./community";
 import { brief, briefSummary, review, reviewSummary, screenshot } from "./enrichment";
+import { releaseDetails, releaseSummary } from "./release-details";
 
 export type Page = {
   url: string;
@@ -71,7 +72,7 @@ function safe(url: unknown) {
     return null;
   }
 }
-function official(p: Product, u: URL) {
+function official(p: Pick<Product, "url">, u: URL) {
   const base = new URL(p.url),
     path = base.pathname.replace(/\/$/, "");
   return (
@@ -421,6 +422,48 @@ export async function ingest(p: Product, run: Run, tx?: TransactionSql) {
   if (tx) await persist(tx);
   else await db().begin(persist);
 }
+
+export async function enrichReleaseDetails() {
+  if (!process.env.EXA_API_KEY) return;
+  const sql = db();
+  const productScope = process.env.TOOLBOX_WORKER_PRODUCT_ID || null;
+  // Claim work before calling the provider so overlapping workers don't re-fetch it.
+  // Unavailable pages become eligible again after a day.
+  const claimed = await sql<{ id: string; url: string; productUrl: string }[]>`
+    WITH candidates AS (
+      SELECT e.id, p.url AS "productUrl"
+      FROM events e JOIN products p ON p.id=e.product_id
+      WHERE NOT (e.presentation ? 'releaseChecked')
+        AND COALESCE((e.presentation->>'releaseRetryAt')::numeric, 0) <= extract(epoch FROM now())
+        AND (${productScope}::uuid IS NULL OR e.product_id=${productScope}::uuid)
+        AND EXISTS (SELECT 1 FROM library l WHERE l.product_id=e.product_id)
+      ORDER BY e.at DESC,e.id DESC
+      LIMIT 6 FOR UPDATE OF e SKIP LOCKED
+    )
+    UPDATE events e SET presentation=e.presentation ||
+      jsonb_build_object('releaseRetryAt', extract(epoch FROM now() + interval '1 day'))
+    FROM candidates c WHERE e.id=c.id RETURNING e.id,e.url,c."productUrl"`;
+  const urls = new Map(claimed.flatMap(row => {
+    const url = safe(row.url);
+    return url && official({ url: row.productUrl }, url) ? [[row.id, url.href] as const] : [];
+  }));
+  if (!urls.size) return;
+
+  const { results } = await exa<{ results: Page[] }>("/contents", {
+    urls: [...new Set(urls.values())],
+    text: { maxCharacters: 16000 },
+    summary: releaseSummary,
+  });
+  const byUrl = new Map(results.map(page => [safe(page.url)?.href, page]));
+  for (const [id, url] of urls) {
+    const page = byUrl.get(url);
+    const details = releaseDetails(page?.summary, page?.text);
+    if (!details) continue;
+    await sql`UPDATE events SET presentation=(${sql.json(details)} || presentation ||
+      '{"releaseChecked":true}'::jsonb) - 'releaseRetryAt' WHERE id=${id}`;
+  }
+}
+
 export async function processJob() {
   const sql = db();
   const productScope = process.env.TOOLBOX_WORKER_PRODUCT_ID || null;

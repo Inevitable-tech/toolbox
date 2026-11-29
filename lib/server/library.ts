@@ -68,7 +68,7 @@ export async function feed(owner: string, params: URLSearchParams) {
   }
   const rows =
     await sql`SELECT e.id,p.id AS "toolId",p.name AS "toolName",p.domain AS "toolDomain",
-    e.title,e.presentation,e.url,e.sources,e.kind,e.at,(e.at < p.created_at) AS "isBackfill",
+    e.title,e.presentation - 'releaseChecked' - 'releaseRetryAt' AS presentation,e.url,e.sources,e.kind,e.at,(e.at < p.created_at) AS "isBackfill",
     e.at::text AS "cursorAt",e.basis ${popular ? sql`, r.score, r.readers` : isTrafficSort(sort) ? sql`, r.score` : sql``}
     FROM events e JOIN products p ON p.id=e.product_id JOIN library l ON l.product_id=p.id
     ${popular ? sql`JOIN LATERAL (SELECT count(*)::int AS readers,

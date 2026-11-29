@@ -757,7 +757,8 @@ export function normalizeProductEvent(raw: unknown): ProductEvent | null {
   }
 
   const presentation = asRecord(r.presentation);
-  const title = asString(presentation.title) ?? asString(r.title);
+  const originalTitle = asString(r.title);
+  const title = asString(presentation.title) ?? asString(presentation.headline) ?? originalTitle;
   const summary =
     asString(presentation.summary ?? r.summary ?? r.description) ?? title ?? "发布了一项产品更新";
 
@@ -769,6 +770,9 @@ export function normalizeProductEvent(raw: unknown): ProductEvent | null {
     type,
     title,
     summary,
+    releaseTitle: title !== originalTitle ? originalTitle : null,
+    changes: asStringArray(presentation.changes),
+    demo: asString(presentation.demo),
     version: asString(r.version),
     occurredAt,
     reportedAt,

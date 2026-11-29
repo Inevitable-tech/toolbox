@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { ProductEvent } from "@/lib/types";
 import { canonicalizeUrl } from "@/lib/url-parser";
 import { cn, formatZhDate } from "@/lib/utils";
@@ -73,6 +74,25 @@ function titleMentionsDomainStem(title: string, domain?: string): boolean {
   return Boolean(stem && stem.length >= 3 && title.toLowerCase().includes(stem));
 }
 
+function EventLink({ url, onClick, children }: {
+  url: string;
+  onClick?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={onClick}
+      className="touch-hit inline-flex items-center gap-1 font-medium text-foreground/80 underline decoration-border underline-offset-2 transition-colors hover:text-[var(--brand-ink)] hover:decoration-[var(--brand)]"
+    >
+      {children}
+      <ExternalLink aria-hidden="true" className="h-3 w-3 opacity-70" />
+    </a>
+  );
+}
+
 export function ProductEventRow({
   event,
   showToolName = false,
@@ -120,6 +140,53 @@ export function ProductEventRow({
 
   const isDetail = variant === "detail";
 
+  const demo = safeUrl(event.demo);
+  const summary = plain(event.summary);
+  const changes = event.changes || [];
+  const showSummary = summary && summary !== title && !changes.includes(summary);
+  const details = (showSummary || changes.length > 0 || video || image || demo) ? (
+    <div className="space-y-3">
+      {showSummary && <p className="text-[13px] leading-relaxed text-muted-foreground">{summary}</p>}
+      {changes.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-[13px] font-semibold">变更记录</p>
+          <ul className="list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-foreground/85">
+            {changes.map(change => <li key={change}>{change}</li>)}
+          </ul>
+        </div>
+      )}
+      {image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image}
+          alt={headline}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="max-h-72 max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)] object-contain"
+        />
+      )}
+      {video && (
+        <video
+          controls
+          preload="none"
+          poster={poster}
+          src={video}
+          className="max-h-72 max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)]"
+        />
+      )}
+      {video && <EventLink url={video}>打开演示视频</EventLink>}
+      {demo && demo !== video && <EventLink url={demo}>打开演示</EventLink>}
+    </div>
+  ) : null;
+  const sourceLinks = sources.map(src => (
+    <React.Fragment key={src.url}>
+      {isDetail && <span aria-hidden="true">·</span>}
+      <EventLink url={src.url} onClick={recordOpen}>
+        公告原文 · {new URL(src.url).hostname.replace(/^www\./, "")}
+      </EventLink>
+    </React.Fragment>
+  ));
+
   return (
     <article
       id={`event-${event.id}`}
@@ -131,55 +198,39 @@ export function ProductEventRow({
     >
       <HeadingTag className="break-words text-[15px] sm:text-[15.5px] font-semibold leading-snug tracking-[-0.014em] text-foreground">
         {showToolName ? (
-          <Link
-            href={href}
-            className="transition-colors hover:text-[var(--brand-ink)]"
-          >
-            {headline}
-          </Link>
+          <Dialog>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="flex w-full items-start justify-between gap-2 text-left transition-colors hover:text-[var(--brand-ink)]"
+              >
+                <span>{headline}</span>
+                <ChevronRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              </button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[85dvh] max-w-xl overflow-y-auto">
+              <div className="space-y-1 pr-7">
+                <DialogTitle className="break-words text-[18px]">{headline}</DialogTitle>
+                <DialogDescription>
+                  {[event.releaseTitle || event.version, formatEventTimeLabel(event)].filter(Boolean).join(" · ")}
+                </DialogDescription>
+              </div>
+              {details || <p className="text-[13px] text-muted-foreground">暂无详细变更记录。</p>}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+                {sourceLinks}
+                <Link href={href} className="touch-hit inline-flex items-center font-medium underline underline-offset-2">
+                  工具动态
+                </Link>
+              </div>
+            </DialogContent>
+          </Dialog>
         ) : (
           headline
         )}
       </HeadingTag>
 
-      {event.summary && plain(event.summary) !== title && (
-        <p className="text-[13px] leading-[1.6] text-muted-foreground">
-          {plain(event.summary)}
-        </p>
-      )}
-
-      {video ? (
-        <div className="space-y-1.5">
-          <video
-            controls
-            preload="none"
-            poster={poster}
-            src={video}
-            className="max-h-72 max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)]"
-          />
-          <div>
-            <a
-              href={video}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="touch-hit inline-flex items-center gap-1 text-[12px] text-muted-foreground underline underline-offset-2 transition-colors hover:text-[var(--brand-ink)]"
-            >
-              <span>打开演示视频</span>
-              <ExternalLink aria-hidden="true" className="h-3 w-3 opacity-70" />
-            </a>
-          </div>
-        </div>
-      ) : (
-        image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={image}
-            alt={headline}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            className="max-h-72 max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)] object-contain"
-          />
-        )
+      {isDetail ? details : showSummary && (
+        <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{summary}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] text-muted-foreground">
@@ -240,24 +291,7 @@ export function ProductEventRow({
           </>
         )}
 
-        {sources.map((src) => {
-          const host = new URL(src.url).hostname.replace(/^www\./, "");
-          return (
-            <React.Fragment key={src.url}>
-              {isDetail && <span aria-hidden="true">·</span>}
-              <a
-                href={src.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={recordOpen}
-                className="touch-hit inline-flex items-center gap-1 font-medium text-foreground/80 underline decoration-border underline-offset-2 transition-colors hover:text-[var(--brand-ink)] hover:decoration-[var(--brand)]"
-              >
-                <span>公告原文 · {host}</span>
-                <ExternalLink aria-hidden="true" className="h-2.5 w-2.5 opacity-65" />
-              </a>
-            </React.Fragment>
-          );
-        })}
+        {sourceLinks}
       </div>
     </article>
   );
