@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { githubRepo } from "@/lib/github-repo";
 import { catalogUrlKey } from "@/lib/library-view";
 import { syncPendingImportsQueue } from "@/lib/api/bulk-import";
 import {
@@ -338,34 +339,37 @@ export function ToolboxProvider({ children }: { children: React.ReactNode }) {
       const existingCanonicals = new Set(catalogTools.map((t) => catalogUrlKey(t.canonicalUrl)));
       const pendingCards: ToolSummary[] = pending
         .filter((p) => !existingCanonicals.has(p.canonicalUrl))
-        .map((p) => ({
-          id: `offline-${encodeURIComponent(p.canonicalUrl)}`,
-          name: p.domain,
-          domain: p.domain,
-          canonicalUrl: p.canonicalUrl,
-          displayUrl: p.rawUrl,
-          aliases: [],
-          tagline: null,
-          summary: "离线暂存，恢复联网后自动提交并补全资料",
-          useCases: [],
-          features: [],
-          screenshotUrl: null,
-          screenshotCapturedAt: null,
-          links: {
-            website: p.canonicalUrl.includes("github.com/") ? null : p.canonicalUrl,
-            github: p.canonicalUrl.includes("github.com/") ? p.canonicalUrl : null,
-            x: null,
-            repoOnly: p.canonicalUrl.includes("github.com/"),
-          },
-          community: {
-            status: "not_started",
-            sampleCount: 0,
-            positiveRate: null,
-          },
-          enrichmentStatus: "pending",
-          collectedAt: p.createdAt,
-          offlinePending: true,
-        }));
+        .map((p) => {
+          const repoOnly = Boolean(githubRepo(p.canonicalUrl));
+          return {
+            id: `offline-${encodeURIComponent(p.canonicalUrl)}`,
+            name: p.domain,
+            domain: p.domain,
+            canonicalUrl: p.canonicalUrl,
+            displayUrl: p.rawUrl,
+            aliases: [],
+            tagline: null,
+            summary: "离线暂存，恢复联网后自动提交并补全资料",
+            useCases: [],
+            features: [],
+            screenshotUrl: null,
+            screenshotCapturedAt: null,
+            links: {
+              website: repoOnly ? null : p.canonicalUrl,
+              github: repoOnly ? p.canonicalUrl : null,
+              x: null,
+              repoOnly,
+            },
+            community: {
+              status: "not_started",
+              sampleCount: 0,
+              positiveRate: null,
+            },
+            enrichmentStatus: "pending",
+            collectedAt: p.createdAt,
+            offlinePending: true,
+          };
+        });
 
       return sortByCollectedDesc([...pendingCards, ...catalogTools]);
     },
