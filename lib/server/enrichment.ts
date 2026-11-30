@@ -1,6 +1,3 @@
-import sharp from "sharp";
-import { CAPTURE_SAMPLE_HEIGHT, CAPTURE_SAMPLE_WIDTH, isUnusableCapture } from "../screenshot-preview.ts";
-
 const quote = { type: "string", description: "Short complete verbatim passage in the original language, or an empty string." };
 const quotes = { type: "array", items: quote };
 export const productEvidenceLimit = 8000;
@@ -109,24 +106,4 @@ export function review(text: string, summary: unknown, labels: string[]) {
   const excerpt = grounded(data.firsthand, source) || drawback || benefit;
   if (!excerpt) return null;
   return { excerpt, benefit, drawback, sentiment: benefit && drawback ? "mixed" : benefit ? "positive" : drawback ? "negative" : "neutral" };
-}
-export async function screenshot(target: URL) {
-  // The caller supplies a canonical public URL. Never forward a query or credentials.
-  if (target.search || target.username || target.password) return null;
-  // Give entrance animations and content revealed after load time to settle.
-  const url = "https://image.thum.io/get/width/720/crop/640/wait/4/noanimate/" + target.href;
-  try {
-    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15000), cache: "no-store" });
-    if (!response.ok || !/^image\/(?:png|jpeg|webp)\b/i.test(response.headers.get("content-type") || "")) {
-      await response.body?.cancel();
-      return null;
-    }
-    const { data, info } = await sharp(await response.arrayBuffer(), { limitInputPixels: 2_000_000 })
-      .resize(CAPTURE_SAMPLE_WIDTH, CAPTURE_SAMPLE_HEIGHT, { fit: "fill", kernel: "linear" })
-      .toColourspace("srgb")
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    return isUnusableCapture(data, info.width, info.height) ? null : url;
-  } catch { return null; }
 }

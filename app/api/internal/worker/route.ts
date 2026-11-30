@@ -1,6 +1,6 @@
 import { Fault, handle, json } from "../../../../lib/server/base";
 import { logger } from "@sentry/nextjs";
-import { enrichReleaseDetails, processJob } from "../../../../lib/server/exa";
+import { enrichReleaseDetails, processJob, queueMissingWebsiteCover } from "../../../../lib/server/exa";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 export function GET(req: Request) {
@@ -10,6 +10,7 @@ export function GET(req: Request) {
       req.headers.get("authorization") !== "Bearer " + process.env.CRON_SECRET
     )
       throw new Fault(401, "Unauthorized");
+    await queueMissingWebsiteCover();
     const start = Date.now();
     let processed = 0;
     while (processed < 12 && Date.now() - start < 50000 && (await processJob()))
