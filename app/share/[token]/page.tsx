@@ -34,8 +34,10 @@ const ROADMAP_STATUS_LABELS: Record<string, { label: string; toneClass: string }
 const findSharedProduct = cache(async (token: string) => {
   if (!UUID_RE.test(token)) return null;
   const [row] = await db()`
-    SELECT p.id, p.name, p.url, p.domain, p.detail, p.detail->>'description' AS description, p.feedback AS community, p.created_at AS "createdAt"
+    SELECT p.id, p.name, p.url, p.domain, p.detail, p.detail->>'description' AS description, p.feedback AS community, p.created_at AS "createdAt",
+      COALESCE(NULLIF(btrim(p.detail->>'bannerUrl'), ''), '/covers/' || c.id) AS "bannerUrl"
     FROM products p
+    LEFT JOIN website_covers c ON c.product_id = p.id
     JOIN library l ON l.product_id = p.id
     WHERE l.share_token = ${token}
   `;

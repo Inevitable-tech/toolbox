@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { DitherSpecimenCanvas } from "@/components/dither-primitives";
 import { screenshotPreviewState } from "@/lib/screenshot-preview";
 import { cn } from "@/lib/utils";
 
@@ -61,13 +60,8 @@ export function ToolBanner({
         className
       )}
     >
-      {/* Real 4x4 Bayer ordered-dither fallback specimen plate (Prussian ink + Risograph Cobalt) */}
       {!hasVisibleImage && (
-        <DitherSpecimenCanvas
-          seed={domain || name}
-          size={size}
-          className="absolute inset-0 h-full w-full"
-        />
+        <div aria-hidden="true" className="absolute inset-0 bg-[url('/website-placeholder.webp')] bg-cover bg-center" />
       )}
 
       {/* Quiet domain label only when screenshot is absent/failed and distinct from card title */}
@@ -95,7 +89,7 @@ export function ToolBanner({
           className={cn(
             "absolute inset-0 h-full w-full transition-opacity duration-200",
             screenshotUrl.startsWith("https://opengraph.githubassets.com/") ? "object-contain bg-white" : "object-cover",
-            screenshotUrl.startsWith("https://image.thum.io/") ? "object-top" : "object-center",
+            screenshotUrl.startsWith("/covers/") || screenshotUrl.startsWith("https://image.thum.io/") ? "object-top" : "object-center",
             imgState === "loaded" ? "opacity-100" : "opacity-0"
           )}
         />

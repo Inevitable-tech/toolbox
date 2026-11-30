@@ -6,9 +6,9 @@ export async function catalog(owner: string, id?: string) {
   const rows = await sql`SELECT p.id,p.url,p.domain,p.name,p.detail,p.feedback - 'observations' - 'positives' - 'negatives' AS community,
   CASE WHEN p.detail <> '{}'::jsonb OR (j.product_id IS NULL AND NOT l.funded) THEN 'ready' WHEN j.last_error IS NOT NULL AND j.lease IS NULL AND j.due > now() THEN 'failed' ELSE 'pending' END AS "enrichmentStatus",
   p.detail->'features' AS features, p.detail->'useCases' AS "useCases",
-  p.detail->>'bannerUrl' AS "bannerUrl", p.detail->>'description' AS description,
+  COALESCE(NULLIF(btrim(p.detail->>'bannerUrl'), ''), '/covers/' || c.id) AS "bannerUrl", p.detail->>'description' AS description, c.captured_at AS "screenshotCapturedAt",
   l.saved_at AS "savedAt", p.last_checked AS "lastCheckedAt"
-  FROM library l JOIN products p ON p.id=l.product_id LEFT JOIN jobs j ON j.product_id=p.id AND j.kind='metadata' WHERE l.owner=${owner}
+  FROM library l JOIN products p ON p.id=l.product_id LEFT JOIN website_covers c ON c.product_id=p.id LEFT JOIN jobs j ON j.product_id=p.id AND j.kind='metadata' WHERE l.owner=${owner}
   ${id ? sql`AND p.id=${uuid(id)}` : sql``} ORDER BY l.saved_at DESC,p.id`;
   return attachTraffic(rows);
 }

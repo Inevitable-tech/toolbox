@@ -17,13 +17,18 @@ Set `DATABASE_URL`, `NEXTAUTH_URL` (public HTTPS origin), `NEXTAUTH_SECRET`, `GO
 | PATCH, DELETE | /api/tools/[id]/notes | Send id and version. PATCH also takes body. A stale version returns 409 with the current note. |
 | GET | /api/feed | Returns events and nextCursor. Optional query parameters are toolId, kind (feature or update) and cursor. |
 
-Cards contain id, url, domain, name, description, bannerUrl, detail, community, savedAt and lastCheckedAt. Detail includes available official links as githubUrl, xUrl and sourceUrl. The worker requests a first viewport screenshot from [Thum.io](https://www.thum.io/documentation/api/url) and saves the hosted image URL when the renderer returns an image. Capture runs outside the app network. Query-bearing URLs are skipped to avoid sending query tokens. Service failure leaves the banner empty. The provider hosts and caches these screenshots.
+Cards contain id, url, domain, name, description, bannerUrl, detail, community, savedAt and lastCheckedAt. Detail includes available official links as githubUrl, xUrl and sourceUrl. For funded bookmarks with no existing cover, the worker queues a capture using Toolbox’s dedicated [Cloudflare Browser Run worker](../capture-worker). Set `CAPTURE_WORKER_URL` to the HTTPS origin of the deployed Toolbox capture worker and `CAPTURE_WORKER_TOKEN` to its `CAPTURE_TOKEN` secret. Apply migration 006 before deploying the app. The worker stores the validated first viewport JPEG in PostgreSQL. Missing, blocked, or unreadable captures display the bundled placeholder. Provider failures use the existing job retry schedule. Existing cover URLs and GitHub repository previews are retained.
 
 In Exa mode, metadata uses [Exa structured summaries](https://exa.ai/docs/contents/quickstart) and accepts only exact passages from the selected official page. Description, features and useCases share detail.sourceUrl as evidence. Empty fields indicate missing evidence. Exa bills summary generation separately.
 
 Community includes status, checkedAt, windowDays, sampleSize, counts and positiveRate (0 to 1). The configured extractor identifies firsthand experience, benefits and drawbacks in the source language. The worker verifies quoted passages against the post text and requires author, date and platform. Attribution and interpretation still rely on indexed text and model judgment. The detail response includes observations, positives and negatives with original evidence links. unavailableSources names platforms with failed requests or missing content. Zero qualifying authors yields empty after successful searches or unavailable for incomplete coverage. Fewer than five sampled authors yields insufficient. Run fixture tests with Node 22.18 or newer using `node --test lib/server/enrichment.test.mjs`. Notes contain id, toolId, body, version and updatedAt. Events include id, toolId, toolName, title, summary, url, kind, at and basis.
 
 Production verification requires live Google consent, Neon connectivity, an Exa account with Monitors enabled, and reception of a genuine signed completed run. No credentials belong in browser bundles.
+
+
+## Website capture worker
+
+From `capture-worker/`, run `npm ci`, then `npx wrangler deploy`. Set a unique secret of at least 32 characters with `npx wrangler secret put CAPTURE_TOKEN` and configure the matching app variables above. [Cloudflare Browser Run](https://developers.cloudflare.com/browser-run/puppeteer/) provides the browser binding. The worker returns one 1280 × 800 viewport JPEG and reports blocked pages with HTTP 422.
 
 ## Agent enrichment
 

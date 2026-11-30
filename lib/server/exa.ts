@@ -6,9 +6,10 @@ import { canonical, db } from "./base";
 import { research, reviewPosts, useWorkflow } from "./research-workflow";
 import { getDomain } from "tldts";
 import { repository, githubThreads, organizationIssues, originalDevPost, affiliatedReporter } from "./community";
-import { briefSummary, productBriefSource, productEvidence, productEvidenceLimit, retainProductBrief, review, reviewSummary, screenshot, selectProductBrief } from "./enrichment";
+import { briefSummary, productBriefSource, productEvidence, productEvidenceLimit, retainProductBrief, review, reviewSummary, selectProductBrief } from "./enrichment";
 import { releaseDetails, releaseSummary } from "./release-details";
 import { isPublicTarget } from "./public-target";
+import { captureWebsite, captureWorkerConfig } from "./website-capture";
 
 export type Page = {
   url: string;
@@ -157,7 +158,6 @@ export async function metadata(p: Product, lease: string) {
       /^\/(?!intent|share|home)[\w]+\/?$/.test(u.pathname),
   )?.href;
   const detail = {
-    bannerUrl: repo ? githubCover(repo) : await screenshot(canonical(p.url)),
     websiteUrl,
     githubUrl: githubUrl || null,
     xUrl: xUrl || null,
@@ -166,7 +166,11 @@ export async function metadata(p: Product, lease: string) {
     const [current] = await sql`SELECT detail FROM products WHERE id=${p.id} AND
       EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease}) FOR UPDATE`;
     if (!current) return;
-    const refreshed = { ...retainProductBrief(current.detail, productBrief), ...detail };
+    const refreshed = {
+      ...retainProductBrief(current.detail, productBrief),
+      ...detail,
+      bannerUrl: repo ? githubCover(repo) : current.detail?.bannerUrl,
+    };
     await sql`UPDATE products SET name=${name},detail=${sql.json(refreshed)} WHERE id=${p.id} AND
       EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease})`;
   });
@@ -507,12 +511,28 @@ export async function enrichReleaseDetails() {
   }
 }
 
+export async function queueMissingWebsiteCover() {
+  if (!captureWorkerConfig()) return;
+  const productScope = process.env.TOOLBOX_WORKER_PRODUCT_ID || null;
+  await db()`INSERT INTO jobs (product_id,kind)
+    SELECT p.id,'screenshot' FROM products p
+    WHERE NULLIF(btrim(p.detail->>'bannerUrl'), '') IS NULL
+      AND (${productScope}::uuid IS NULL OR p.id=${productScope}::uuid)
+      AND EXISTS (SELECT 1 FROM library l WHERE l.product_id=p.id AND l.funded)
+      AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.product_id=p.id AND j.kind='screenshot')
+      AND NOT EXISTS (SELECT 1 FROM website_covers c WHERE c.product_id=p.id)
+    ORDER BY p.created_at,p.id LIMIT 1
+    ON CONFLICT DO NOTHING`;
+}
+
 export async function processJob() {
   const sql = db();
   const productScope = process.env.TOOLBOX_WORKER_PRODUCT_ID || null;
+  const captureConfig = captureWorkerConfig();
   const [job] =
     await sql`UPDATE jobs j SET reconcile_requested=false,attempts=attempts+1,lease=gen_random_uuid(),due=now()+interval '10 minutes' FROM
  (SELECT product_id,kind FROM jobs candidate WHERE due<=now()
+ AND (candidate.kind<>'screenshot' OR ${Boolean(captureConfig)})
  AND (candidate.kind='monitor' OR EXISTS (SELECT 1 FROM library l WHERE l.funded AND l.product_id=candidate.product_id))
  AND (${productScope}::uuid IS NULL OR product_id=${productScope}::uuid)
  ORDER BY due FOR UPDATE SKIP LOCKED LIMIT 1) q
@@ -531,10 +551,22 @@ export async function processJob() {
         if (current) await monitor(tx, current, job.attempts > 1, publicTarget);
       });
     }
+    else if (job.kind === "screenshot") {
+      if (captureConfig && publicTarget && !githubRepo(p.url)) {
+        const jpeg = await captureWebsite(p.url, captureConfig);
+        if (jpeg) {
+          await sql`INSERT INTO website_covers (product_id,jpeg)
+            SELECT p.id,${jpeg} FROM products p JOIN jobs j ON j.product_id=p.id
+            WHERE p.id=${p.id} AND j.kind='screenshot' AND j.lease=${job.lease}
+              AND NULLIF(btrim(p.detail->>'bannerUrl'), '') IS NULL
+            ON CONFLICT (product_id) DO NOTHING`;
+        }
+      }
+    }
     else if (!publicTarget) throw Error("Private URL excluded from enrichment");
     else if (job.kind === "metadata") await metadata(p, job.lease);
     else await feedback(p, job.lease);
-    await sql`UPDATE jobs SET attempts=0,lease=null,last_error=null,due=CASE WHEN reconcile_requested THEN now() WHEN ${job.kind} = 'feedback' THEN 'infinity'::timestamptz ELSE now()+${job.kind === "monitor" ? "1 day" : "7 days"}::interval END WHERE lease=${job.lease}`;
+    await sql`UPDATE jobs SET attempts=0,lease=null,last_error=null,due=CASE WHEN reconcile_requested THEN now() WHEN ${job.kind} IN ('feedback', 'screenshot') THEN 'infinity'::timestamptz ELSE now()+${job.kind === "monitor" ? "1 day" : "7 days"}::interval END WHERE lease=${job.lease}`;
   } catch (e) {
     logger.warn("Toolbox job will retry", {
       kind: job.kind,
