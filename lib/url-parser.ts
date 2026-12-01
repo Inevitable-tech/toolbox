@@ -9,6 +9,8 @@
  *    while preserving commas inside URL paths and query parameters (e.g. `?coords=12,34` or `/a,b/page`).
  */
 
+import { huggingFaceModel } from "./hugging-face.ts";
+
 const TRACKING_PARAMS = new Set([
   "ref",
   "ref_src",
@@ -377,6 +379,8 @@ export function canonicalizeUrl(rawInput: string): ParsedUrlResult {
 }
 
 function deriveDisplayName(host: string, pathname: string): string {
+  const model = huggingFaceModel(host, pathname);
+  if (model) return model;
   const segments = pathname.split("/").filter(Boolean);
   if ((host === "github.com" || host === "gitlab.com") && segments.length >= 2) {
     return `${segments[0]}/${segments[1]}`;
