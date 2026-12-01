@@ -3,7 +3,23 @@ import test from "node:test";
 import { isTrustedOwnerRequest } from "../lib/server/request-origin.ts";
 import { catalogUrlKey, isUrlEntry, libraryEmptyState } from "../lib/library-view.ts";
 import { analyzeInput } from "../lib/url-parser.ts";
-import { ApiError, formatActionError, toolSaveError } from "../lib/api/client.ts";
+import { ApiError, formatActionError, normalizeToolSummary, toolSaveError } from "../lib/api/client.ts";
+
+test("Hugging Face model saves keep the checkpoint URL, model name and official cover", () => {
+  const url = "https://huggingface.co/poseljacob/Inkling-2-Mini-tweet-v5";
+  const input = analyzeInput(url + "?utm_source=share#model-card", new Map());
+  assert.equal(input.singleUrl?.parsed.canonicalUrl, url);
+  assert.equal(input.singleUrl?.parsed.displayName, "poseljacob/Inkling-2-Mini-tweet-v5");
+
+  const saved = normalizeToolSummary({ url, name: "poseljacob/Inkling-2-Mini-tweet-v5 · Hugging Face" });
+  assert.equal(saved.name, input.singleUrl?.parsed.displayName);
+  assert.equal(saved.links.website, url);
+  assert.equal(saved.screenshotUrl, "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/poseljacob/Inkling-2-Mini-tweet-v5.png");
+
+  for (const path of ["/", "/poseljacob", "/spaces/mteb/leaderboard", "/datasets/poseljacob/tweet-human-vs-ai-v5", "/blog/model-cards"]) {
+    assert.equal(normalizeToolSummary({ url: "https://huggingface.co" + path }).screenshotUrl, null);
+  }
+});
 
 const canonical = "https://tool.inevitable.tech";
 const legacy = "https://web-production-9a271802.up.railway.app";

@@ -1,12 +1,13 @@
 import { logger } from "@sentry/nextjs";
 import { githubCover, githubRepo } from "../github-repo";
+import { huggingFaceCover, huggingFaceModel } from "../hugging-face.ts";
 import type { TransactionSql } from "postgres";
 import { canonical, db } from "./base";
 
 import { research, reviewPosts, useWorkflow } from "./research-workflow";
 import { getDomain } from "tldts";
 import { repository, githubThreads, organizationIssues, originalDevPost, affiliatedReporter } from "./community";
-import { briefSummary, productBriefSource, productEvidence, productEvidenceLimit, retainProductBrief, review, reviewSummary, selectProductBrief } from "./enrichment";
+import { brief, briefSummary, modelCardInstructions, productBriefSource, productEvidence, productEvidenceLimit, retainProductBrief, review, reviewSummary, selectProductBrief } from "./enrichment";
 import { releaseDetails, releaseSummary } from "./release-details";
 import { isPublicTarget } from "./public-target";
 import { captureWebsite, captureWorkerConfig } from "./website-capture";
@@ -87,8 +88,9 @@ export async function readProductBrief(p: Pick<Product, "url" | "name">) {
   if (!isPublicTarget(p.url)) throw Error("Private URL excluded from enrichment");
   const workflow = useWorkflow();
   const target = canonical(p.url);
+  const model = huggingFaceModel(target.hostname, target.pathname);
   const contentOptions = {
-    summary: workflow ? undefined : briefSummary,
+    summary: workflow ? undefined : model ? { ...briefSummary, query: briefSummary.query + " " + modelCardInstructions } : briefSummary,
     text: { maxCharacters: productEvidenceLimit },
     extras: { links: 100 },
   };
@@ -96,12 +98,16 @@ export async function readProductBrief(p: Pick<Product, "url" | "name">) {
     if (!workflow) return page;
     const text = productEvidence(page.text || "");
     if (!text.trim() || text.trim().toLowerCase() === page.title?.trim().toLowerCase()) return page;
-    const result = await research("metadata", { url: page.url, name: p.name }, async () => [{ ...page, text }]);
+    const result = await research("metadata", { url: model ? target.href : page.url, name: model ?? p.name }, async () => [{ ...page, text }]);
     return result.pages.find(r => r.url === page.url) ?? page;
   };
   const { results } = await exa<{ results: Page[] }>("/contents", { ids: [p.url], ...contentOptions });
   const page = results.find((r) => safe(r.url)?.href === target.href);
   if (!page) throw Error("Official page unavailable");
+  if (model) {
+    const card = await extract(page);
+    return { page, productBrief: { ...brief(card.text || "", card.summary), sourceUrl: page.url }, model };
+  }
   const officialLinks = page.extras?.links ?? [];
   async function* findAlternates() {
     const linked = productBriefSource(target, officialLinks.map(url => ({ url })));
@@ -129,7 +135,7 @@ export async function readProductBrief(p: Pick<Product, "url" | "name">) {
 }
 
 export async function metadata(p: Product, lease: string) {
-  const { page, productBrief } = await readProductBrief(p);
+  const { page, productBrief, model } = await readProductBrief(p);
   const links = (page.extras?.links || []).map(safe);
   const repo = githubRepo(p.url);
   let websiteUrl: string | undefined;
@@ -142,7 +148,7 @@ export async function metadata(p: Product, lease: string) {
       }
     } catch { /* The repo still has a public link and social preview. */ }
   }
-  const name = repo || page.title?.split(/ [|–—] /)[0]?.slice(0, 160) || p.name;
+  const name = repo || model || page.title?.split(/ [|–—] /)[0]?.slice(0, 160) || p.name;
   const githubUrl =
     p.domain === "github.com"
       ? p.url
@@ -167,9 +173,9 @@ export async function metadata(p: Product, lease: string) {
       EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease}) FOR UPDATE`;
     if (!current) return;
     const refreshed = {
-      ...retainProductBrief(current.detail, productBrief),
+      ...(model && productBrief.description ? productBrief : retainProductBrief(current.detail, productBrief)),
       ...detail,
-      bannerUrl: repo ? githubCover(repo) : current.detail?.bannerUrl,
+      bannerUrl: repo ? githubCover(repo) : model ? huggingFaceCover(model) : current.detail?.bannerUrl,
     };
     await sql`UPDATE products SET name=${name},detail=${sql.json(refreshed)} WHERE id=${p.id} AND
       EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease})`;

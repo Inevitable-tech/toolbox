@@ -1,4 +1,5 @@
 import { githubCover, githubRepo } from "../github-repo.ts";
+import { huggingFaceCover, huggingFaceModel } from "../hugging-face.ts";
 import type { TrafficSort } from "@/lib/traffic";
 import type {
   CommunityEvidence,
@@ -446,7 +447,10 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
     linksRaw.x ?? detailObj.xUrl ?? r.xUrl ?? r.twitterUrl ?? r.x
   );
   const repo = githubRepo(canonicalUrl);
+  const url = URL.parse(canonicalUrl);
+  const model = url && huggingFaceModel(url.hostname.replace(/^www\./, ""), url.pathname);
   const storedCover = asString(r.bannerUrl ?? detailObj.bannerUrl ?? r.screenshotUrl ?? r.thumbnailUrl);
+  const defaultCover = repo ? githubCover(repo) : model ? huggingFaceCover(model) : null;
   const isCanonicalRepo =
     Boolean(repo) || /^https:\/\/gitlab\.com\//i.test(canonicalUrl);
 
@@ -498,7 +502,7 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   return {
     traffic: (r.traffic as ToolSummary["traffic"]) ?? null,
     id: String(r.id ?? canonicalUrl),
-    name: repo ?? asString(r.name ?? r.title) ?? domain ?? "未命名工具",
+    name: repo ?? model ?? asString(r.name ?? r.title) ?? domain ?? "未命名工具",
     domain,
     canonicalUrl,
     displayUrl: asString(r.displayUrl ?? detailObj.sourceUrl) ?? canonicalUrl,
@@ -507,7 +511,7 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
     summary: description,
     useCases,
     features,
-    screenshotUrl: repo && (!storedCover || storedCover.startsWith("https://image.thum.io/")) ? githubCover(repo) : storedCover,
+    screenshotUrl: defaultCover && (!storedCover || storedCover.startsWith("https://image.thum.io/")) ? defaultCover : storedCover,
     screenshotCapturedAt: asString(
       r.screenshotCapturedAt ?? detailObj.screenshotCapturedAt ?? r.lastCheckedAt
     ),

@@ -1,4 +1,5 @@
 import { FREE_TOOL_SAVE_LIMIT, FUNDED_TOOL_SAVE_LIMIT } from "../../../lib/library-limits";
+import { huggingFaceModel } from "../../../lib/hugging-face";
 import {
   canonical,
   Fault,
@@ -19,6 +20,7 @@ export function POST(req: Request) {
     const account = await ownerAccount(req);
     const who = account.id;
     const u = canonical((await payload(req)).url);
+    const name = huggingFaceModel(u.hostname, u.pathname) ?? (u.hostname === "github.com" ? u.pathname.slice(1) : u.hostname);
     const funded = fundedAccount(account.email);
     const { id, created } = await write(who, async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${u.href},0))`;
@@ -29,7 +31,7 @@ export function POST(req: Request) {
         try { return canonical(row.url).href === u.href; } catch { return false; }
       });
       const p = existing ?? (
-        await sql`INSERT INTO products(url,domain,name) VALUES(${u.href},${u.hostname},${u.hostname === "github.com" ? u.pathname.slice(1) : u.hostname}) ON CONFLICT(url) DO UPDATE SET url=EXCLUDED.url RETURNING id`)[0];
+        await sql`INSERT INTO products(url,domain,name) VALUES(${u.href},${u.hostname},${name}) ON CONFLICT(url) DO UPDATE SET url=EXCLUDED.url RETURNING id`)[0];
       await sql`INSERT INTO product_aliases(url,product_id) VALUES(${u.href},${p.id}) ON CONFLICT DO NOTHING`;
       const saved =
         await sql`INSERT INTO library(owner,product_id,funded) VALUES(${who},${p.id},${funded}) ON CONFLICT DO NOTHING RETURNING product_id`;
