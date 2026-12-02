@@ -6,12 +6,25 @@ import { ArrowRight } from "lucide-react";
 import { PixelToolboxMark } from "@/components/pixel-art";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 
-export function SharedToolMasthead() {
+import { cn } from "@/lib/utils";
+
+export function SharedToolMasthead({
+  label = "公开分享档案",
+  maxWidthClassName = "max-w-[840px]",
+}: {
+  label?: string;
+  maxWidthClassName?: string;
+}) {
   const { user, authLoading } = useToolbox();
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-strong)]/80 bg-background/92 backdrop-blur-md">
-      <div className="mx-auto flex h-[54px] max-w-[840px] items-center justify-between gap-3 px-4 sm:px-6">
+      <div
+        className={cn(
+          "mx-auto flex h-[54px] items-center justify-between gap-3 px-4 sm:px-6",
+          maxWidthClassName
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/"
@@ -31,7 +44,7 @@ export function SharedToolMasthead() {
           />
 
           <span className="truncate font-mono text-[11px] text-muted-foreground">
-            公开分享档案
+            {label}
           </span>
         </div>
 
