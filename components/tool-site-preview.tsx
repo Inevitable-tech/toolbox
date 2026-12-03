@@ -123,9 +123,15 @@ export function ToolSitePreview({
             className="absolute inset-0 overflow-y-auto overscroll-contain bg-[linear-gradient(to_bottom,var(--card)_55%,var(--background))] pt-[env(safe-area-inset-top)] [scrollbar-width:none]"
           >
             <div className="flex min-h-[calc(100%+48px)] flex-col">
-              {hasScreenshot && screenshotUrl ? (
-                <div className="flex flex-1 flex-col bg-card">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+              <div className="relative aspect-[8/5] w-full shrink-0 overflow-hidden bg-[#e7edf6]">
+                {imageState !== "loaded" && (
+                  <div aria-hidden="true" className={cn(
+                    "absolute inset-0 bg-[url('/website-placeholder.webp')] bg-cover bg-center",
+                    !hasScreenshot && "opacity-25"
+                  )} />
+                )}
+                {hasScreenshot && screenshotUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     key={`${screenshotUrl}-${imageAttempt}`}
                     crossOrigin={screenshotUrl.startsWith("https://image.thum.io/") ? "anonymous" : undefined}
@@ -133,27 +139,24 @@ export function ToolSitePreview({
                     alt={`${name} 官网截图`}
                     onLoad={(event) => setCheckedImage({ url: screenshotUrl, state: screenshotPreviewState(event.currentTarget) })}
                     onError={() => setCheckedImage({ url: screenshotUrl, state: "error" })}
-                    className={cn("block h-auto w-full", imageState !== "loaded" && "invisible")}
+                    className={cn("absolute inset-0 h-full w-full object-contain object-top motion-safe:transition-opacity", imageState !== "loaded" && "opacity-0")}
                   />
-                  <div aria-hidden="true" className="relative min-h-[calc(256px+env(safe-area-inset-bottom))] flex-1 overflow-hidden bg-[linear-gradient(to_bottom,var(--card),var(--background))]">
-                    <DitherSpecimenCanvas
-                      seed={domain || name}
-                      size="detail"
-                      className="absolute inset-0 size-full opacity-15 [mask-image:linear-gradient(transparent,black_80%)]"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="relative flex-1 overflow-hidden bg-[#e7edf6] px-4 pt-[clamp(2rem,30dvh,24rem)]">
-                  <div aria-hidden="true" className="absolute inset-0 bg-[url('/website-placeholder.webp')] bg-cover bg-center opacity-25" />
-                  <div className="relative mx-auto w-fit rounded-xl border border-border bg-card px-4 py-2 text-center shadow-sm">
+                ) : (
+                  <div className="relative mx-auto mt-[clamp(1rem,12vw,12rem)] w-fit rounded-xl border border-border bg-card px-4 py-2 text-center shadow-sm">
                     <p className="text-[13px] text-muted-foreground">暂无官网截图</p>
                     <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-[var(--brand-ink)]">
                       在浏览器打开 <ExternalLink aria-hidden="true" className="size-3.5" />
                     </a>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+              <div aria-hidden="true" className="relative min-h-[calc(256px+env(safe-area-inset-bottom))] flex-1 overflow-hidden bg-[linear-gradient(to_bottom,var(--card),var(--background))]">
+                <DitherSpecimenCanvas
+                  seed={domain || name}
+                  size="detail"
+                  className="absolute inset-0 size-full opacity-15 [mask-image:linear-gradient(transparent,black_80%)]"
+                />
+              </div>
             </div>
           </div>
 

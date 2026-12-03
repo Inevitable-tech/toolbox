@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AnimatedHeight } from "@/components/ui/animated-height";
 import {
   AlertCircle,
   Check,
@@ -17,6 +18,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { BayerDitherStrip } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StateButton } from "@/components/ui/state-button";
 import {
   formatActionError,
   isAccountMismatchError,
@@ -301,8 +303,8 @@ export function LibraryShareDialog({
             </div>
 
             {/* Share State & Action Surface */}
-            <div className="space-y-2.5">
-              {error && (
+            <AnimatedHeight className="min-h-[7rem] space-y-2.5 sm:min-h-[5.25rem]">
+              {error && sharePath === undefined && (
                 <div
                   role="alert"
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3 py-2.5 text-[12.5px] text-[var(--negative)]"
@@ -311,29 +313,18 @@ export function LibraryShareDialog({
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     <span className="break-words">{error}</span>
                   </span>
-                  {sharePath === undefined && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={mutationsDisabled}
-                      onClick={() => void runShareRequest("GET")}
-                      className="h-7 shrink-0 bg-card text-foreground"
-                    >
-                      <RefreshCw className="h-3 w-3" />
-                      <span>重试</span>
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={mutationsDisabled}
+                    onClick={() => void runShareRequest("GET")}
+                    className="h-7 shrink-0 bg-card text-foreground"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    <span>重试</span>
+                  </Button>
                 </div>
-              )}
-
-              {!isOnline && (
-                <p
-                  role="status"
-                  className="rounded-[8px] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-[12px] text-[var(--warning)]"
-                >
-                  当前处于离线模式，联网后可开启或关闭分享。
-                </p>
               )}
 
               {isInitialLoading ? (
@@ -366,12 +357,12 @@ export function LibraryShareDialog({
                         onClick={(e) => e.currentTarget.select()}
                         className="h-10 sm:h-9 w-full sm:w-auto sm:flex-1 min-w-0 rounded-[7px] border border-border bg-[var(--surface-tint)] px-3 font-mono text-[12px] text-foreground selection:bg-[#cfe0fc] focus:border-[var(--brand)] focus:bg-card focus:outline-none"
                       />
-                      <Button
+                      <StateButton labelKey={isCopied ? "copied" : "copy"}
                         type="button"
                         variant="brand"
                         onClick={handleCopy}
                         disabled={busy}
-                        className="h-10 sm:h-9 w-full sm:w-auto sm:min-w-[104px] shrink-0"
+                        className="h-10 sm:h-9 w-full sm:w-auto shrink-0"
                       >
                         {isCopied ? (
                           <>
@@ -384,7 +375,7 @@ export function LibraryShareDialog({
                             <span>复制链接</span>
                           </>
                         )}
-                      </Button>
+                      </StateButton>
                     </div>
                   </div>
 
@@ -407,7 +398,7 @@ export function LibraryShareDialog({
                         >
                           取消
                         </Button>
-                        <Button
+                        <StateButton busy={pendingAction === "disable"}
                           type="button"
                           variant="destructive"
                           size="sm"
@@ -415,15 +406,8 @@ export function LibraryShareDialog({
                           onClick={() => void runShareRequest("DELETE")}
                           className="h-7"
                         >
-                          {pendingAction === "disable" ? (
-                            <>
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>正在关闭…</span>
-                            </>
-                          ) : (
-                            <span>确认关闭</span>
-                          )}
-                        </Button>
+                          <span>确认关闭</span>
+                        </StateButton>
                       </div>
                     </div>
                   )}
@@ -435,7 +419,7 @@ export function LibraryShareDialog({
                       ? feedback.text
                       : "当前未开启分享。开启后会生成一个专属公开链接。"}
                   </p>
-                  <Button
+                  <StateButton busy={pendingAction === "enable"}
                     type="button"
                     variant="brand"
                     size="sm"
@@ -443,37 +427,42 @@ export function LibraryShareDialog({
                     onClick={() => void runShareRequest("POST")}
                     className="h-9 sm:h-8 w-full sm:w-auto shrink-0 px-3.5"
                   >
-                    {pendingAction === "enable" ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        <span>正在开启…</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="h-3.5 w-3.5" />
-                        <span>开启分享</span>
-                      </>
-                    )}
-                  </Button>
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span>开启分享</span>
+                  </StateButton>
                 </div>
               ) : null}
 
-              {feedback.text && feedback.tone !== "notice" && (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className={
-                    feedback.tone === "copied"
-                      ? "sr-only"
-                      : feedback.tone === "manual"
-                        ? "text-[12px] leading-relaxed text-[var(--brand-ink)]"
-                        : "text-[12px] leading-relaxed text-[var(--warning)]"
-                  }
-                >
-                  {feedback.text}
-                </p>
-              )}
-            </div>
+              <div className="h-[2lh] overflow-y-auto text-[12px] leading-relaxed">
+                {error && sharePath !== undefined && (
+                  <p role="alert" className="flex items-start gap-1.5 break-words text-[var(--negative)]">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{error}</span>
+                  </p>
+                )}
+                {!isOnline && (
+                  <p role="status" className="text-[var(--warning)]">
+                    当前处于离线模式，联网后可开启或关闭分享。
+                  </p>
+                )}
+
+                {feedback.text && feedback.tone !== "notice" && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className={
+                      feedback.tone === "copied"
+                        ? "sr-only"
+                        : feedback.tone === "manual"
+                          ? "text-[12px] leading-relaxed text-[var(--brand-ink)]"
+                          : "text-[12px] leading-relaxed text-[var(--warning)]"
+                    }
+                  >
+                    {feedback.text}
+                  </p>
+                )}
+              </div>
+            </AnimatedHeight>
 
             {/* Footer Actions */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/75 pt-3">

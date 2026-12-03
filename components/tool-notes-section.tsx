@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { AnimatedHeight } from "@/components/ui/animated-height";
 import {
   AlertTriangle,
   Check,
@@ -14,6 +15,7 @@ import {
 import { FieldSectionHeader } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StateButton } from "@/components/ui/state-button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createToolNote,
@@ -476,6 +478,10 @@ export function ToolNotesSection({
           className="min-h-[68px] bg-[var(--surface-tint)] focus:bg-card"
         />
 
+        <div className="h-[2lh] overflow-y-auto break-words text-[12px] text-destructive [scrollbar-gutter:stable]">
+          {createError && <p role="alert">{createError}</p>}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             {hasNewDraft && (
@@ -500,18 +506,14 @@ export function ToolNotesSection({
                 清空
               </Button>
             )}
-            <Button
+            <StateButton busy={creating}
               type="button"
               variant={isOnline ? "default" : "secondary"}
               size="sm"
               disabled={!newBody.trim() || creating}
               onClick={handleCreate}
             >
-              {creating ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
+              <Plus className="h-3.5 w-3.5" />
               <span>
                 {!isOnline
                   ? "暂存草稿"
@@ -519,18 +521,13 @@ export function ToolNotesSection({
                     ? "保存草稿"
                     : "添加笔记"}
               </span>
-            </Button>
+            </StateButton>
           </div>
         </div>
-
-        {createError && (
-          <p role="alert" className="text-[12px] text-destructive">
-            {createError}
-          </p>
-        )}
       </div>
 
       {/* Existing notes list — plain entries separated by whitespace with a quiet left margin rule */}
+      <AnimatedHeight>
       {notes.length > 0 && (
         <div className="space-y-4 pt-1">
           {notes.map((note) => {
@@ -545,6 +542,7 @@ export function ToolNotesSection({
                 key={note.id}
                 className="border-l-2 border-foreground/20 pl-3.5 space-y-2"
               >
+                <AnimatedHeight>
                 {isEditing ? (
                   <div className="space-y-2.5">
                     {noteConflict && (
@@ -615,11 +613,9 @@ export function ToolNotesSection({
                       className="bg-card"
                     />
 
-                    {editError && (
-                      <p role="alert" className="text-[12px] text-destructive">
-                        {editError}
-                      </p>
-                    )}
+                    <div className="h-[2lh] overflow-y-auto break-words text-[12px] text-destructive [scrollbar-gutter:stable]">
+          {editError && <p role="alert">{editError}</p>}
+        </div>
 
                     <div className="flex items-center justify-end gap-2">
                       <Button
@@ -635,19 +631,15 @@ export function ToolNotesSection({
                         <X className="h-3.5 w-3.5" />
                         取消
                       </Button>
-                      <Button
+                      <StateButton busy={savingEdit} labelKey={String(isOnline)}
                         type="button"
                         size="sm"
                         disabled={!editBody.trim() || savingEdit}
                         onClick={() => handleSaveEdit(note)}
                       >
-                        {savingEdit ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Check className="h-3.5 w-3.5" />
-                        )}
+                        <Check className="h-3.5 w-3.5" />
                         <span>{isOnline ? "保存修改" : "保存为本机草稿"}</span>
-                      </Button>
+                      </StateButton>
                     </div>
                   </div>
                 ) : (
@@ -731,11 +723,13 @@ export function ToolNotesSection({
                     </div>
                   </>
                 )}
+                </AnimatedHeight>
               </article>
             );
           })}
         </div>
       )}
+      </AnimatedHeight>
     </section>
   );
 }

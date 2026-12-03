@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { StateButton } from "@/components/ui/state-button";
+import { AnimatedHeight } from "@/components/ui/animated-height";
 import { ArrowRight, Loader2, Plus } from "lucide-react";
 import {
   BULK_EMPTY_MIN_HEIGHT_PX,
@@ -87,9 +89,8 @@ export function PillSearchBar({
   const showImporting = usePresence(pasteImporting);
   const showSend = usePresence(Boolean(liveSingleUrl));
 
-  // Auto-grow from one line up to a viewport-aware cap, then scroll. Height is
-  // deliberately not transitioned: it follows typing, and a tween would fight the
-  // collapse-to-measure step below and lag behind the caret.
+  // Measure the textarea immediately so the caret can follow typing. The outer
+  // box eases the change independently of that measurement.
   const resize = React.useCallback(() => {
     const el = inputRef.current;
     if (!el) return;
@@ -134,22 +135,24 @@ export function PillSearchBar({
         }}
         className="search-composer flex cursor-text flex-col gap-2 rounded-[20px] px-4 pt-3.5 pb-2.5"
       >
-        <textarea
-          ref={inputRef}
-          rows={1}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onPaste={onPaste}
-          onKeyDown={(e) => {
-            if (e.key === "Escape" && !value && !bulkModeHint) {
-              inputRef.current?.blur();
-            }
-            onKeyDown(e);
-          }}
-          placeholder={placeholder}
-          aria-label="搜索工具或粘贴网址"
-          className="block w-full min-w-0 resize-none bg-transparent p-0 font-sans text-[16px] sm:text-[15px] leading-[26px] text-foreground placeholder:text-muted-foreground focus:outline-none break-words [overflow-wrap:anywhere] overscroll-contain"
-        />
+        <AnimatedHeight>
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onPaste={onPaste}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !value && !bulkModeHint) {
+                inputRef.current?.blur();
+              }
+              onKeyDown(e);
+            }}
+            placeholder={placeholder}
+            aria-label="搜索工具或粘贴网址"
+            className="block w-full min-w-0 resize-none bg-transparent p-0 font-sans text-[16px] sm:text-[15px] leading-[26px] text-foreground placeholder:text-muted-foreground focus:outline-none break-words [overflow-wrap:anywhere] overscroll-contain"
+          />
+        </AnimatedHeight>
 
         {/* Conditional items sit on the free side of each cluster, so entering or
             leaving never pushes a neighbour; the URL action always lands in the far-right corner. */}
@@ -211,10 +214,12 @@ export function PillSearchBar({
                 inert={!liveSingleUrl}
                 className="composer-presence origin-right inline-flex"
               >
-                <button
+                <StateButton
+                  variant="ghost"
+                  busy={!singleUrl.existingToolId && singleSubmitting}
+                  labelKey={singleUrl.existingToolId ? "saved" : isOnline ? "save" : "queue"}
                   type="button"
                   onClick={onSingleUrlAction}
-                  disabled={!singleUrl.existingToolId && singleSubmitting}
                   className="composer-send touch-hit inline-flex h-8 items-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-medium whitespace-nowrap cursor-pointer disabled:cursor-default disabled:opacity-60"
                 >
                   {singleUrl.existingToolId ? (
@@ -224,15 +229,11 @@ export function PillSearchBar({
                     </>
                   ) : (
                     <>
-                      {singleSubmitting ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       {isOnline ? "收藏" : "暂存"}
                     </>
                   )}
-                </button>
+                </StateButton>
               </span>
             )}
 

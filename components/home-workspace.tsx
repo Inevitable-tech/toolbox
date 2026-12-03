@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { AnimatedHeight } from "@/components/ui/animated-height";
+import { StateButton } from "@/components/ui/state-button";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -20,7 +22,7 @@ import { PillSearchBar, type InventoryScope } from "@/components/pill-search-bar
 import { PixelEmptyShelf } from "@/components/pixel-art";
 import { BayerDitherStrip, DitherPlateArt } from "@/components/dither-primitives";
 import { useToolbox } from "@/components/providers/toolbox-provider";
-import { ToolCard } from "@/components/tool-card";
+import { ToolCard, ToolGridLoading } from "@/components/tool-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_BULK_CONCURRENCY, runBoundedImport } from "@/lib/api/bulk-import";
 import {
   ApiError,
@@ -981,6 +982,7 @@ export function HomeWorkspace() {
 
   return (
     <div className="space-y-5">
+      <div>
       {/* Library title plate — same plate / editorial title / primary action as the sign-in page */}
       <section
         aria-labelledby="library-title"
@@ -1241,7 +1243,7 @@ export function HomeWorkspace() {
           <div
             role="status"
             className={cn(
-              "mx-auto flex max-w-[740px] items-center justify-between gap-2 rounded-[8px] border px-3.5 py-2 text-[12.5px]",
+              "fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[520px] items-center justify-between gap-2 rounded-[8px] border px-3.5 py-2 text-[12.5px]",
               singleFeedback.tone === "ok"
                 ? "border-[var(--positive-border)] bg-[var(--positive-soft)] text-[var(--positive)]"
                 : "border-[var(--negative-border)] bg-[var(--negative-soft)] text-[var(--negative)]"
@@ -1263,10 +1265,11 @@ export function HomeWorkspace() {
       </section>
 
       {/* Offline Pending Queue Banner */}
+      <AnimatedHeight>
       {pendingImports.length > 0 && (
         <section
           aria-label="待同步收藏队列"
-          className="rounded-[10px] border border-[var(--brand-border)] bg-[var(--brand-soft)] p-4 space-y-2.5"
+          className="mt-5 rounded-[10px] border border-[var(--brand-border)] bg-[var(--brand-soft)] p-4 space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--brand-ink)]">
@@ -1276,7 +1279,7 @@ export function HomeWorkspace() {
               </span>
             </div>
             {isOnline && (
-              <Button
+              <StateButton busy={syncingPending}
                 type="button"
                 variant="brand"
                 size="sm"
@@ -1286,8 +1289,8 @@ export function HomeWorkspace() {
                 <RefreshCw
                   className={cn("h-3.5 w-3.5", syncingPending && "animate-spin")}
                 />
-                <span>{syncingPending ? "正在同步…" : "全部同步"}</span>
-              </Button>
+                <span>全部同步</span>
+              </StateButton>
             )}
           </div>
 
@@ -1339,13 +1342,15 @@ export function HomeWorkspace() {
           </div>
         </section>
       )}
+      </AnimatedHeight>
+      </div>
 
       {/* Free-account 50-saves limit notice (shown only when free account reaches 50/50) */}
       {capacity?.level === "limit" && (
         <div
           role="status"
           data-testid="free-limit-banner"
-          className="flex items-start gap-2.5 rounded-[10px] border border-[var(--warning-border)] bg-[var(--warning-soft)]/80 px-3.5 py-2.5 text-[12.5px] text-[var(--warning)]"
+          className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-[520px] items-start gap-2.5 rounded-[10px] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--warning)]"
         >
           <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
           <p className="leading-relaxed">
@@ -1396,10 +1401,11 @@ export function HomeWorkspace() {
                       )}
                     />
                     <span>{option.label}</span>
-                    {option.value === "failed" && failedCount > 0 && (
+                    {option.value === "failed" && (
                       <span
                         className={cn(
-                          "font-mono text-[10.5px] tabular-nums",
+                          "min-w-[4ch] text-right font-mono text-[10.5px] tabular-nums",
+                          !failedCount && "invisible",
                           active ? "text-[var(--warning)]" : "text-[var(--warning)]/85"
                         )}
                       >
@@ -1411,26 +1417,6 @@ export function HomeWorkspace() {
               })}
             </div>
 
-            {!urlEntry && (analysis.mode === "search" || scope !== "all") && (
-              <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground">
-                {filteredTools.length} / {tools.length}
-              </span>
-            )}
-
-            {capacity && capacity.level === "warning" && (
-              <Badge variant="warning" className="font-mono tabular-nums">
-                已用 {capacity.used} / {capacity.limit}
-              </Badge>
-            )}
-
-            {!urlEntry && analysis.mode === "search" && filteredTools.length > 0 && (
-              <span className="hidden md:inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
-                <CornerDownLeft className="h-3 w-3 shrink-0" />
-                <span className="max-w-[200px] truncate">
-                  回车打开「{filteredTools[0].name}」
-                </span>
-              </span>
-            )}
           </div>
 
           <div className="w-[136px] sm:w-[176px] shrink-0">
@@ -1454,28 +1440,39 @@ export function HomeWorkspace() {
             </Select>
           </div>
         </div>
+        <div className="grid min-h-5 grid-cols-[12ch_auto_minmax(0,1fr)] items-center gap-2">
+            {!urlEntry && (analysis.mode === "search" || scope !== "all") && (
+              <span className="col-start-1 row-start-1 whitespace-nowrap font-mono text-[11.5px] tabular-nums text-muted-foreground">
+                {filteredTools.length} / {tools.length}
+              </span>
+            )}
+
+            {capacity && capacity.level === "warning" && (
+              <Badge variant="warning" className="col-start-2 row-start-1 font-mono tabular-nums">
+                已用 {capacity.used} / {capacity.limit}
+              </Badge>
+            )}
+
+            {!urlEntry && analysis.mode === "search" && filteredTools.length > 0 && (
+              <span className="col-start-3 row-start-1 hidden min-w-0 md:inline-flex items-center gap-1 text-[11.5px] text-muted-foreground">
+                <CornerDownLeft className="h-3 w-3 shrink-0" />
+                <span className="max-w-[200px] truncate">
+                  回车打开「{filteredTools[0].name}」
+                </span>
+              </span>
+            )}
+        </div>
       </div>
       {/* Tool Card Grid */}
       {toolsLoading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="linear-card overflow-hidden rounded-[10px]">
-              <Skeleton className="aspect-[15/8] w-full rounded-none" />
-              <div className="space-y-2.5 px-4 pt-3.5 pb-3.5">
-                <Skeleton className="h-5 w-32" />
-                <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-3.5 w-28" />
-                  <Skeleton className="h-3.5 w-16" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <ToolGridLoading />
       ) : filteredTools.length > 0 ? (
         // Window-scrolled virtual grid: only cards near the viewport are in the DOM,
         // so a 5,000-tool library scrolls as smoothly as a 20-tool one.
         <VirtuosoGrid
           useWindowScroll
+          initialItemCount={Math.min(6, filteredTools.length)}
+          style={{ overflowAnchor: "auto" }}
           data={filteredTools}
           increaseViewportBy={600}
           listClassName="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
@@ -1492,7 +1489,7 @@ export function HomeWorkspace() {
           )}
         />
       ) : emptyState ? (
-        <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center">
+        <div className="field-plate flex min-h-[260px] flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center">
           <PixelEmptyShelf className="h-12 w-20 mb-4" />
           {emptyState === "search" || emptyState === "scope" ? (
             <>

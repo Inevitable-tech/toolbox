@@ -2,13 +2,14 @@
 
 import { isTrafficSort, trafficScore, trafficSortLabels, type TrafficSort } from "@/lib/traffic";
 import * as React from "react";
-import { CloudOff, Loader2, RefreshCw } from "lucide-react";
+import { CloudOff, RefreshCw } from "lucide-react";
 import { BayerDitherStrip } from "@/components/dither-primitives";
 import { PixelFeedRadar } from "@/components/pixel-art";
 import { ProductEventRow } from "@/components/product-event-row";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StateButton } from "@/components/ui/state-button";
 import {
   Select,
   SelectContent,
@@ -16,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FeedLoadingRows } from "@/components/feed-loading";
 import {
   fetchFeed,
   formatActionError,
@@ -58,6 +59,7 @@ export function FeedView() {
   const requestSeqRef = React.useRef<number>(0);
   const abortControllerRef = React.useRef<AbortController | null>(null);
   const paginationAbortRef = React.useRef<AbortController | null>(null);
+  const displayedQuery = React.useRef<string | null>(null);
   const loadingMoreRef = React.useRef<boolean>(false);
 
   // Immediately clear feed state and cancel in-flight requests on account switch or sign-out
@@ -67,6 +69,7 @@ export function FeedView() {
     abortControllerRef.current = null;
     paginationAbortRef.current?.abort();
     paginationAbortRef.current = null;
+    displayedQuery.current = null;
     loadingMoreRef.current = false;
     eventsRef.current = [];
     setEvents([]);
@@ -117,11 +120,14 @@ export function FeedView() {
         requestSeqRef.current === seq &&
         accountGuard.isCurrent(scope.accountId, scope.epoch);
 
+      const query = JSON.stringify([typeFilter, toolFilter, sort]);
       if (isReset) {
         setError(null);
         // Hydrate cached default feed immediately for fast offline-first render
-        eventsRef.current = [];
-        setEvents([]);
+        if (!isOnline) {
+          eventsRef.current = [];
+          setEvents([]);
+        }
         setNextCursor(null);
         setLoading(true);
         setLoadingMore(false);
@@ -141,6 +147,7 @@ export function FeedView() {
               const scores = new Map(offlineTools.map(t => [t.id, trafficScore(t.traffic, sort, now)]));
               filtered.sort((a, b) => (scores.get(b.toolId) ?? -1) - (scores.get(a.toolId) ?? -1));
             }
+            displayedQuery.current = query;
             eventsRef.current = filtered;
             setEvents(filtered);
             setNextCursor(null);
@@ -148,6 +155,7 @@ export function FeedView() {
             return;
           }
           if (typeFilter === "all" && toolFilter === "all" && eventsRef.current.length === 0) {
+            displayedQuery.current = query;
             eventsRef.current = cached.events;
             setEvents(cached.events);
             setNextCursor(cached.nextCursor);
@@ -181,6 +189,7 @@ export function FeedView() {
 
         // Always merge against current eventsRef (never a stale React closure)
         const merged = mergeFeedEvents(eventsRef.current, res.events, isReset);
+        displayedQuery.current = query;
         eventsRef.current = merged;
         setEvents(merged);
         setNextCursor(res.nextCursor);
@@ -205,6 +214,10 @@ export function FeedView() {
           isUnauthorizedError(err)
         ) {
           return;
+        }
+        if (isReset && displayedQuery.current !== query) {
+          eventsRef.current = [];
+          setEvents([]);
         }
         setError(formatActionError(err, "暂时无法加载更新动态，请稍后重试。"));
       } finally {
@@ -308,12 +321,10 @@ export function FeedView() {
                     : "border border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
-                {typeFilter === option.value && (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-[1px] bg-[var(--brand)] shrink-0"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={cn("h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--brand)]", typeFilter !== option.value && "invisible")}
+                />
                 <span>{option.label}</span>
               </button>
             ))}
@@ -361,82 +372,36 @@ export function FeedView() {
         </div>
       </div>
 
-      {sort === "popular" && <p className="text-xs text-muted-foreground">按近 30 天打开原文的独立账号计，每人一次，权重每 7 天减半，至少 2 人上榜。</p>}
-      {staleEvent && (
-        <div className="rounded-[8px] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3.5 py-2 text-[12px] text-[var(--warning)]">
-          部分来源暂时失联
-          {staleEvent.lastCheckedAt
-            ? ` · ${formatZhDateTime(staleEvent.lastCheckedAt)}`
-            : ""}
-        </div>
-      )}
-
-      {error && events.length > 0 && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--negative)]"
-        >
-          <span>{error}</span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => loadFeed({ reset: true })}
-          >
-            重试
-          </Button>
-        </div>
-      )}
-
+      <p aria-hidden={sort !== "popular" || undefined} className={cn("text-xs text-muted-foreground", sort !== "popular" && "invisible")}>
+        按近 30 天打开原文的独立账号计，每人一次，权重每 7 天减半，至少 2 人上榜。
+      </p>
       {/* Feed List */}
       {loading && events.length === 0 ? (
-        <div className="field-plate rounded-[11px] p-4 space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-[7px]" />
-          ))}
-        </div>
+        <FeedLoadingRows />
       ) : events.length > 0 ? (
-        <div className="field-plate rounded-[11px] p-2 sm:p-3">
+        <div aria-busy={loading || undefined} className="field-plate rounded-[11px] p-2 sm:p-3">
           <div className="divide-y divide-border/80">
             {events.map((ev) => (
               <ProductEventRow key={ev.id} event={ev} showToolName headingLevel={2} />
             ))}
           </div>
 
-          {nextCursor && isOnline && (
-            <div
-              ref={sentinelRef}
-              className="flex items-center justify-center pt-4 pb-2"
-            >
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={loadingMore}
-                onClick={() => loadFeed({ reset: false, cursor: nextCursor })}
-              >
-                {loadingMore ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>加载中…</span>
-                  </>
-                ) : (
-                  <span>加载更多</span>
-                )}
-              </Button>
-            </div>
-          )}
-
-          {!nextCursor && (
-            <div className="py-3 text-center font-mono text-[11px] text-muted-foreground">
-              共 {events.length} 条
-            </div>
-          )}
+          <div ref={nextCursor && isOnline ? sentinelRef : undefined}
+            className="flex h-12 items-center justify-center">
+            {nextCursor && isOnline ? (
+              <StateButton type="button" variant="outline" size="sm" busy={loadingMore}
+                onClick={() => loadFeed({ reset: false, cursor: nextCursor })}>
+                加载更多
+              </StateButton>
+            ) : !nextCursor ? (
+              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">共 {events.length} 条</span>
+            ) : null}
+          </div>
         </div>
       ) : error ? (
         <div
           role="alert"
-          className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle"
+          className="field-plate flex flex-col items-center justify-center min-h-[28rem] rounded-[12px] px-6 py-12 text-center dither-matrix-subtle"
         >
           <PixelFeedRadar className="h-12 w-20 mb-4" />
           <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
@@ -456,7 +421,7 @@ export function FeedView() {
           </Button>
         </div>
       ) : (
-        <div className="field-plate flex flex-col items-center justify-center rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
+        <div className="field-plate flex flex-col items-center justify-center min-h-[28rem] rounded-[12px] px-6 py-12 text-center dither-matrix-subtle">
           <PixelFeedRadar className="h-12 w-20 mb-4" />
           <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
             {sort === "popular"
@@ -503,6 +468,34 @@ export function FeedView() {
           )}
         </div>
       )}
+      {(staleEvent || (error && events.length > 0)) && <div className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-[520px] space-y-2">
+      {staleEvent && (
+        <div className="rounded-[8px] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3.5 py-2 text-[12px] text-[var(--warning)]">
+          部分来源暂时失联
+          {staleEvent.lastCheckedAt
+            ? ` · ${formatZhDateTime(staleEvent.lastCheckedAt)}`
+            : ""}
+        </div>
+      )}
+
+      {error && events.length > 0 && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 rounded-[8px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3.5 py-2.5 text-[12.5px] text-[var(--negative)]"
+        >
+          <span>{error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => loadFeed({ reset: true })}
+          >
+            重试
+          </Button>
+        </div>
+      )}
+
+      </div>}
     </div>
   );
 }

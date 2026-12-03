@@ -93,6 +93,32 @@ function EventLink({ url, onClick, children }: {
   );
 }
 
+function EventImage({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <div className="relative aspect-video max-h-72 w-full">
+      {!loaded && !failed && (
+        <div aria-hidden="true" className="absolute inset-0 rounded-[8px] bg-[var(--surface-tint)]" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        ref={(image) => { if (image?.complete && image.naturalWidth) setLoaded(true); }}
+        onLoad={() => setLoaded(true)}
+        onError={() => setFailed(true)}
+        className={cn(
+          "absolute left-0 top-0 max-h-full max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)] object-contain motion-safe:transition-opacity",
+          !loaded && !failed && "opacity-0",
+        )}
+      />
+    </div>
+  );
+}
+
 export function ProductEventRow({
   event,
   showToolName = false,
@@ -155,23 +181,14 @@ export function ProductEventRow({
           </ul>
         </div>
       )}
-      {image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={image}
-          alt={headline}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="max-h-72 max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)] object-contain"
-        />
-      )}
+      {image && <EventImage key={image} src={image} alt={headline} />}
       {video && (
         <video
           controls
           preload="none"
           poster={poster}
           src={video}
-          className="max-h-72 max-w-full rounded-[8px] border border-border/80 bg-[var(--surface-tint)]"
+          className="block aspect-video w-full max-h-72 rounded-[8px] border border-border/80 bg-[var(--surface-tint)] object-contain"
         />
       )}
       {video && <EventLink url={video}>打开演示视频</EventLink>}
@@ -284,10 +301,13 @@ export function ProductEventRow({
           </>
         )}
 
-        {event.readers != null && (
+        {(showToolName || event.readers != null) && (
           <>
             {isDetail && <span aria-hidden="true">·</span>}
-            <span className="font-mono tabular-nums">{event.readers} 人打开原文</span>
+            <span className={cn("inline-flex gap-1 font-mono tabular-nums", event.readers == null && "invisible")}>
+              <span className="min-w-[4ch] text-right">{event.readers ?? 0}</span>
+              人打开原文
+            </span>
           </>
         )}
 

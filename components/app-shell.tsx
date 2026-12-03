@@ -25,6 +25,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ToolGridLoading } from "@/components/tool-card";
+import { ToolDetailSkeleton } from "@/components/tool-detail-skeleton";
+import { FeedLoading } from "@/components/feed-loading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deriveLibraryCapacity } from "@/lib/share-ui";
 import { cn, formatRelativeZhTime } from "@/lib/utils";
@@ -84,7 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (authLoading) {
     return (
       <div className="min-h-dvh dither-canvas-top">
-        <div className="sticky top-0 z-30 h-[56px] border-b border-border bg-background/92 px-4 sm:px-6">
+        <div className="sticky top-0 z-30 h-[55px] border-b border-border bg-background/92 px-3 sm:px-6">
           <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between">
             <div className="flex items-center gap-3">
               <Skeleton className="h-7 w-7 rounded-[6px]" />
@@ -93,22 +96,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Skeleton className="h-7 w-28 rounded-[6px]" />
           </div>
         </div>
-        <main className="mx-auto max-w-[1160px] px-4 py-8 sm:px-6 space-y-6">
-          <Skeleton className="h-[188px] w-full rounded-[12px]" />
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="linear-card overflow-hidden rounded-[10px]">
-                <Skeleton className="aspect-[15/8] w-full rounded-none" />
-                <div className="space-y-2.5 px-4 pt-3.5 pb-3.5">
-                  <Skeleton className="h-5 w-32" />
-                  <div className="flex items-center justify-between gap-2">
-                    <Skeleton className="h-3.5 w-28" />
-                    <Skeleton className="h-3.5 w-16" />
-                  </div>
+        <main className="mx-auto w-full max-w-[1160px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+          {pathname.startsWith("/tools/") ? <ToolDetailSkeleton /> :
+            pathname === "/feed" ? <FeedLoading /> :
+            pathname === "/nav" ? (
+              <div className="mx-auto max-w-[840px] space-y-5">
+                <Skeleton className="h-7 w-16" />
+                <div className="space-y-3"><Skeleton className="h-8 w-20" /><Skeleton className="h-[5px] w-full" /></div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-[70px] w-full rounded-[10px]" />)}
                 </div>
               </div>
-            ))}
-          </div>
+            ) : (
+              <>
+                <Skeleton className="h-[252px] w-full rounded-[12px] sm:h-[278px] lg:h-[228px]" />
+                <div className="grid gap-2.5"><Skeleton className="h-8 w-full" /><div className="h-5" /></div>
+                <ToolGridLoading />
+              </>
+            )}
         </main>
       </div>
     );
@@ -177,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="flex h-7 w-7 items-center justify-center rounded-[6px] border border-foreground/20 bg-card shadow-[0_1px_0_rgba(15,23,38,0.08)] transition-colors group-hover:border-[var(--brand)]">
                 <PixelToolboxMark className="h-5 w-5" />
               </span>
-              <span className="font-editorial text-[16.5px] sm:text-[18.5px] font-medium leading-none tracking-[-0.02em]">
+              <span className="sr-only font-editorial text-[16.5px] font-medium leading-none tracking-[-0.02em] min-[350px]:not-sr-only sm:text-[18.5px]">
                 Toolbox
               </span>
             </Link>
@@ -201,14 +206,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     : "border border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
-                {isHomeActive && (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-[1px] bg-[var(--brand)] shrink-0"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={cn("h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--brand)]", !isHomeActive && "invisible")}
+                />
                 <span>工具库</span>
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="min-w-[4ch] text-right font-mono text-[11px] tabular-nums text-muted-foreground">
                   {tools.length}
                 </span>
               </Link>
@@ -222,26 +225,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     : "border border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
-                {isFeedActive && (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-[1px] bg-[var(--brand)] shrink-0"
-                  />
-                )}
+                <span
+                  aria-hidden="true"
+                  className={cn("h-1.5 w-1.5 shrink-0 rounded-[1px] bg-[var(--brand)]", !isFeedActive && "invisible")}
+                />
                 <span>动态流</span>
               </Link>
             </nav>
           </div>
 
           {/* Right: Attention-Only Sync Chip + Refresh + Account Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="relative flex items-center gap-1.5 sm:gap-2 shrink-0">
             {showHeaderStatus && (
               <div
                 title={statusDetail || statusText}
-                className="hidden sm:flex items-center gap-1.5 rounded-[7px] border border-border bg-card/90 px-2.5 py-1 text-[11.5px] text-muted-foreground"
+                role="status" className="absolute right-full mr-2 hidden max-w-[clamp(8rem,24vw,20rem)] items-center gap-1.5 whitespace-nowrap sm:flex rounded-[7px] border border-border bg-card/90 px-2.5 py-1 text-[11.5px] text-muted-foreground"
               >
                 <PixelStatusDot tone={statusTone} className="h-2 w-2" />
-                <span className="font-medium text-foreground/85">{statusText}</span>
+                <span className="truncate font-medium text-foreground/85">{statusText}</span>
                 {pendingImports.length > 0 && (
                   <span className="rounded-[4px] border border-[var(--brand-border)] bg-[var(--brand-soft)] px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-[var(--brand-ink)] tabular-nums">
                     {pendingImports.length} 待同步
@@ -251,25 +252,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
 
             <Button type="button" variant="ghost" size="icon" className="touch-hit h-8 w-8 text-[var(--brand-ink)]" aria-label="添加网站" title="添加网站" onClick={() => clipboard.current?.readClipboard()}><Plus className="h-4 w-4" /></Button>
-            {isOnline && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={handleManualRefresh}
-                disabled={refreshing || syncMeta?.status === "syncing"}
-                title={statusDetail ? `同步工具库（${statusDetail}）` : "同步工具库"}
-                className="touch-hit hidden h-8 w-8 text-muted-foreground hover:text-foreground min-[390px]:inline-flex"
-              >
-                <RefreshCw
-                  className={cn(
-                    "h-3.5 w-3.5",
-                    (refreshing || syncMeta?.status === "syncing") && "animate-spin"
-                  )}
-                />
-                <span className="sr-only">同步工具库</span>
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={handleManualRefresh}
+              disabled={!isOnline || refreshing || syncMeta?.status === "syncing"}
+              aria-hidden={!isOnline || undefined}
+              title={statusDetail ? `同步工具库（${statusDetail}）` : "同步工具库"}
+              className={cn("touch-hit hidden h-8 w-8 text-muted-foreground hover:text-foreground min-[390px]:inline-flex", !isOnline && "invisible")}
+            >
+              <RefreshCw
+                className={cn(
+                  "h-3.5 w-3.5",
+                  (refreshing || syncMeta?.status === "syncing") && "animate-spin"
+                )}
+              />
+              <span className="sr-only">同步工具库</span>
+            </Button>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -379,21 +379,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </DropdownMenu>
           </div>
         </div>
+        {/* Mobile offline/partial/error notice bar when needed */}
+        {(!isOnline ||
+          syncMeta?.status === "partial" ||
+          (syncMeta?.status === "error" && !syncMeta.lastSyncedAt)) && (
+          <div role="status" className="absolute inset-x-0 top-full border-b border-border bg-[var(--surface-well)] px-4 py-1.5 text-center text-[12px] text-muted-foreground sm:hidden">
+            <span className="inline-flex items-center gap-1.5">
+              <PixelStatusDot tone={statusTone} className="h-2 w-2" />
+              <span>{statusText}</span>
+              {statusDetail ? <span>· {statusDetail}</span> : null}
+            </span>
+          </div>
+        )}
+
       </header>
       <ClipboardOffer key={user.id + ":" + accountEpoch} ref={clipboard} />
-
-      {/* Mobile offline/partial/error notice bar when needed */}
-      {(!isOnline ||
-        syncMeta?.status === "partial" ||
-        (syncMeta?.status === "error" && !syncMeta.lastSyncedAt)) && (
-        <div className="border-b border-border bg-[var(--surface-well)] px-4 py-1.5 text-center text-[12px] text-muted-foreground sm:hidden">
-          <span className="inline-flex items-center gap-1.5">
-            <PixelStatusDot tone={statusTone} className="h-2 w-2" />
-            <span>{statusText}</span>
-            {statusDetail ? <span>· {statusDetail}</span> : null}
-          </span>
-        </div>
-      )}
 
       <main className="flex-1 mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-6 sm:py-8">
         {children}
