@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { StateButton } from "@/components/ui/state-button";
 import { AlertCircle, ChevronRight, ExternalLink } from "lucide-react";
 import { DitherSentimentBar, FieldSectionHeader } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
@@ -266,17 +267,17 @@ function PointGroup({
                 </p>
 
                 {hasEvidence && (
-                  <button
+                  <StateButton variant="ghost" size="sm" labelKey={expanded ? "close" : `open-${point.evidence.length}`}
                     type="button"
                     onClick={() => onToggle(key)}
                     aria-expanded={expanded}
                     aria-controls={`${prefix}-evidence-${idx}`}
-                    className="touch-hit inline-flex w-fit shrink-0 items-center gap-1 rounded-[5px] py-0.5 sm:mt-0.5 sm:px-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-[var(--brand-ink)] cursor-pointer"
+                    className="touch-hit inline-flex h-auto w-fit px-0 shrink-0 items-center gap-1 rounded-[5px] py-0.5 sm:mt-0.5 sm:px-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-[var(--brand-ink)] cursor-pointer"
                   >
                     <span>{expanded ? "收起依据" : `依据 (${point.evidence.length})`}</span>
                     {/* One chevron that rotates, so the control reads as the same object changing state */}
                     <ChevronRight aria-hidden="true" className="disclosure-chevron h-3 w-3" />
-                  </button>
+                  </StateButton>
                 )}
               </div>
 

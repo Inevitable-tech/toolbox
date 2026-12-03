@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { Button } from "@/components/ui/button";
+import { StateButton } from "@/components/ui/state-button";
 import { catalogUrlKey } from "@/lib/library-view";
 import {
   buildShareReturnUrl,
@@ -213,7 +214,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
   return (
     <div
       data-testid="shared-save-bar"
-      className="pt-1"
+      className="grid grid-rows-[6.75rem_2.25rem] pt-1 sm:grid-rows-[5.5rem_2.25rem] [&>*:first-child]:min-w-0 [&>*:first-child]:overflow-y-auto"
     >
       {viewState.kind === "checking" && (
         <div
@@ -255,7 +256,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
             className="h-10 w-full shrink-0 px-4"
           >
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>正在收藏「{toolName}」…</span>
+            <span className="sr-only">正在收藏「{toolName}」…</span>
           </Button>
         </div>
       )}
@@ -347,7 +348,7 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
                 ）
               </p>
               <p className="text-[12px] leading-relaxed text-[var(--warning)]/90">
-                移除一个工具后再回来收藏「{toolName}」。
+                <span className="block max-h-[2lh] overflow-y-auto break-words">移除一个工具后再回来收藏「{toolName}」。</span>
               </p>
             </div>
           </div>
@@ -376,37 +377,30 @@ export function SaveShared({ url, toolName }: SaveSharedProps) {
           >
             {viewState.capacityNote ?? "收藏后可记私密笔记并追踪后续更新"}
           </p>
-          <Button
+          <StateButton busy={busy}
             type="button"
             variant="default"
             onClick={() => void executeSave(false)}
             disabled={busy}
             className="h-10 w-full shrink-0 px-4"
           >
-            {busy ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>收藏中…</span>
-              </>
-            ) : (
-              <>
-                <BookmarkPlus className="h-4 w-4" />
-                <span>加入我的工具库</span>
-              </>
-            )}
-          </Button>
+            <BookmarkPlus className="h-4 w-4" />
+            <span>加入我的工具库</span>
+          </StateButton>
         </div>
       )}
 
-      {errorMessage && (
-        <p
-          role="alert"
-          className="mt-2.5 flex items-center gap-1.5 text-[12px] text-[var(--negative)]"
-        >
-          <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-          <span>{errorMessage}</span>
-        </p>
-      )}
+      <div className="h-[2lh] overflow-y-auto break-words text-[12px] text-[var(--negative)]">
+        {errorMessage && (
+          <p
+            role="alert"
+            className="flex items-start gap-1.5"
+          >
+            <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span>{errorMessage}</span>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

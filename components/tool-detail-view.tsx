@@ -145,6 +145,8 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }, []);
   const [noteSheetOpen, setNoteSheetOpen] = React.useState(false);
+  const inlineNotesRef = React.useRef<HTMLDivElement>(null);
+  const noteSheetPlaceholderHeight = React.useRef(0);
   const noteReturnFocusRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     setShareOpen(false);
@@ -614,7 +616,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       {actionError && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-2 rounded-[9px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3.5 py-2 text-[12.5px] text-[var(--negative)]"
+          className="fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-[520px] items-center justify-between gap-2 rounded-[9px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3.5 py-2 text-[12.5px] text-[var(--negative)]"
         >
           <span className="flex min-w-0 items-center gap-2">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -664,6 +666,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           }
           onWriteNote={canWriteNote ? (trigger) => {
             noteReturnFocusRef.current = trigger;
+            noteSheetPlaceholderHeight.current = inlineNotesRef.current?.offsetHeight ?? 0;
             setNoteSheetOpen(true);
           } : undefined}
         />
@@ -1007,8 +1010,11 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       {showTrafficSection && <ToolTrafficSection traffic={detail.traffic} />}
 
       {/* Personal Notes (always retained so users can record notes immediately) */}
-      {/* One notes composer at a time: the page section yields while the note sheet is open. */}
-      {noteSheetOpen && canWriteNote ? null : user && canWriteNote ? (
+      {/* Keep the inline footprint while the sheet owns the notes editor. */}
+      {noteSheetOpen && canWriteNote ? (
+        <div aria-hidden="true" style={{ height: noteSheetPlaceholderHeight.current }} />
+      ) : user && canWriteNote ? (
+        <div ref={inlineNotesRef}>
         <ToolNotesSection
           key={`${user.id}:${detail.id}:${accountEpoch}`}
           userId={user.id}
@@ -1018,6 +1024,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           notes={notes}
           onNotesChange={setNotes}
         />
+        </div>
       ) : (
         <section className="field-plate rounded-[11px] p-4 sm:p-6 space-y-2.5">
           <FieldSectionHeader title="个人笔记" />

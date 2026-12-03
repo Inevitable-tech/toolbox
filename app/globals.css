@@ -110,8 +110,10 @@
     -webkit-tap-highlight-color: transparent;
     /* No font inflation when the phone rotates to landscape */
     -webkit-text-size-adjust: 100%;
-    /* Reserve scrollbar space so filtering to a short list doesn't shift the page width */
-    scrollbar-gutter: stable;
+    /* Keep centered content aligned across short pages and scroll locking. */
+    scrollbar-gutter: stable both-edges;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(15, 23, 38, 0.16) transparent;
   }
 
   body {
@@ -696,4 +698,13 @@ body:has(.drawer-popup[data-swiping]) .drawer-backdrop {
   from {
     opacity: 0;
   }
+}
+
+.control-label-exit {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  white-space: nowrap;
 }

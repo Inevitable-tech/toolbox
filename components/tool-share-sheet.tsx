@@ -17,6 +17,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { BayerDitherStrip } from "@/components/dither-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StateButton } from "@/components/ui/state-button";
 import {
   createToolShareLink,
   formatActionError,
@@ -272,6 +273,7 @@ export function ToolShareSheet({
             分享链接
           </label>
 
+          <div className="min-h-[88px] sm:min-h-9">
           {loading ? (
             <div
               aria-busy="true"
@@ -283,7 +285,7 @@ export function ToolShareSheet({
           ) : error ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--negative-border)] bg-[var(--negative-soft)] px-3 py-2.5 text-[12.5px] text-[var(--negative)]"
+              className="flex max-h-[88px] flex-wrap items-center justify-between gap-2 overflow-auto rounded-[8px] border border-[var(--negative-border)] sm:max-h-9 sm:flex-nowrap sm:py-0 bg-[var(--negative-soft)] px-3 py-2.5 text-[12.5px] text-[var(--negative)]"
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -314,12 +316,12 @@ export function ToolShareSheet({
                 onClick={(e) => e.currentTarget.select()}
                 className="h-10 sm:h-9 w-full sm:w-auto sm:flex-1 min-w-0 rounded-[7px] border border-border bg-[var(--surface-tint)] px-3 font-mono text-[12px] text-foreground selection:bg-[#cfe0fc] focus:border-[var(--brand)] focus:bg-card focus:outline-none"
               />
-              <Button
+              <StateButton labelKey={isCopied ? "copied" : "copy"}
                 type="button"
                 variant="brand"
                 onClick={handleCopy}
                 disabled={!shareUrl}
-                className="h-10 sm:h-9 w-full sm:w-auto sm:min-w-[104px] shrink-0"
+                className="h-10 sm:h-9 w-full sm:w-auto shrink-0"
               >
                 {isCopied ? (
                   <>
@@ -332,10 +334,12 @@ export function ToolShareSheet({
                     <span>复制链接</span>
                   </>
                 )}
-              </Button>
+              </StateButton>
             </div>
           )}
 
+          </div>
+          <div className="h-[2lh] overflow-y-auto text-[12px] leading-relaxed">
           {copyFeedback.text && (
             <p
               role="status"
@@ -351,6 +355,7 @@ export function ToolShareSheet({
               {copyFeedback.text}
             </p>
           )}
+          </div>
         </div>
 
         {/* Footer Actions: Preview + Native Share (mobile/supported browsers) + Close */}

@@ -4,6 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { ToolBanner } from "@/components/tool-banner";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StateButton } from "@/components/ui/state-button";
 import { Badge } from "@/components/ui/badge";
 import type { ToolSummary } from "@/lib/types";
 import { trafficLabel, trafficMetric, type TrafficSort } from "@/lib/traffic";
@@ -149,19 +151,19 @@ export function ToolCard({
           </span>
 
           {showRetry && onRetryEnrichment && (
-            <button
+            <StateButton variant="ghost" size="sm" busy={retrying}
               type="button"
               disabled={retrying}
               onClick={(e) => {
                 e.stopPropagation();
                 onRetryEnrichment(tool);
               }}
-              className="touch-hit relative z-[2] inline-flex shrink-0 items-center gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground disabled:opacity-50 cursor-pointer"
+              className="touch-hit relative z-[2] inline-flex shrink-0 items-center h-auto gap-1 rounded-[5px] border border-border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-[var(--brand)] hover:text-foreground disabled:opacity-50 cursor-pointer"
               title="重试补全"
             >
               <RefreshCw className={cn("h-3 w-3", retrying && "animate-spin")} />
-              <span>{retrying ? "重试中" : "重试"}</span>
-            </button>
+              <span>重试</span>
+            </StateButton>
           )}
         </div>
 
@@ -192,5 +194,24 @@ export function ToolCard({
       </div>
       </div>
     </article>
+  );
+}
+
+export function ToolGridLoading() {
+  return (
+    <div role="status" aria-label="正在加载工具库" className="grid grid-cols-1 gap-5 [overflow-anchor:none] sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="linear-card overflow-hidden rounded-[10px]">
+          <Skeleton className="aspect-[15/8] w-full rounded-none border-b border-border" />
+          <div className="space-y-1.5 px-4 py-2.5">
+            <Skeleton className="h-6 w-32" />
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-[18px] w-28" />
+              <Skeleton className="h-3.5 w-16" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
