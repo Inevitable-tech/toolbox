@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/share/:token",
+        source: "/share/:path+",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
       {

@@ -3,11 +3,14 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { encode } from "next-auth/jwt";
 
 const deployedUrl = process.env.SMOKE_BASE_URL;
 const origin = new URL(deployedUrl || "http://127.0.0.1:3471").origin;
 const toolId = "00000000-0000-0000-0000-000000000000";
 const testCommit = "a".repeat(40);
+const testSecret = randomBytes(32).toString("hex");
+const testDatabase = process.env.TEST_DATABASE_URL;
 let server;
 
 function request(path, options) {
@@ -26,7 +29,8 @@ before(async () => {
     env: {
       PATH: process.env.PATH,
       NEXTAUTH_URL: origin,
-      NEXTAUTH_SECRET: randomBytes(32).toString("hex"),
+      NEXTAUTH_SECRET: testSecret,
+      DATABASE_URL: testDatabase,
       RAILWAY_GIT_COMMIT_SHA: testCommit,
     },
     stdio: "inherit",
@@ -92,9 +96,100 @@ test("guest session and private routes expose no account data", async () => {
 });
 
 test("invalid public share links return a private 404", async () => {
-  const response = await request("/share/invalid");
-  assert.equal(response.status, 404);
-  assert.match(response.headers.get("cache-control") || "", /no-store/);
-  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
-  await response.body?.cancel();
+  for (const path of ["/share/invalid", "/share/library/invalid"]) {
+    const response = await request(path);
+    assert.equal(response.status, 404);
+    assert.match(response.headers.get("cache-control") || "", /no-store/);
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    await response.body?.cancel();
+  }
+});
+
+test("library share settings require an authenticated owner", async () => {
+  for (const method of ["GET", "POST", "DELETE"]) {
+    const response = await request("/api/library/share", { method, headers: { Origin: origin } });
+    assert.equal(response.status, 401);
+    assert.match(response.headers.get("cache-control") || "", /no-store/);
+    await response.body?.cancel();
+  }
+});
+
+test("one library share link follows saved tools until revoked", {
+  skip: deployedUrl || !testDatabase ? "Requires a disposable migrated TEST_DATABASE_URL" : false,
+}, async () => {
+  const suffix = randomBytes(8).toString("hex");
+  async function session(sub) {
+    const token = await encode({ secret: testSecret, token: { sub, email: `${sub}@example.com` } });
+    return { Origin: origin, Cookie: `next-auth.session-token=${token}` };
+  }
+
+  const headers = await session(`share-owner-${suffix}`);
+  const other = await session(`other-owner-${suffix}`);
+  const settings = "/api/library/share";
+  const own = (path, method = "GET") => request(path, { method, headers });
+  async function add(url, account = headers) {
+    const result = await request("/api/tools", {
+      method: "POST",
+      headers: { ...account, "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    assert.equal(result.status, 201);
+    return (await result.json()).tool.id;
+  }
+  async function read(path) {
+    const result = await request(path);
+    assert.equal(result.status, 200);
+    assert.match(result.headers.get("cache-control") || "", /no-store/);
+    assert.equal(result.headers.get("referrer-policy"), "no-referrer");
+    return result.text();
+  }
+
+  const first = `first-${suffix}.example.com`;
+  const later = `later-${suffix}.example.com`;
+  const privateLink = `private-${suffix}.example.com/invite/team`;
+  const unrelated = `unrelated-${suffix}.example.com`;
+  const privateNote = `personal note ${suffix}`;
+  const initial = await own(settings);
+  assert.equal(initial.status, 200);
+  assert.deepEqual(await initial.json(), { path: null });
+
+  const created = await own(settings, "POST");
+  assert.equal(created.status, 200);
+  const { path } = await created.json();
+  assert.match(path, /^\/share\/library\/[\da-f-]+$/);
+  assert.match(await read(path), /暂时没有可查看的工具/);
+  const firstId = await add(`https://${first}`);
+  const noteResponse = await request(`/api/tools/${firstId}/notes`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ body: privateNote }),
+  });
+  assert.equal(noteResponse.status, 201);
+  await noteResponse.body?.cancel();
+  await add(`https://${privateLink}`);
+  await add(`https://${unrelated}`, other);
+  assert.deepEqual(await (await request(settings, { headers: other })).json(), { path: null });
+  assert.deepEqual(await (await request(settings, { method: "DELETE", headers: other })).json(), { path: null });
+
+  const original = await read(path);
+  assert.ok(original.includes(first));
+  for (const hidden of [privateLink.split("/")[0], privateNote, unrelated, `share-owner-${suffix}`]) {
+    assert.ok(!original.includes(hidden), hidden);
+  }
+  assert.deepEqual(await (await own(settings, "POST")).json(), { path });
+  assert.deepEqual(await (await own(settings)).json(), { path });
+
+  await add(`https://${later}`);
+  assert.ok((await read(path)).includes(later));
+  assert.equal((await own(`/api/tools/${firstId}`, "DELETE")).status, 200);
+  assert.ok(!(await read(path)).includes(first));
+
+  assert.deepEqual(await (await own(settings, "DELETE")).json(), { path: null });
+  const revoked = await request(path);
+  assert.equal(revoked.status, 404);
+  assert.match(revoked.headers.get("cache-control") || "", /no-store/);
+  assert.match(await revoked.text(), /分享链接无效或已关闭/);
+  const reopened = await (await own(settings, "POST")).json();
+  assert.notEqual(reopened.path, path);
+  assert.ok((await read(reopened.path)).includes(later));
 });

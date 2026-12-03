@@ -1261,6 +1261,17 @@ export async function createToolShareLink(
   return { path };
 }
 
+export function requestLibraryShare(
+  method: "GET" | "POST" | "DELETE",
+  options: PrivateRequestOptions
+) {
+  return requestJson<{ path: string | null }>(
+    "/api/library/share",
+    { method, cache: "no-store", signal: options.signal },
+    { private: true, accountId: options.accountId, epoch: options.epoch }
+  );
+}
+
 export function updateTool(
   id: string,
   method: "POST" | "DELETE",

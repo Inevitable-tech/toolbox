@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { ImportToast, type ImportToastData } from "@/components/import-toast";
+import { LibraryShareDialog } from "@/components/library-share-dialog";
 import { PillSearchBar, type InventoryScope } from "@/components/pill-search-bar";
 import { PixelEmptyShelf } from "@/components/pixel-art";
 import { BayerDitherStrip, DitherPlateArt } from "@/components/dither-primitives";
@@ -995,15 +996,32 @@ export function HomeWorkspace() {
         <div className="relative hidden lg:block border-r border-border">
           <DitherPlateArt seed="toolbox-library" className="absolute inset-0 h-full w-full" />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-6 lg:px-8 lg:py-7">
-          <div className="sr-only space-y-2.5 sm:not-sr-only">
-            <h1
-              id="library-title"
-              className="font-editorial text-[28px] sm:text-[34px] font-medium leading-[1.06] tracking-[-0.025em] text-foreground"
-            >
-              工具库
-            </h1>
-            <BayerDitherStrip cols={52} rows={3} direction="ltr" className="h-[5px] max-w-[300px]" />
+        <div className="flex min-w-0 flex-col gap-3.5 p-4 sm:gap-4 sm:p-6 lg:px-8 lg:py-7">
+          <div className="flex items-center justify-between gap-3 sm:items-start">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <h1
+                id="library-title"
+                className="font-editorial text-[24px] sm:text-[34px] font-medium leading-[1.06] tracking-[-0.025em] text-foreground"
+              >
+                工具库
+              </h1>
+              <BayerDitherStrip
+                cols={52}
+                rows={3}
+                direction="ltr"
+                className="hidden h-[5px] max-w-[300px] sm:block"
+              />
+            </div>
+            {user && (
+              <div className="shrink-0 sm:pt-1">
+                <LibraryShareDialog
+                  key={user.id + ":" + accountEpoch}
+                  userId={user.id}
+                  accountEpoch={accountEpoch}
+                  isOnline={isOnline}
+                />
+              </div>
+            )}
           </div>
           {/* Composer search + Single/Bulk URL Import */}
           <div className="space-y-3.5 [&>*]:mx-0">
