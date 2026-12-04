@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { encode } from "next-auth/jwt";
+import postgres from "postgres";
 
 const deployedUrl = process.env.SMOKE_BASE_URL;
 const origin = new URL(deployedUrl || "http://127.0.0.1:3471").origin;
@@ -31,6 +32,7 @@ before(async () => {
       NEXTAUTH_URL: origin,
       NEXTAUTH_SECRET: testSecret,
       DATABASE_URL: testDatabase,
+      TOOLBOX_ALLOWED_EMAILS: "prompt-smoke@example.com",
       RAILWAY_GIT_COMMIT_SHA: testCommit,
     },
     stdio: "inherit",
@@ -192,4 +194,67 @@ test("one library share link follows saved tools until revoked", {
   const reopened = await (await own(settings, "POST")).json();
   assert.notEqual(reopened.path, path);
   assert.ok((await read(reopened.path)).includes(later));
+});
+
+test("X links queue one import and keep customized prompts private", {
+  skip: deployedUrl || !testDatabase ? "Requires a disposable migrated TEST_DATABASE_URL" : false,
+}, async () => {
+  const id = BigInt("0x" + randomBytes(7).toString("hex")).toString();
+  async function session(sub, email) {
+    const token = await encode({ secret: testSecret, token: { sub, email } });
+    return { Origin: origin, Cookie: `next-auth.session-token=${token}`, "Content-Type": "application/json" };
+  }
+  const owner = await session(`prompt-owner-${id}`, "prompt-smoke@example.com");
+  const other = await session(`prompt-reader-${id}`, "other@example.com");
+  const save = (url, headers) => request("/api/tools", {
+    method: "POST", headers, body: JSON.stringify({ url }),
+  });
+  const saved = await save(`https://twitter.com/example/status/${id}?s=20`, owner);
+  assert.equal(saved.status, 201);
+  const { tool } = await saved.json();
+  assert.equal(tool.url, `https://x.com/i/status/${id}`);
+  assert.equal((await save(`https://x.com/example/status/${id}/photo/1`, owner)).status, 200);
+  assert.equal((await save(tool.url, other)).status, 201);
+
+  const sql = postgres(testDatabase, { max: 1 });
+  const original = "Write a summary.\n\nUse three bullets.";
+  try {
+    const jobs = await sql`SELECT kind FROM jobs WHERE product_id=${tool.id}`;
+    assert.deepEqual(jobs.map(row => row.kind), ["metadata"]);
+  } finally {
+    await sql.end();
+  }
+
+  const path = `/api/tools/${tool.id}`;
+  const edit = (prompt, headers = owner) => request(path, {
+    method: "PATCH", headers, body: JSON.stringify(prompt),
+  });
+  const draft = { title: "Private Design Brief", text: "Use two bullets.", category: "design", version: 0 };
+  const edited = await edit(draft);
+  assert.equal(edited.status, 200);
+  assert.deepEqual((await edited.json()).tool.prompt, { ...draft, version: 1 });
+  assert.equal((await edit(draft)).status, 409);
+  assert.equal((await edit({ ...draft, version: 1, category: "unknown" })).status, 400);
+  // The import may finish after the user has already edited the bookmark.
+  const importDb = postgres(testDatabase, { max: 1 });
+  try {
+    await importDb`UPDATE products SET detail=${importDb.json({ promptText: original })} WHERE id=${tool.id}`;
+  } finally {
+    await importDb.end();
+  }
+  const mine = await (await request(path, { headers: owner })).json();
+  const theirs = await (await request(path, { headers: other })).json();
+  assert.equal(mine.tool.detail.promptText, original);
+  assert.deepEqual(mine.tool.prompt, { ...draft, version: 1 });
+  assert.deepEqual(mine.notes, []);
+  assert.equal(theirs.tool.detail.promptText, original);
+  assert.equal(theirs.tool.prompt, null);
+  assert.deepEqual(theirs.notes, []);
+  const catalog = await (await request("/api/tools", { headers: owner })).json();
+  assert.deepEqual(catalog.tools.find(entry => entry.id === tool.id).prompt, { ...draft, version: 1 });
+  const share = await request("/api/library/share", { method: "POST", headers: owner });
+  assert.equal(share.status, 200);
+  const publicPage = await request((await share.json()).path);
+  assert.equal(publicPage.status, 200);
+  assert.ok(!(await publicPage.text()).includes(draft.title));
 });

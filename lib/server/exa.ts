@@ -1,4 +1,7 @@
 import { logger } from "@sentry/nextjs";
+import { xPostId } from "../x-post";
+import { readXPost } from "./x-post";
+import { githubReadmeCover } from "./github-readme";
 import { githubCover, githubRepo } from "../github-repo";
 import { huggingFaceCover, huggingFaceModel } from "../hugging-face.ts";
 import type { TransactionSql } from "postgres";
@@ -135,9 +138,21 @@ export async function readProductBrief(p: Pick<Product, "url" | "name">) {
 }
 
 export async function metadata(p: Product, lease: string) {
-  const { page, productBrief, model } = await readProductBrief(p);
-  const links = (page.extras?.links || []).map(safe);
+  const url = new URL(p.url);
+  const post = xPostId(url.hostname, url.pathname);
+  if (post) {
+    const { name, detail } = await readXPost(post);
+    const sql = db();
+    await sql`UPDATE products SET name=${name},detail=${sql.json(detail)} WHERE id=${p.id} AND
+      EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease})`;
+    return;
+  }
   const repo = githubRepo(p.url);
+  const [{ page, productBrief, model }, readmeCover] = await Promise.all([
+    readProductBrief(p),
+    repo ? githubReadmeCover(repo).catch(() => undefined) : undefined,
+  ]);
+  const links = (page.extras?.links || []).map(safe);
   let websiteUrl: string | undefined;
   if (repo) {
     try {
@@ -175,7 +190,9 @@ export async function metadata(p: Product, lease: string) {
     const refreshed = {
       ...(model && productBrief.description ? productBrief : retainProductBrief(current.detail, productBrief)),
       ...detail,
-      bannerUrl: repo ? githubCover(repo) : model ? huggingFaceCover(model) : current.detail?.bannerUrl,
+      bannerUrl: repo
+        ? (readmeCover === undefined ? current.detail?.bannerUrl : readmeCover) || githubCover(repo)
+        : model ? huggingFaceCover(model) : current.detail?.bannerUrl,
     };
     await sql`UPDATE products SET name=${name},detail=${sql.json(refreshed)} WHERE id=${p.id} AND
       EXISTS(SELECT 1 FROM jobs WHERE product_id=${p.id} AND kind='metadata' AND lease=${lease})`;
@@ -523,6 +540,8 @@ export async function queueMissingWebsiteCover() {
   await db()`INSERT INTO jobs (product_id,kind)
     SELECT p.id,'screenshot' FROM products p
     WHERE NULLIF(btrim(p.detail->>'bannerUrl'), '') IS NULL
+      AND p.detail->>'promptText' IS NULL
+      AND p.url NOT LIKE 'https://x.com/i/status/%'
       AND (${productScope}::uuid IS NULL OR p.id=${productScope}::uuid)
       AND EXISTS (SELECT 1 FROM library l WHERE l.product_id=p.id AND l.funded)
       AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j.product_id=p.id AND j.kind='screenshot')
@@ -549,16 +568,18 @@ export async function processJob() {
       Product[]
     >`SELECT id,url,name,domain,monitor_id,detail->>'githubUrl' AS repo_url FROM products WHERE id=${job.product_id}`;
     // Keep query values and private sharing paths out of all provider requests.
+    const url = new URL(p.url);
+    const post = xPostId(url.hostname, url.pathname);
     const publicTarget = isPublicTarget(p.url);
     if (job.kind === "monitor") {
       await sql.begin(async tx => {
         await tx`SELECT pg_advisory_xact_lock(hashtextextended(${p.id},1))`;
         const [current] = await tx<Product[]>`SELECT id,url,name,domain,monitor_id FROM products WHERE id=${p.id} AND EXISTS(SELECT 1 FROM jobs WHERE lease=${job.lease})`;
-        if (current) await monitor(tx, current, job.attempts > 1, publicTarget);
+        if (current && (!post || current.monitor_id)) await monitor(tx, current, !post && job.attempts > 1, publicTarget && !post);
       });
     }
     else if (job.kind === "screenshot") {
-      if (captureConfig && publicTarget && !githubRepo(p.url)) {
+      if (captureConfig && publicTarget && !post && !githubRepo(p.url)) {
         const jpeg = await captureWebsite(p.url, captureConfig);
         if (jpeg) {
           await sql`INSERT INTO website_covers (product_id,jpeg)
@@ -569,10 +590,10 @@ export async function processJob() {
         }
       }
     }
-    else if (!publicTarget) throw Error("Private URL excluded from enrichment");
+    else if (!publicTarget && !post) throw Error("Private URL excluded from enrichment");
     else if (job.kind === "metadata") await metadata(p, job.lease);
-    else await feedback(p, job.lease);
-    await sql`UPDATE jobs SET attempts=0,lease=null,last_error=null,due=CASE WHEN reconcile_requested THEN now() WHEN ${job.kind} IN ('feedback', 'screenshot') THEN 'infinity'::timestamptz ELSE now()+${job.kind === "monitor" ? "1 day" : "7 days"}::interval END WHERE lease=${job.lease}`;
+    else if (!post) await feedback(p, job.lease);
+    await sql`UPDATE jobs SET attempts=0,lease=null,last_error=null,due=CASE WHEN reconcile_requested THEN now() WHEN ${Boolean(post)} OR ${job.kind} IN ('feedback', 'screenshot') THEN 'infinity'::timestamptz ELSE now()+${job.kind === "monitor" ? "1 day" : "7 days"}::interval END WHERE lease=${job.lease}`;
   } catch (e) {
     logger.warn("Toolbox job will retry", {
       kind: job.kind,

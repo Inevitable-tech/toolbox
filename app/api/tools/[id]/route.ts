@@ -1,4 +1,6 @@
-import { fundedAccount, ownerAccount, Fault, db, handle, json, owner } from "../../../../lib/server/base";
+import { fundedAccount, ownerAccount, Fault, db, handle, json, owner, payload } from "../../../../lib/server/base";
+import { isPromptCategory } from "../../../../lib/prompts";
+import { xPostId } from "../../../../lib/x-post";
 import { member, notes, feed } from "../../../../lib/server/library";
 import { write, wakeMonitor, retryFailedMetadata } from "../../../../lib/server/write";
 export function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -18,6 +20,35 @@ export function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
     });
   });
 }
+export function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  return handle(async () => {
+    const who = await owner(req);
+    const { id } = await ctx.params;
+    const tool = await member(who, id);
+    const source = new URL(tool.url);
+    if (!xPostId(source.hostname, source.pathname)) throw new Fault(400, "This bookmark is not an X prompt");
+
+    const data = await payload(req);
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const text = typeof data.text === "string" ? data.text.trim() : "";
+    const { category, version } = data;
+    if (!title || title.length > 160 || !text || text.length > 25000 || !isPromptCategory(category) ||
+        !Number.isSafeInteger(version) || version < 0 || version >= 2147483647) {
+      throw new Fault(400, "Invalid title, prompt text, category or version");
+    }
+
+    await write(who, async sql => {
+      const [updated] = await sql`UPDATE library
+        SET prompt=${sql.json({ title, text, category, version: version + 1 })}
+        WHERE owner=${who} AND product_id=${id}
+          AND COALESCE((prompt->>'version')::int, 0)=${version}
+        RETURNING product_id`;
+      if (!updated) throw new Fault(409, "提示词已在其他设备更新，请刷新后重试。");
+    });
+    return json({ tool: await member(who, id) });
+  });
+}
+
 export function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     const who = await owner(req),

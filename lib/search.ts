@@ -1,3 +1,4 @@
+import { PROMPT_CATEGORIES } from "./prompts.ts";
 import type { ToolSummary } from "@/lib/types";
 
 export interface IndexedTool {
@@ -16,11 +17,16 @@ export function buildSearchIndex(tools: ToolSummary[]): IndexedTool[] {
     const domainLower = (tool.domain || "").toLowerCase();
     const domainStem = domainLower.split(".")[0] || domainLower;
     const aliasesLower = (tool.aliases || []).map((a) => a.toLowerCase());
+    const categoryLabel = PROMPT_CATEGORIES.find(({ id }) => id === tool.prompt?.category)?.label;
     const bodyParts = [
       tool.tagline || "",
       tool.summary || "",
       ...(tool.features || []),
       ...(tool.useCases || []),
+      tool.prompt?.text || "",
+      tool.prompt?.title || "",
+      tool.prompt?.category || "",
+      categoryLabel || "",
     ];
 
     return {
@@ -114,6 +120,18 @@ export function searchIndexedTools(
       .slice()
       .sort((a, b) => b.collectedTs - a.collectedTs)
       .map((entry) => entry.tool);
+  }
+
+  const promptOnly = /^(?:prompts?|提示词)$/.test(query);
+  const compactQuery = query.replace(/\s+/g, "");
+  const promptCategory = PROMPT_CATEGORIES.find(({ id, label }) =>
+    query === `${id} prompt` || query === `${id} prompts` || query === `prompt ${id}` ||
+    compactQuery === `${label}提示词`,
+  );
+  if (promptOnly || promptCategory) {
+    return index.filter(({ tool }) => tool.prompt && (!promptCategory || tool.prompt.category === promptCategory.id))
+      .sort((a, b) => b.collectedTs - a.collectedTs)
+      .map(({ tool }) => tool);
   }
 
   const expansion = capabilities.find(({ query: pattern }) => pattern.test(query));

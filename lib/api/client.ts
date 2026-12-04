@@ -1,3 +1,5 @@
+import { extractPrompt, isPromptCategory } from "../prompts.ts";
+import { xPostId } from "../x-post.ts";
 import { githubCover, githubRepo } from "../github-repo.ts";
 import { huggingFaceCover, huggingFaceModel } from "../hugging-face.ts";
 import type { TrafficSort } from "@/lib/traffic";
@@ -13,6 +15,7 @@ import type {
   ProductEventSource,
   ProductEventType,
   RoadmapItem,
+  SavedPrompt,
   SessionResponse,
   ToolDetail,
   ToolDetailResponse,
@@ -448,6 +451,7 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   );
   const repo = githubRepo(canonicalUrl);
   const url = URL.parse(canonicalUrl);
+  const post = url && xPostId(url.hostname, url.pathname);
   const model = url && huggingFaceModel(url.hostname.replace(/^www\./, ""), url.pathname);
   const storedCover = asString(r.bannerUrl ?? detailObj.bannerUrl ?? r.screenshotUrl ?? r.thumbnailUrl);
   const defaultCover = repo ? githubCover(repo) : model ? huggingFaceCover(model) : null;
@@ -467,6 +471,21 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   const effectiveGithub = github ?? (isCanonicalRepo ? canonicalUrl : null);
 
   const communityFull = normalizeCommunitySummary(r);
+  const sourceText = asString(detailObj.promptText ?? r.promptText) ?? "";
+  const promptRecord = asRecord(r.prompt);
+  const promptTitle = asString(promptRecord.title);
+  const promptText = asString(promptRecord.text);
+  const promptVersion = asNumber(promptRecord.version);
+  let prompt: SavedPrompt | null = null;
+  if (post) {
+    if (promptTitle && promptText && isPromptCategory(promptRecord.category) && promptVersion && promptVersion > 0) {
+      prompt = { title: promptTitle, text: promptText, category: promptRecord.category, version: promptVersion };
+    } else {
+      const text = extractPrompt(sourceText);
+      const title = text.split("\n", 1)[0].slice(0, 100) || asString(r.name ?? r.title) || "X 提示词";
+      prompt = { title, text, category: "general", version: 0 };
+    }
+  }
 
   const rawEnrichment = asString(
     r.enrichmentStatus ?? detailObj.enrichmentStatus ?? r.status
@@ -502,12 +521,13 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
   return {
     traffic: (r.traffic as ToolSummary["traffic"]) ?? null,
     id: String(r.id ?? canonicalUrl),
-    name: repo ?? model ?? asString(r.name ?? r.title) ?? domain ?? "未命名工具",
+    prompt,
+    name: prompt?.title ?? repo ?? model ?? asString(r.name ?? r.title) ?? domain ?? "未命名工具",
     domain,
     canonicalUrl,
     displayUrl: asString(r.displayUrl ?? detailObj.sourceUrl) ?? canonicalUrl,
     aliases: asStringArray(r.aliases ?? detailObj.aliases),
-    tagline: asString(r.tagline ?? detailObj.tagline),
+    tagline: prompt ? prompt.text.replace(/\s+/g, " ").slice(0, 180) : asString(r.tagline ?? detailObj.tagline),
     summary: description,
     useCases,
     features,
@@ -516,9 +536,9 @@ export function normalizeToolSummary(raw: unknown): ToolSummary {
       r.screenshotCapturedAt ?? detailObj.screenshotCapturedAt ?? r.lastCheckedAt
     ),
     links: {
-      website,
-      github: effectiveGithub,
-      x,
+      website: post ? null : website,
+      github: post ? null : effectiveGithub,
+      x: post ? canonicalUrl : x,
       repoOnly: Boolean(linksRaw.repoOnly ?? (!website && Boolean(effectiveGithub))),
     },
     community: {
@@ -673,6 +693,7 @@ export function normalizeToolDetail(raw: unknown): ToolDetail {
     description:
       asString(detailObj.description ?? r.description ?? r.overview) ?? base.summary,
     communityDetail,
+    promptText: asString(detailObj.promptText ?? r.promptText),
     mechanism: asString(r.mechanism ?? detailObj.mechanism ?? r.architecture),
     roadmap: roadmap && roadmap.length > 0 ? roadmap : null,
     maker,
@@ -1093,6 +1114,19 @@ export async function fetchToolDetail(
       .map(normalizeProductEvent)
       .filter((e): e is ProductEvent => e !== null),
   };
+}
+
+export async function saveToolPrompt(
+  id: string,
+  prompt: SavedPrompt,
+  options?: PrivateRequestOptions
+): Promise<ToolSummary> {
+  const data = await requestJson<{ tool: unknown }>(
+    `/api/tools/${encodeURIComponent(id)}`,
+    { method: "PATCH", body: JSON.stringify(prompt), signal: options?.signal },
+    { private: true, accountId: options?.accountId, epoch: options?.epoch }
+  );
+  return normalizeToolSummary(data.tool);
 }
 
 export async function fetchToolNotes(

@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { ExternalLink, RefreshCw } from "lucide-react";
+import { PROMPT_CATEGORIES } from "@/lib/prompts";
+import { xPostId } from "@/lib/x-post";
 import { ToolBanner } from "@/components/tool-banner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StateButton } from "@/components/ui/state-button";
@@ -35,6 +37,12 @@ export function ToolCard({
   onRetryEnrichment,
 }: ToolCardProps) {
   const detailHref = tool.offlinePending ? "#" : `/tools/${encodeURIComponent(tool.id)}`;
+  const source = URL.parse(tool.canonicalUrl);
+  const isPrompt =
+    Boolean(tool.prompt) || Boolean(source && xPostId(source.hostname, source.pathname));
+  const promptCategoryLabel = tool.prompt
+    ? PROMPT_CATEGORIES.find((item) => item.id === tool.prompt?.category)?.label ?? "通用"
+    : null;
 
   const renderStatusChip = () => {
     if (tool.offlinePending) {
@@ -43,14 +51,14 @@ export function ToolCard({
     if (tool.enrichmentStatus === "pending" || tool.enrichmentStatus === "enriching") {
       return (
         <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
-          补全中
+          {isPrompt ? "导入中" : "补全中"}
         </Badge>
       );
     }
     if (tool.enrichmentStatus === "failed") {
       return (
         <Badge variant="warning" className="bg-[var(--warning-soft)]/95">
-          补全失败
+          {isPrompt ? "导入失败" : "补全失败"}
         </Badge>
       );
     }
@@ -91,7 +99,19 @@ export function ToolCard({
     }
   }
 
-  const showDomain = Boolean(tool.domain) && !isDomainRedundantWithName(tool.name, tool.domain);
+  if (isPrompt) {
+    const previewText =
+      tool.prompt?.text?.replace(/\s+/g, " ").trim() || tool.tagline?.trim() || "";
+    metricLabel =
+      previewText ||
+      (tool.enrichmentStatus === "pending" || tool.enrichmentStatus === "enriching"
+        ? "正在读取 X 原文…"
+        : "点击编辑提示词");
+    metricTitle = metricLabel;
+  }
+
+  const showDomain =
+    !isPrompt && Boolean(tool.domain) && !isDomainRedundantWithName(tool.name, tool.domain);
 
   const showRetry =
     tool.enrichmentStatus === "failed" && Boolean(onRetryEnrichment) && isOnline;
@@ -105,6 +125,7 @@ export function ToolCard({
             name={tool.name}
             domain={tool.domain}
             screenshotUrl={tool.screenshotUrl}
+            canonicalUrl={tool.canonicalUrl}
             statusBadge={renderStatusChip()}
             showTitleOverlay={false}
           />
@@ -120,6 +141,7 @@ export function ToolCard({
             name={tool.name}
             domain={tool.domain}
             screenshotUrl={tool.screenshotUrl}
+            canonicalUrl={tool.canonicalUrl}
             statusBadge={renderStatusChip()}
             showTitleOverlay={false}
           />
@@ -135,11 +157,15 @@ export function ToolCard({
           >
             {tool.name}
           </h2>
-          {showDomain && (
+          {isPrompt ? (
+            <Badge variant="secondary" className="shrink-0">
+              {promptCategoryLabel ? `${promptCategoryLabel}提示词` : "提示词"}
+            </Badge>
+          ) : showDomain ? (
             <span className="min-w-0 max-w-[45%] shrink truncate font-mono text-[11px] text-muted-foreground">
               {tool.domain}
             </span>
-          )}
+          ) : null}
         </div>
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">

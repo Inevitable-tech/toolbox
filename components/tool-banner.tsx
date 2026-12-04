@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { githubCover, githubRepo } from "@/lib/github-repo";
 import { screenshotPreviewState } from "@/lib/screenshot-preview";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +9,7 @@ export interface ToolBannerProps {
   name: string;
   domain: string;
   screenshotUrl?: string | null;
+  canonicalUrl?: string;
   statusBadge?: React.ReactNode;
   size?: "card" | "detail";
   showTitleOverlay?: boolean;
@@ -26,7 +28,8 @@ function isDomainRedundantWithName(name: string, domain: string): boolean {
 export function ToolBanner({
   name,
   domain,
-  screenshotUrl,
+  screenshotUrl: requestedImage,
+  canonicalUrl,
   statusBadge,
   size = "card",
   showTitleOverlay = true,
@@ -35,7 +38,18 @@ export function ToolBanner({
 }: ToolBannerProps) {
   const imgRef = React.useRef<HTMLImageElement>(null);
   const [checkedImage, setCheckedImage] = React.useState<{ url: string; state: "loaded" | "error" }>();
+  const [failedCover, setFailedCover] = React.useState<string>();
+  const repo = githubRepo(canonicalUrl ?? "");
+  const fallback = repo ? githubCover(repo) : null;
+  const screenshotUrl = requestedImage === failedCover && fallback !== requestedImage
+    ? fallback : requestedImage;
   const imgState = checkedImage && checkedImage.url === screenshotUrl ? checkedImage.state : undefined;
+
+  React.useEffect(() => {
+    if (imgState === "error" && screenshotUrl && screenshotUrl === requestedImage && fallback !== screenshotUrl) {
+      setFailedCover(screenshotUrl);
+    }
+  }, [imgState, screenshotUrl, requestedImage, fallback]);
 
   React.useEffect(() => {
     if (screenshotUrl && imgRef.current?.complete) {
@@ -81,6 +95,7 @@ export function ToolBanner({
           ref={imgRef}
           crossOrigin={screenshotUrl.startsWith("https://image.thum.io/") ? "anonymous" : undefined}
           src={screenshotUrl}
+          referrerPolicy="no-referrer"
           alt={`${name} 官网封面`}
           loading={size === "detail" ? "eager" : "lazy"}
           decoding="async"

@@ -12,7 +12,7 @@ import {
 import type { InputAnalysis } from "@/lib/url-parser";
 import { cn } from "@/lib/utils";
 
-export type InventoryScope = "all" | "top-rated" | "failed";
+export type InventoryScope = "all" | "prompts" | "top-rated" | "failed";
 
 interface PillSearchBarProps {
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -121,7 +121,7 @@ export function PillSearchBar({
 
   const placeholder = bulkModeHint
     ? "粘贴多个网址，换行或逗号分隔…"
-    : "搜索工具，或粘贴网址收藏…";
+    : "搜索工具、提示词，或粘贴网址收藏…";
 
   return (
     <div className="mx-auto w-full max-w-[740px]">
