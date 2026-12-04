@@ -161,6 +161,7 @@ export function SharedLibraryView({ tools }: { tools: SharedLibraryTool[] }) {
                     name={tool.name}
                     domain={tool.domain}
                     screenshotUrl={tool.screenshotUrl}
+                    canonicalUrl={tool.url}
                     showTitleOverlay={false}
                   />
                 </a>

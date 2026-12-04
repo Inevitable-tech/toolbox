@@ -17,6 +17,7 @@ export function ToolIdentityPlate({
   domain,
   aliases,
   screenshotUrl,
+  canonicalUrl,
   statusBadge,
   links,
   linkActions,
@@ -26,6 +27,7 @@ export function ToolIdentityPlate({
   domain: string;
   aliases?: string[];
   screenshotUrl?: string | null;
+  canonicalUrl?: string;
   statusBadge?: React.ReactNode;
   /** `onClick` may take over a plain tap (e.g. the mobile site preview); the href stays the native fallback. */
   links: Array<{
@@ -48,6 +50,7 @@ export function ToolIdentityPlate({
           name={name}
           domain={domain}
           screenshotUrl={screenshotUrl}
+          canonicalUrl={canonicalUrl}
           size="detail"
           showTitleOverlay={false}
           statusBadge={statusBadge}

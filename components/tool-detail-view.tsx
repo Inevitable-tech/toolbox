@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  ChevronRight,
   CloudOff,
   ExternalLink,
   RefreshCw,
@@ -18,6 +19,7 @@ import { ProductEventRow } from "@/components/product-event-row";
 import { useToolbox } from "@/components/providers/toolbox-provider";
 import { ToolIdentityPlate } from "@/components/tool-identity-plate";
 import { ToolNotesSection } from "@/components/tool-notes-section";
+import { ToolPromptSection } from "@/components/tool-prompt-section";
 import { ToolShareSheet } from "@/components/tool-share-sheet";
 import { ToolSitePreview } from "@/components/tool-site-preview";
 import { ToolTrafficSection } from "@/components/tool-traffic-section";
@@ -52,8 +54,9 @@ import {
   SITE_PREVIEW_VALUE,
   previewableSiteUrl,
 } from "@/lib/link-preview";
+import { xPostId } from "@/lib/x-post";
 import { buildTrafficChartModel, latestMonthlyVisits, trafficLabel } from "@/lib/traffic";
-import type { ProductEvent, ToolDetail, ToolNote, ToolSummary } from "@/lib/types";
+import type { ProductEvent, SavedPrompt, ToolDetail, ToolNote, ToolSummary } from "@/lib/types";
 import {
   cn,
   formatZhDate,
@@ -122,11 +125,16 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     refreshCatalog,
     removeSavedTool,
     forgetMissingTool,
+    upsertLocalTool,
   } = useToolbox();
 
   const [detail, setDetail] = React.useState<ToolDetail | null>(null);
   const [notes, setNotes] = React.useState<ToolNote[]>([]);
   const [events, setEvents] = React.useState<ProductEvent[]>([]);
+  const detailRef = React.useRef<ToolDetail | null>(detail);
+  detailRef.current = detail;
+  const eventsRef = React.useRef<ProductEvent[]>(events);
+  eventsRef.current = events;
   const [cachedAt, setCachedAt] = React.useState<string | null>(null);
   const [hasFullDetail, setHasFullDetail] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
@@ -145,12 +153,14 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }, []);
   const [noteSheetOpen, setNoteSheetOpen] = React.useState(false);
+  const [promptNotesOpen, setPromptNotesOpen] = React.useState(false);
   const inlineNotesRef = React.useRef<HTMLDivElement>(null);
   const noteSheetPlaceholderHeight = React.useRef(0);
   const noteReturnFocusRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     setShareOpen(false);
     setNoteSheetOpen(false);
+    setPromptNotesOpen(false);
   }, [toolId, user?.id, accountEpoch]);
 
   // The preview lives in history (?preview=site) so system back closes it.
@@ -347,6 +357,33 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     }
   }, [focusEventId, loading, events.length]);
 
+  const handlePromptSaved = React.useCallback(
+    async (
+      updatedSummary: ToolSummary,
+      scope: { accountId: string; epoch: number }
+    ) => {
+      if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
+      const current = detailRef.current;
+      const nextDetail: ToolDetail =
+        current && current.id === updatedSummary.id
+          ? { ...current, ...updatedSummary }
+          : summaryToFallbackDetail(updatedSummary);
+      setDetail(nextDetail);
+      upsertLocalTool(updatedSummary);
+      const savedTs = await writeCachedDetail(
+        scope.accountId,
+        updatedSummary.id,
+        nextDetail,
+        eventsRef.current,
+        { epoch: scope.epoch }
+      ).catch(() => null);
+      if (savedTs && accountGuard.isCurrent(scope.accountId, scope.epoch)) {
+        setCachedAt(savedTs);
+      }
+    },
+    [upsertLocalTool]
+  );
+
   async function changeTool(action: "remove" | "retry" | "refresh") {
     const remove = action === "remove";
     if (!user || refreshing || (remove && !window.confirm("移除这个工具及其个人笔记？"))) return;
@@ -356,6 +393,12 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     } catch {
       return;
     }
+
+    const currentDetail = detailRef.current;
+    const currentUrl = currentDetail?.canonicalUrl ? URL.parse(currentDetail.canonicalUrl) : null;
+    const currentIsPrompt = Boolean(
+      currentDetail?.prompt || (currentUrl && xPostId(currentUrl.hostname, currentUrl.pathname))
+    );
 
     setRefreshing(true);
     setActionError("");
@@ -374,7 +417,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
         const retry = await retryToolEnrichment(toolId, options);
         if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
         if (retry.state !== "queued") setActionError(enrichmentRetryMessage(retry));
-      } else {
+      } else if (!currentIsPrompt) {
         await updateTool(toolId, "POST", options);
         if (!accountGuard.isCurrent(scope.accountId, scope.epoch)) return;
       }
@@ -465,6 +508,16 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     );
   }
 
+  const url = URL.parse(detail.canonicalUrl);
+  const isPrompt = Boolean(detail.prompt) || Boolean(url && xPostId(url.hostname, url.pathname));
+  const effectivePrompt: SavedPrompt | null = isPrompt
+    ? detail.prompt ?? {
+        title: detail.name || "X 提示词",
+        text: detail.promptText ?? "",
+        category: "general",
+        version: 0,
+      }
+    : null;
   const verifiedLinks: React.ComponentProps<typeof ToolIdentityPlate>["links"] = [];
   if (detail.links.website) {
     verifiedLinks.push(
@@ -485,10 +538,10 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     });
   }
   if (detail.links.x) {
-    verifiedLinks.push({ label: "X", href: detail.links.x });
+    verifiedLinks.push({ label: isPrompt ? "X 原帖" : "X", href: detail.links.x });
   }
 
-  const hasOverviewBody = Boolean(
+  const hasOverviewBody = !isPrompt && Boolean(
     detail.tagline ||
       detail.description ||
       detail.useCases.length > 0 ||
@@ -517,10 +570,9 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
     community.negatives.length > 0 ||
     community.mixed.length > 0 ||
     (community.neutral?.length ?? 0) > 0;
-  const showCommunitySection =
-    hasCommunityPoints ||
-    community.sampleCount > 0 ||
-    community.status === "source_error";
+  const showCommunitySection = !isPrompt && (
+    hasCommunityPoints || community.sampleCount > 0 || community.status === "source_error"
+  );
 
   const trafficModel = buildTrafficChartModel(detail.traffic);
   const hasTrafficEngagement = Boolean(
@@ -710,14 +762,15 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           name={detail.name}
           domain={detail.domain}
           aliases={detail.aliases}
+          canonicalUrl={detail.canonicalUrl}
           screenshotUrl={detail.screenshotUrl}
           statusBadge={
             isEnriching ? (
               <Badge variant="outline" className="bg-card/95 backdrop-blur-xs">
-                补全中
+                {isPrompt ? "导入中" : "补全中"}
               </Badge>
             ) : isEnrichmentFailed ? (
-              <Badge variant="warning">补全失败</Badge>
+              <Badge variant="warning">{isPrompt ? "导入失败" : "补全失败"}</Badge>
             ) : null
           }
           links={verifiedLinks}
@@ -767,9 +820,26 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="min-w-0">
-              <span>网页资料补全失败：{detail.enrichmentError}</span>
+              <span>
+                {isPrompt ? "X 帖子自动读取失败" : "网页资料补全失败"}：{detail.enrichmentError}
+              </span>
             </div>
           </div>
+        )}
+
+        {isPrompt && effectivePrompt && user && (
+          <ToolPromptSection
+            key={`${user.id}:${detail.id}:${accountEpoch}`}
+            userId={user.id}
+            accountEpoch={accountEpoch}
+            toolId={detail.id}
+            sourceUrl={detail.links.x ?? detail.canonicalUrl}
+            prompt={effectivePrompt}
+            enrichmentStatus={detail.enrichmentStatus}
+            enrichmentError={detail.enrichmentError}
+            isOnline={isOnline}
+            onSaved={handlePromptSaved}
+          />
         )}
 
         {/* Structured Overview Body (Lead Description + Clean 2-Column UseCases & Features) */}
@@ -1009,22 +1079,45 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       {/* Monthly Website Traffic Time-Series Chart (only when backed by measured data) */}
       {showTrafficSection && <ToolTrafficSection traffic={detail.traffic} />}
 
-      {/* Personal Notes (always retained so users can record notes immediately) */}
+      {/* Personal Notes (ordinary notes stay accessible; collapsed by default when empty on X prompt pages) */}
       {/* Keep the inline footprint while the sheet owns the notes editor. */}
       {noteSheetOpen && canWriteNote ? (
         <div aria-hidden="true" style={{ height: noteSheetPlaceholderHeight.current }} />
       ) : user && canWriteNote ? (
-        <div ref={inlineNotesRef}>
-        <ToolNotesSection
-          key={`${user.id}:${detail.id}:${accountEpoch}`}
-          userId={user.id}
-          accountEpoch={accountEpoch}
-          toolId={detail.id}
-          isOnline={isOnline}
-          notes={notes}
-          onNotesChange={setNotes}
-        />
-        </div>
+        isPrompt && notes.length === 0 && !promptNotesOpen ? (
+          <div className="field-plate flex items-center justify-between gap-3 rounded-[11px] px-4 py-3 sm:px-6">
+            <div className="min-w-0">
+              <span className="font-editorial text-[16px] font-medium text-foreground">
+                个人笔记
+              </span>
+              <span className="ml-2 text-[12px] text-muted-foreground">
+                可选记录使用备注
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setPromptNotesOpen(true)}
+              className="shrink-0 text-[12px]"
+            >
+              <span>展开笔记</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <div ref={inlineNotesRef}>
+            <ToolNotesSection
+              key={`${user.id}:${detail.id}:${accountEpoch}`}
+              userId={user.id}
+              accountEpoch={accountEpoch}
+              toolId={detail.id}
+              isOnline={isOnline}
+              notes={notes}
+              onNotesChange={setNotes}
+            />
+          </div>
+        )
       ) : (
         <section className="field-plate rounded-[11px] p-4 sm:p-6 space-y-2.5">
           <FieldSectionHeader title="个人笔记" />
@@ -1033,7 +1126,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       )}
 
       {/* Recent Product Updates — kept last per user preference; preserves ?event= anchor */}
-      {showTimelineSection && (
+      {!isPrompt && showTimelineSection && (
         <section
           aria-labelledby="section-timeline"
           className="field-plate rounded-[11px] p-4 sm:p-6 space-y-3"
@@ -1077,7 +1170,7 @@ export function ToolDetailView({ toolId }: { toolId: string }) {
       )}
 
       {/* Compact Sparse Status Footer — distinguishes pending vs missing without empty boxes */}
-      {(pendingFooterItems.length > 0 || missingFooterItems.length > 0) && (
+      {!isPrompt && (pendingFooterItems.length > 0 || missingFooterItems.length > 0) && (
         <footer
           aria-label="其余栏目状态"
           className="px-1 pt-0.5 space-y-1 text-[12px]"

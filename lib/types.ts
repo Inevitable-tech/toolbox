@@ -1,3 +1,12 @@
+import type { PromptCategory } from "./prompts";
+
+export interface SavedPrompt {
+  title: string;
+  text: string;
+  category: PromptCategory;
+  version: number;
+}
+
 export interface SessionUser {
   id: string;
   name: string | null;
@@ -100,6 +109,7 @@ export interface ToolSourceStatus {
 }
 
 export interface ToolSummary {
+  prompt?: SavedPrompt | null;
   traffic?: import("./traffic").TrafficReport | null;
   id: string;
   name: string;
@@ -131,6 +141,7 @@ export interface ToolSummary {
 }
 
 export interface ToolDetail extends ToolSummary {
+  promptText?: string | null;
   description?: string | null;
   communityDetail: CommunitySummary;
   mechanism?: string | null;

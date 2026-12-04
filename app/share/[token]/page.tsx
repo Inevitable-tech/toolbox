@@ -175,6 +175,7 @@ export default async function Shared({
             domain={detail.domain}
             aliases={detail.aliases}
             screenshotUrl={detail.screenshotUrl}
+            canonicalUrl={detail.canonicalUrl}
             links={verifiedLinks}
             primaryAction={<SaveShared url={detail.canonicalUrl} toolName={detail.name} />}
           />

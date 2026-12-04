@@ -57,6 +57,7 @@ import {
   type UndoableImportItem,
 } from "@/lib/paste-import";
 import { catalogUrlKey, isUrlEntry, libraryEmptyState } from "@/lib/library-view";
+import { PROMPT_CATEGORIES, type PromptCategory } from "@/lib/prompts";
 import { buildSearchIndex, searchIndexedTools } from "@/lib/search";
 import { deriveLibraryCapacity } from "@/lib/share-ui";
 import type { ToolSummary } from "@/lib/types";
@@ -108,6 +109,7 @@ export function HomeWorkspace() {
 
   const [sort, setSort] = React.useState<TrafficSort | "default">("default");
   const [scope, setScope] = React.useState<InventoryScope>("all");
+  const [promptCategory, setPromptCategory] = React.useState<PromptCategory | null>(null);
   const [bulkModeHint, setBulkModeHint] = React.useState(false);
   const [singleSubmitting, setSingleSubmitting] = React.useState(false);
   const [pasteImporting, setPasteImporting] = React.useState(false);
@@ -161,6 +163,7 @@ export function HomeWorkspace() {
     setUndoing(false);
     setBulkModeHint(false);
     setScope("all");
+    setPromptCategory(null);
     setSort("default");
     setRetryingToolIds({});
     setRetryingCatalog(false);
@@ -265,6 +268,29 @@ export function HomeWorkspace() {
     [tools]
   );
 
+  const promptCount = React.useMemo(
+    () => tools.filter((t) => Boolean(t.prompt)).length,
+    [tools]
+  );
+
+  const promptCategoryCounts = React.useMemo(() => {
+    const counts: Partial<Record<PromptCategory, number>> = {};
+    for (const t of tools) {
+      if (t.prompt) {
+        counts[t.prompt.category] = (counts[t.prompt.category] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }, [tools]);
+
+  const activeCategoryLabel = React.useMemo(
+    () =>
+      promptCategory
+        ? PROMPT_CATEGORIES.find((c) => c.id === promptCategory)?.label ?? null
+        : null,
+    [promptCategory]
+  );
+
   const savedToolCount = React.useMemo(
     () => tools.filter((t) => !t.offlinePending).length,
     [tools]
@@ -278,6 +304,7 @@ export function HomeWorkspace() {
   // Apply scope filter before indexing
   const scopedTools = React.useMemo(() => {
     if (scope === "failed") return tools.filter(t => t.enrichmentStatus === "failed");
+    if (scope === "prompts") return tools.filter(t => Boolean(t.prompt));
     if (scope === "top-rated") {
       return tools.filter(
         (t) =>
@@ -298,13 +325,16 @@ export function HomeWorkspace() {
   const urlEntry = (bulkModeHint && analysis.mode === "empty") || isUrlEntry(analysis.mode);
   const filteredTools = React.useMemo(
     () => {
-      const hits = searchIndexedTools(searchIndex, urlEntry ? "" : homeQuery);
+      const ranked = searchIndexedTools(searchIndex, urlEntry ? "" : homeQuery);
+      const hits = promptCategory
+        ? ranked.filter((t) => t.prompt?.category === promptCategory)
+        : ranked;
       if (sort === "default") return hits;
       const now = new Date();
       return hits.map(tool => ({tool, score: trafficScore(tool.traffic, sort, now)}))
         .sort((a, b) => b.score - a.score).map(item => item.tool);
     },
-    [urlEntry, searchIndex, homeQuery, sort]
+    [urlEntry, searchIndex, homeQuery, promptCategory, sort]
   );
   const emptyState = urlEntry
     ? null
@@ -1047,6 +1077,71 @@ export function HomeWorkspace() {
           isOnline={isOnline}
         />
 
+        {/* Prompt category discovery & quick filters */}
+        {!urlEntry && (
+          <div
+            role="group"
+            aria-label="提示词分类筛选"
+            className="flex max-w-[740px] flex-wrap items-center gap-1.5"
+          >
+            <span className="mr-0.5 text-[11.5px] font-medium text-muted-foreground">
+              提示词分类
+            </span>
+            {PROMPT_CATEGORIES.map((cat) => {
+              const active = promptCategory === cat.id;
+              const count = promptCategoryCounts[cat.id] ?? 0;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setPromptCategory((prev) => (prev === cat.id ? null : cat.id));
+                    if (scope === "top-rated" || scope === "failed") {
+                      setScope("all");
+                    }
+                  }}
+                  className={cn(
+                    "touch-hit inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11.5px] font-medium transition-colors cursor-pointer",
+                    active
+                      ? "border-[var(--brand-border)] bg-[var(--brand-soft)] text-[var(--brand-ink)]"
+                      : "border-border/80 bg-[var(--surface-tint)] text-muted-foreground hover:border-foreground/35 hover:text-foreground"
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-[1px] shrink-0 transition-colors",
+                      active ? "bg-[var(--brand)]" : "bg-transparent"
+                    )}
+                  />
+                  <span>{cat.label}</span>
+                  {count > 0 && (
+                    <span
+                      className={cn(
+                        "font-mono text-[10.5px] tabular-nums",
+                        active ? "text-[var(--brand-ink)]/85" : "text-muted-foreground/80"
+                      )}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+            {promptCategory && (
+              <button
+                type="button"
+                onClick={() => setPromptCategory(null)}
+                className="touch-hit inline-flex items-center gap-0.5 rounded-[6px] px-1.5 py-0.5 text-[11.5px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+                <span>清除</span>
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Paste-into-search feedback stays attached to the composer */}
         <ImportToast
           placement="inline"
@@ -1375,6 +1470,7 @@ export function HomeWorkspace() {
               {(
                 [
                   { value: "all", label: "全部" },
+                  { value: "prompts", label: "提示词" },
                   { value: "top-rated", label: "高口碑" },
                   { value: "failed", label: "补全失败" },
                 ] as const
@@ -1384,7 +1480,10 @@ export function HomeWorkspace() {
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => setScope(option.value)}
+                    onClick={() => {
+                      setScope(option.value);
+                      setPromptCategory(null);
+                    }}
                     aria-pressed={active}
                     className={cn(
                       "touch-hit flex items-center gap-1 sm:gap-1.5 whitespace-nowrap rounded-[6px] px-2 sm:px-2.5 py-1 text-[12px] font-medium transition-all cursor-pointer",
@@ -1401,6 +1500,11 @@ export function HomeWorkspace() {
                       )}
                     />
                     <span>{option.label}</span>
+                    {option.value === "prompts" && promptCount > 0 && (
+                      <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground">
+                        {promptCount}
+                      </span>
+                    )}
                     {option.value === "failed" && (
                       <span
                         className={cn(
@@ -1441,7 +1545,7 @@ export function HomeWorkspace() {
           </div>
         </div>
         <div className="grid min-h-5 grid-cols-[12ch_auto_minmax(0,1fr)] items-center gap-2">
-            {!urlEntry && (analysis.mode === "search" || scope !== "all") && (
+            {!urlEntry && (analysis.mode === "search" || scope !== "all" || promptCategory !== null) && (
               <span className="col-start-1 row-start-1 whitespace-nowrap font-mono text-[11.5px] tabular-nums text-muted-foreground">
                 {filteredTools.length} / {tools.length}
               </span>
@@ -1495,26 +1599,43 @@ export function HomeWorkspace() {
             <>
               <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
                 {emptyState === "search"
-                  ? scope === "all"
-                    ? `未找到「${homeQuery}」`
-                    : `在「${scope === "failed" ? "补全失败" : "高口碑"}」中未找到「${homeQuery}」`
-                  : scope === "failed"
-                    ? "没有补全失败的工具"
-                    : "暂无高口碑工具"}
+                  ? activeCategoryLabel
+                    ? `在「${activeCategoryLabel}提示词」中未找到「${homeQuery}」`
+                    : scope === "all"
+                      ? `未找到「${homeQuery}」`
+                      : `在「${scope === "prompts" ? "提示词" : scope === "failed" ? "补全失败" : "高口碑"}」中未找到「${homeQuery}」`
+                  : activeCategoryLabel
+                    ? `暂无「${activeCategoryLabel}」分类的提示词`
+                    : scope === "prompts"
+                      ? "暂无提示词收藏"
+                      : scope === "failed"
+                        ? "没有补全失败的工具"
+                        : "暂无高口碑工具"}
               </h2>
-              {emptyState === "scope" && scope === "top-rated" && (
+              {emptyState === "scope" && activeCategoryLabel && (
+                <p className="mt-1 text-[12.5px] text-muted-foreground">
+                  收藏 X 帖子并在详情页将分类设为「{activeCategoryLabel}」后，会显示在这里。
+                </p>
+              )}
+              {emptyState === "scope" && !activeCategoryLabel && scope === "prompts" && (
+                <p className="mt-1 text-[12.5px] text-muted-foreground">
+                  在上方粘贴 X 帖子链接即可收藏并编辑提示词。
+                </p>
+              )}
+              {emptyState === "scope" && !activeCategoryLabel && scope === "top-rated" && (
                 <p className="mt-1 text-[12.5px] text-muted-foreground">
                   仅筛选样本充分且好评率 ≥ 60% 的工具。
                 </p>
               )}
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                {emptyState === "search" && scope !== "all" && (
+                {emptyState === "search" && (scope !== "all" || promptCategory !== null) && (
                   <Button
                     type="button"
                     variant="default"
                     size="sm"
                     onClick={() => {
                       setScope("all");
+                      setPromptCategory(null);
                       inputRef.current?.focus();
                     }}
                   >
@@ -1528,6 +1649,7 @@ export function HomeWorkspace() {
                   onClick={() => {
                     setHomeQuery("");
                     setScope("all");
+                    setPromptCategory(null);
                     inputRef.current?.focus();
                   }}
                 >

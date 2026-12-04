@@ -9,6 +9,7 @@
  *    while preserving commas inside URL paths and query parameters (e.g. `?coords=12,34` or `/a,b/page`).
  */
 
+import { xPostId } from "./x-post.ts";
 import { huggingFaceModel } from "./hugging-face.ts";
 
 const TRACKING_PARAMS = new Set([
@@ -359,6 +360,19 @@ export function canonicalizeUrl(rawInput: string): ParsedUrlResult {
   // Canonicalize scheme to https for deduplication consistency
   const canonicalUrl = `https://${canonicalHost}${portSegment}${pathname}${search}`;
   const normalizedUrl = `${parsed.protocol}//${hostname}${portSegment}${pathname || "/"}${search}`;
+
+  const post = xPostId(canonicalHost, pathname);
+  if (post) {
+    return {
+      valid: true,
+      raw,
+      canonicalUrl: `https://x.com/i/status/${post}`,
+      normalizedUrl,
+      domain: "x.com",
+      displayName: "X 帖子",
+      isRepoOnly: false,
+    };
+  }
 
   const isGitHubRepo =
     canonicalHost === "github.com" && pathname.split("/").filter(Boolean).length >= 2;
